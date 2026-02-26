@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.1/phpunit.xsd" bootstrap="vendor/autoload.php" executionOrder="depends,defects" beStrictAboutOutputDuringTests="true" failOnRisky="true" failOnWarning="true" colors="true">
+  <testsuites>
+    <testsuite name="Option">
+      <directory>tests/Option</directory>
+    </testsuite>
+    <testsuite name="Result">
+      <directory>tests/Result</directory>
+    </testsuite>
+    <testsuite name="Collection">
+      <directory>tests/Collection</directory>
+    </testsuite>
+    <testsuite name="Type">
+      <directory>tests/Type</directory>
+    </testsuite>
+    <testsuite name="Filesystem">
+      <directory>tests/Filesystem</directory>
+    </testsuite>
+    <testsuite name="Process">
+      <directory>tests/Process</directory>
+    </testsuite>
+    <testsuite name="Time">
+      <directory>tests/Time</directory>
+    </testsuite>
+    <testsuite name="Io">
+      <directory>tests/Io</directory>
+    </testsuite>
+    <testsuite name="Json">
+      <directory>tests/Json</directory>
+    </testsuite>
+  </testsuites>
+  <source restrictNotices="true" restrictWarnings="true" ignoreIndirectDeprecations="true">
+    <include>
+      <directory>src</directory>
+    </include>
+  </source>
+</phpunit>

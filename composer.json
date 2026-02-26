@@ -1,0 +1,57 @@
+{
+    "name": "opal/opal-std",
+    "description": "Opal - A type-safe, immutable standard library for PHP. Provides Result, Option, collections (Sequence, Map, Set), Str, filesystem, path, process, IO, and time utilities.",
+    "type": "library",
+    "keywords": [
+        "types",
+        "type-safety",
+        "rust-inspired",
+        "functional-programming",
+        "immutable",
+        "collections",
+        "option",
+        "result",
+        "sequence",
+        "filesystem",
+        "path",
+        "time",
+        "utilities",
+        "core"
+    ],
+    "homepage": "https://github.com/jsadaa/opal",
+    "license": "MIT",
+    "support": {
+        "issues": "https://github.com/jsadaa/opal/issues",
+        "source": "https://github.com/jsadaa/opal"
+    },
+    "autoload": {
+        "psr-4": {
+            "Opal\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Opal\\Tests\\": "tests/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Léo Paillard",
+            "email": "leo.paillard@pm.me",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "ext-mbstring": "*",
+        "ext-intl": "*",
+        "ext-iconv": "*",
+        "ext-posix": "*",
+        "ext-pcntl": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12",
+        "vimeo/psalm": "^6.10",
+        "friendsofphp/php-cs-fixer": "^3.75"
+    }
+}

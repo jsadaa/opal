@@ -1,0 +1,260 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Opal\Tests\Filesystem\Unit;
+
+use Opal\Filesystem\Directory;
+use Opal\Filesystem\Exception\AlreadyExists;
+use Opal\Filesystem\Exception\CreateFailed;
+use Opal\Filesystem\Exception\DirectoryNotEmpty;
+use Opal\Filesystem\Exception\DirectoryNotFound;
+use Opal\Filesystem\Exception\PermissionDenied;
+use Opal\Filesystem\Exception\RenameFailed;
+use Opal\Filesystem\Path;
+use Opal\Filesystem\Permissions;
+use Opal\Tests\Filesystem\FilesystemTestTrait;
+use PHPUnit\Framework\TestCase;
+
+final class DirectoryTest extends TestCase
+{
+    use FilesystemTestTrait;
+
+    protected function setUp(): void
+    {
+        $this->setUpWorkspace();
+
+        \mkdir($this->workspace . '/emptyDir');
+        \mkdir($this->workspace . '/nonEmptyDir');
+        \file_put_contents($this->workspace . '/nonEmptyDir/file1.txt', 'content1');
+        \file_put_contents($this->workspace . '/nonEmptyDir/file2.txt', 'content2');
+        \mkdir($this->workspace . '/nonEmptyDir/subDir');
+        \file_put_contents($this->workspace . '/nonEmptyDir/subDir/subFile.txt', 'subcontent');
+        \mkdir($this->workspace . '/readOnlyDir', 0555);
+    }
+
+    protected function tearDown(): void
+    {
+        $readOnlyDir = $this->workspace . '/readOnlyDir';
+
+        if (\is_dir($readOnlyDir)) {
+            \chmod($readOnlyDir, 0777);
+        }
+
+        $this->tearDownWorkspace();
+    }
+
+    public function testCreate(): void
+    {
+        $path = Path::of($this->workspace . '/newDir');
+        $result = Directory::create($path);
+
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\is_dir($path->toString()));
+    }
+
+    public function testCreateWhenAlreadyExists(): void
+    {
+        $path = Path::of($this->workspace . '/emptyDir');
+        $result = Directory::create($path);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(AlreadyExists::class, $result->unwrapErr());
+    }
+
+    public function testCreateWithInvalidPermissions(): void
+    {
+        $path = Path::of($this->workspace . '/readOnlyDir/subDir');
+        $result = Directory::create($path);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(CreateFailed::class, $result->unwrapErr());
+    }
+
+    public function testCreateAll(): void
+    {
+        $path = Path::of($this->workspace . '/level1/level2/level3');
+        $result = Directory::createAll($path);
+
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\is_dir($this->workspace . '/level1'));
+        $this->assertTrue(\is_dir($this->workspace . '/level1/level2'));
+        $this->assertTrue(\is_dir($this->workspace . '/level1/level2/level3'));
+    }
+
+    public function testCreateAllWithExistingPath(): void
+    {
+        $path = Path::of($this->workspace . '/emptyDir');
+        $result = Directory::createAll($path);
+
+        $this->assertTrue($result->isOk());
+    }
+
+    public function testCreateAllWithPartiallyExistingPath(): void
+    {
+        \mkdir($this->workspace . '/parent');
+
+        $fullPath = Path::of($this->workspace . '/parent/child1/child2');
+        $result = Directory::createAll($fullPath);
+
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\is_dir($fullPath->toString()));
+    }
+
+    public function testRemove(): void
+    {
+        $path = Path::of($this->workspace . '/emptyDir');
+        $result = Directory::remove($path);
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\is_dir($path->toString()));
+    }
+
+    public function testRemoveWithNonEmptyDir(): void
+    {
+        $path = Path::of($this->workspace . '/nonEmptyDir');
+        $result = Directory::remove($path);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(DirectoryNotEmpty::class, $result->unwrapErr());
+        $this->assertTrue(\is_dir($path->toString()));
+    }
+
+    public function testRemoveWithNonExistentDir(): void
+    {
+        $path = Path::of($this->workspace . '/nonExistentDir');
+        $result = Directory::remove($path);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(DirectoryNotFound::class, $result->unwrapErr());
+    }
+
+    public function testRemoveAll(): void
+    {
+        $path = Path::of($this->workspace . '/nonEmptyDir');
+        $result = Directory::removeAll($path);
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\is_dir($path->toString()));
+        $this->assertFalse(\file_exists($this->workspace . '/nonEmptyDir/file1.txt'));
+        $this->assertFalse(\is_dir($this->workspace . '/nonEmptyDir/subDir'));
+    }
+
+    public function testRemoveAllWithNonExistentDir(): void
+    {
+        $path = Path::of($this->workspace . '/nonExistentDir');
+        $result = Directory::removeAll($path);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(DirectoryNotFound::class, $result->unwrapErr());
+    }
+
+    public function testRemoveAllWithPermissionDenied(): void
+    {
+        if (\posix_getuid() === 0) {
+            $this->markTestSkipped('Cannot test permission denied as root.');
+        }
+
+        $dir = $this->workspace . '/testDirWithReadOnly';
+        \mkdir($dir);
+        \file_put_contents($dir . '/file.txt', 'content');
+        // Make the directory non-writable so file deletion is denied
+        \chmod($dir, 0555);
+
+        $path = Path::of($dir);
+        $result = Directory::removeAll($path);
+
+        // Restore permissions for teardown cleanup
+        \chmod($dir, 0755);
+
+        $this->assertTrue($result->isErr());
+    }
+
+    public function testRename(): void
+    {
+        \mkdir($this->workspace . '/sourceDir');
+        \file_put_contents($this->workspace . '/sourceDir/file1.txt', 'content1');
+        \mkdir($this->workspace . '/sourceDir/subDir');
+
+        $sourcePath = Path::of($this->workspace . '/sourceDir');
+        $destPath = Path::of($this->workspace . '/renamedDir');
+
+        $result = Directory::rename($sourcePath, $destPath);
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\is_dir($sourcePath->toString()));
+        $this->assertTrue(\is_dir($destPath->toString()));
+        $this->assertTrue(\file_exists($destPath->toString() . '/file1.txt'));
+        $this->assertTrue(\is_dir($destPath->toString() . '/subDir'));
+    }
+
+    public function testRenameWithNonExistentSource(): void
+    {
+        $sourcePath = Path::of($this->workspace . '/nonExistentDir');
+        $destPath = Path::of($this->workspace . '/renamedDir');
+
+        $result = Directory::rename($sourcePath, $destPath);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(DirectoryNotFound::class, $result->unwrapErr());
+    }
+
+    public function testRenameWithExistingDestination(): void
+    {
+        $sourcePath = Path::of($this->workspace . '/emptyDir');
+        $destPath = Path::of($this->workspace . '/nonEmptyDir');
+
+        $result = Directory::rename($sourcePath, $destPath);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(RenameFailed::class, $result->unwrapErr());
+    }
+
+    public function testRead(): void
+    {
+        $path = Path::of($this->workspace . '/nonEmptyDir');
+        $result = Directory::read($path);
+
+        $this->assertTrue($result->isOk());
+        $entries = $result->unwrap();
+
+        $entryNames = $entries->map(static fn(Path $entry) => $entry->fileName()->unwrap()->toString());
+
+        $this->assertTrue($entryNames->contains('file1.txt'));
+        $this->assertTrue($entryNames->contains('file2.txt'));
+        $this->assertTrue($entryNames->contains('subDir'));
+    }
+
+    public function testReadForNonExistentDirectory(): void
+    {
+        $path = Path::of($this->workspace . '/nonExistentDir');
+        $result = Directory::read($path);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(DirectoryNotFound::class, $result->unwrapErr());
+    }
+
+    public function testChmod(): void
+    {
+        $path = Path::of($this->workspace . '/emptyDir');
+        $permissions = Permissions::create(0755);
+
+        $result = Directory::chmod($path, $permissions);
+
+        $this->assertTrue($result->isOk());
+
+        $actualPerms = \fileperms($path->toString()) & 0777;
+        $this->assertEquals(0755, $actualPerms);
+    }
+
+    public function testChmodOnNonExistentPath(): void
+    {
+        $path = Path::of($this->workspace . '/nonExistent');
+        $permissions = Permissions::create(0755);
+
+        $result = Directory::chmod($path, $permissions);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(PermissionDenied::class, $result->unwrapErr());
+    }
+}

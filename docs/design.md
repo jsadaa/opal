@@ -1,0 +1,176 @@
+# Design Philosophy
+
+## Principles
+
+- **Type safety through static analysis** (no runtime type checking)
+- **Immutable data structures** with method chaining
+- **Functional programming patterns** (map, filter, fold, flatMap)
+- **Explicit error handling** with `Option` and `Result` types instead of exceptions or nulls
+
+## Type Strategy — Native Types vs Wrapper Types
+
+The library distinguishes between **wrapper types** used as rich toolboxes and **native types** used for simple values:
+
+- **`Str`** is the primary wrapper type — used everywhere for UTF-8 safety, 50+ chainable methods, and immutability guarantees. `size()` and `byteSize()` return native `int`.
+- **`Integer` / `Double`** are **opt-in math toolboxes** — use them when you need advanced chaining (overflow checking, logarithms, trigonometry, bitwise operations, etc.). They are not imposed by module APIs.
+- **Module APIs** (`Sequence`, `Map`, `Set`, `Duration`, `SystemTime`, `File`, `Metadata`, `Permissions`, `Process`) return **native `int` / `float`** for simple values like sizes, counts, timestamps, and PIDs.
+- **Bridges**: `Integer::of($value)` enters the math world, `->toInt()` exits. `Str::parseInt()` / `Str::parseFloat()` return native types; `Str::parseInteger()` / `Str::parseDouble()` return wrapper types.
+
+```php
+// Module APIs return native types
+$seq->size();              // int
+$duration->toSeconds();    // int
+$metadata->size();         // int
+
+// Integer/Double for advanced math chaining
+$result = Integer::of(100)
+    ->div(3)                              // Result::ok(Integer::of(33))
+    ->flatMap(fn(Integer $n) => $n->div(2)); // Result::ok(Integer::of(16))
+
+// Parsing bridges
+Str::of('42')->parseInt();       // Result::ok(42)
+Str::of('42')->parseInteger();   // Result::ok(Integer::of(42))
+```
+
+## Monadic Composition with `Option` and `Result`
+
+A central pattern in this library is **monadic composition** — chaining operations that may fail or return absent values, without nested `if` / `try` / `null` checks. Two types carry this pattern: `Option<T>` (presence/absence) and `Result<T, E>` (success/failure).
+
+### The key methods
+
+| Method | On `Option` | On `Result` | Purpose |
+|---|---|---|---|
+| `map()` | `(T) -> U` | `(T) -> U` | Transform the inner value. Can't fail. |
+| `flatMap()` | `(T) -> Option<U>` | `(T) -> Result<U, E>` | Chain an operation that itself returns Option/Result (monadic bind). |
+| `orElse()` | `() -> Option<T>` | `(E) -> Result<T, F>` | Provide a fallback on None/Err. |
+| `match()` | `(T)->U, ()->U` | `(T)->U, (E)->V` | Exhaustive pattern matching. |
+| `mapErr()` | — | `(E) -> F` | Transform the error without touching the value. |
+| `option()` | — | → `Option<T>` | Drop the error, keep only presence. |
+| `toResult()` | → `Result<T, E>` | — | Attach an error to absence. |
+
+### `map()` vs `flatMap()` — when to use which
+
+`map()` transforms the inner value with a function that **always succeeds** (returns a plain value). `flatMap()` chains an operation that **can itself fail or be absent** (returns `Option` or `Result`). Using `map()` where `flatMap()` is needed produces nested types (`Option<Option<T>>` or `Result<Result<T, E>, E>`).
+
+```php
+// map: transform the value (callback returns a plain value)
+$seq->get(0)->map(fn(int $n) => $n * 2);                // Option<int>
+
+// flatMap: chain another Optional operation (callback returns an Option)
+$seq->get(0)->flatMap(fn(int $n) => $seq->get($n));     // Option<int> — not Option<Option<int>>
+
+// Same logic with Result
+Integer::of(10)->div(2)->map(fn(Integer $n) => $n->mul(3));         // Result<Integer, ...>
+Integer::of(10)->div(2)->flatMap(fn(Integer $n) => $n->div(0));     // Result<Integer, ...>
+```
+
+### Bridging `Option` and `Result`
+
+```php
+// Option -> Result with toResult (attach an error to None)
+$port = $config
+    ->get('port')
+    ->toResult(new \RuntimeException('Missing port'));       // Result<string, RuntimeException>
+
+// Result -> Option with toOption() (drop the error)
+$content = File::withOpen('/optional.txt', fn(File $file): Result => $f->readAll())->toOption(); // Some(Str) or None — error discarded
+```
+
+### Cross-module pipelines
+
+The real power emerges when chaining across modules — each step can fail independently, and errors propagate automatically:
+
+```php
+// File -> JSON -> Validation -> Domain object
+$settings = File::withOpen(
+    '/app/config.json', 
+    fn(File $file): Result => $file
+        ->readAll(),                                       // Result<Str, FileNotFound|...>
+        ->map(fn(Str $s) => $s->toString())
+        ->flatMap(fn(string $json) => Json::decode($json)) // Result<array, JsonDecodingError>
+)
+    ->flatMap(fn(array $c) => isset($c['port'])
+        ? Result::ok($c)
+        : Result::err(new \RuntimeException('Missing port'))
+    )
+    ->map(fn(array $c) => AppConfig::of($c))               // Result<AppConfig, ...>
+    ->inspectErr(fn($e) => IO::eprintln($e->getMessage()); // Log error without breaking the chain
+
+// Sequence -> Option -> Result (bridge between the two monads)
+$result = $users
+    ->find(fn(User $u) => $u->isAdmin())                 // Option<User>
+    ->toResult(new \RuntimeException('No admin found'))  // Result<User, RuntimeException>
+    ->flatMap(fn(User $u) => $u->loadProfile());         // Result<Profile, ...>
+```
+
+## Why Immutability?
+
+Unlike Rust, where **mutability is explicit** (`mut`) and enforced by the ownership system, PHP operates with **mutable objects by default** and implicit reference semantics. This fundamental difference is the main reason why all types in this library are implemented as immutable structures.
+
+### Why Immutability Makes Sense in PHP
+
+- **Avoiding Side Effects** — In PHP, objects are passed by reference, so mutations can propagate unexpectedly across different parts of an application. Immutability eliminates this risk by ensuring every operation returns a new instance.
+- **No Native Mutability Controls** — Rust gives fine-grained control over mutability and ownership (`&mut`, borrow checker). PHP lacks these mechanisms. By enforcing immutability at the API level, this library provides a similar guarantee — mirroring patterns seen in PHP's own `DateTimeImmutable`.
+- **Memory and Lifecycle Management** — Rust can optimize in-place mutations thanks to its allocator and ownership model. PHP relies on a garbage collector and reference counting, so creating new immutable objects is less problematic and often leads to clearer, safer code.
+
+### Impact on the API — Key Divergences from Rust
+
+| Operation | Rust (Mutable) | Opal (Immutable) |
+| :-- | :-- | :-- |
+| Add element to collection | `vec.push(item)` (in-place) | `$seq->add($item)` (new Sequence) |
+| String concatenation | `s1.push_str(&s2)` | `$s1->append($s2)` (new Str) |
+
+```php
+// Opal: Immutable chaining
+$result = $seq->map(fn($x) => $x * 2)->filter(...);
+
+// Rust: Mutable iterators
+let result: Vec<_> = vec.iter().map(|x| x * 2).filter(...).collect();
+```
+
+### Performance Considerations
+
+Immutability introduces a memory cost (more frequent copies). In PHP, clarity and safety generally outweigh micro-optimizations, but this is worth considering for performance-critical paths with large collections.
+
+### Adapting to PHP Idioms
+
+- **Immutable method chaining** is favored over in-place mutation
+- **Fluent interfaces** inspired by the Builder pattern rather than Rust traits
+
+For example:
+
+```php
+// Instead of mutating a String as in Rust:
+let mut s = String::of("Hello");
+s.push_str(", World");
+
+// Opal uses immutability:
+$s = Str::of("Hello");
+$s = $s->append(Str::of(", World"));
+
+// Or
+$s = Str::of("Hello")->append(", World"); // Each method that potentially mutates the underlying resource returns a new instance
+```
+
+This approach reflects a hybrid between Rust's conceptual strengths and PHP's practical realities.
+
+## The Exception: Mutable Handles for OS Resources
+
+While immutability is the default for all value types, some objects wrap **mutable OS resources** (file descriptors, process handles) that are inherently stateful. Forcing immutability on these would introduce real costs:
+
+- **TOCTOU vulnerabilities**: Opening and closing a file for each operation creates a window for race conditions.
+- **No streaming**: Without a persistent handle, the only option is to load entire files into memory.
+- **Artificial complexity**: Returning a new "immutable" object that re-opens the same OS resource on each call is a leaky abstraction.
+
+The library addresses this with a **two-tier architecture**:
+
+| | Configuration (immutable) | OS Resource (mutable) |
+|---|---|---|
+| **Process** | `Command` / `ProcessBuilder` | `Process` |
+| **Filesystem** | `Directory`, `Link` (static ops) | `File` (handle-based) |
+
+**Immutable tier** — `Command` builds process configurations immutably (each `withArg()` returns a new instance). `Directory` and `Link` provide stateless static methods for directory and link operations. `Permissions` is a pure value object for mode bits.
+
+**Mutable tier** — `Process` wraps a running process with its stdin/stdout/stderr streams. `File` wraps an open file descriptor with seek, read, and write operations. Both follow the pattern: explicit `close()` with a `__destruct` safety net.
+
+Value types (`Str`, `Integer`, `Sequence`, `Metadata`, `Permissions`, `FileTimes`) remain `final readonly class` with `@psalm-immutable`. Resource wrappers (`File`, `Process`) are `final class` without immutability annotations, reflecting their true nature.

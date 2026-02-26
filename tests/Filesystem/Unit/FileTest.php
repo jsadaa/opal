@@ -1,0 +1,739 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Opal\Tests\Filesystem\Unit;
+
+use Opal\Collection\Sequence;
+use Opal\Filesystem\Exception\AlreadyExists;
+use Opal\Filesystem\Exception\CreateFailed;
+use Opal\Filesystem\Exception\FileNotFound;
+use Opal\Filesystem\Exception\InvalidFileType;
+use Opal\Filesystem\Exception\PermissionDenied;
+use Opal\Filesystem\File;
+use Opal\Filesystem\FileTimes;
+use Opal\Filesystem\Metadata;
+use Opal\Filesystem\Path;
+use Opal\Filesystem\Permissions;
+use Opal\Result\Result;
+use Opal\Tests\Filesystem\FilesystemTestTrait;
+use Opal\Time\SystemTime;
+use Opal\Type\Str;
+use Opal\Type\Unit;
+use PHPUnit\Framework\TestCase;
+
+final class FileTest extends TestCase
+{
+    use FilesystemTestTrait;
+
+    private string $tempFile;
+    private string $testContent = "Line 1\nLine 2\nLine 3\n";
+    private string $binaryContent;
+
+    protected function setUp(): void
+    {
+        $this->binaryContent = \pack('C*', 0x00, 0x01, 0x02, 0x03, 0xFF, 0xFE);
+
+        $this->setUpWorkspace();
+
+        $this->tempFile = $this->workspace . '/testFile.txt';
+        \file_put_contents($this->tempFile, $this->testContent);
+
+        \file_put_contents($this->workspace . '/binaryFile.bin', $this->binaryContent);
+        \file_put_contents($this->workspace . '/emptyFile.txt', '');
+        \mkdir($this->workspace . '/emptyDir');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->tearDownWorkspace();
+    }
+
+    // --- Factories ---
+
+    public function testOpen(): void
+    {
+        $result = File::open($this->tempFile);
+
+        $this->assertTrue($result->isOk());
+        $file = $result->unwrap();
+        $this->assertInstanceOf(File::class, $file);
+        $this->assertEquals($this->tempFile, $file->path()->toString());
+        $file->close();
+    }
+
+    public function testOpenWithPath(): void
+    {
+        $path = Path::of($this->tempFile);
+        $result = File::open($path);
+
+        $this->assertTrue($result->isOk());
+        $file = $result->unwrap();
+        $this->assertEquals($this->tempFile, $file->path()->toString());
+        $file->close();
+    }
+
+    public function testOpenNonExistentFile(): void
+    {
+        $result = File::open($this->workspace . '/nonExistent.txt');
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(FileNotFound::class, $result->unwrapErr());
+    }
+
+    public function testOpenDirectory(): void
+    {
+        $result = File::open($this->workspace . '/emptyDir');
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(InvalidFileType::class, $result->unwrapErr());
+    }
+
+    public function testCreate(): void
+    {
+        $path = $this->workspace . '/newFile.txt';
+        $result = File::create($path);
+
+        $this->assertTrue($result->isOk());
+        $file = $result->unwrap();
+        $this->assertInstanceOf(File::class, $file);
+        $this->assertEquals($path, $file->path()->toString());
+        $this->assertTrue(\file_exists($path));
+        $file->close();
+    }
+
+    public function testCreateAlreadyExistingFile(): void
+    {
+        $result = File::create($this->tempFile);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(AlreadyExists::class, $result->unwrapErr());
+    }
+
+    public function testCreateInNonExistentDirectory(): void
+    {
+        $result = File::create($this->workspace . '/nonExistentDir/file.txt');
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(CreateFailed::class, $result->unwrapErr());
+    }
+
+    // --- Reading ---
+
+    public function testReadAll(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+        $result = $file->readAll();
+
+        $this->assertTrue($result->isOk());
+        $content = $result->unwrap();
+        $this->assertInstanceOf(Str::class, $content);
+        $this->assertSame($this->testContent, $content->toString());
+        $file->close();
+    }
+
+    public function testReadAllEmptyFile(): void
+    {
+        $file = File::open($this->workspace . '/emptyFile.txt')->unwrap();
+        $result = $file->readAll();
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('', $result->unwrap()->toString());
+        $file->close();
+    }
+
+    public function testReadLine(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        // First line
+        $result = $file->readLine();
+        $this->assertTrue($result->isOk());
+        $line = $result->unwrap();
+        $this->assertTrue($line->isSome());
+        $this->assertSame("Line 1\n", $line->unwrap()->toString());
+
+        // Second line
+        $result = $file->readLine();
+        $this->assertTrue($result->isOk());
+        $line = $result->unwrap();
+        $this->assertTrue($line->isSome());
+        $this->assertSame("Line 2\n", $line->unwrap()->toString());
+
+        // Third line
+        $result = $file->readLine();
+        $this->assertTrue($result->isOk());
+        $line = $result->unwrap();
+        $this->assertTrue($line->isSome());
+        $this->assertSame("Line 3\n", $line->unwrap()->toString());
+
+        // EOF -> None
+        $result = $file->readLine();
+        $this->assertTrue($result->isOk());
+        $this->assertTrue($result->unwrap()->isNone());
+
+        $file->close();
+    }
+
+    public function testReadChunk(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        // Read first 6 bytes: "Line 1"
+        $result = $file->readChunk(6);
+        $this->assertTrue($result->isOk());
+        $this->assertSame('Line 1', $result->unwrap()->toString());
+
+        // Read next 1 byte: "\n"
+        $result = $file->readChunk(1);
+        $this->assertTrue($result->isOk());
+        $this->assertSame("\n", $result->unwrap()->toString());
+
+        $file->close();
+    }
+
+    public function testReadChunkWithSmallSize(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $result = $file->readChunk(4);
+        $this->assertTrue($result->isOk());
+        $this->assertSame('Line', $result->unwrap()->toString());
+
+        $file->close();
+    }
+
+    public function testBytes(): void
+    {
+        $file = File::open($this->workspace . '/binaryFile.bin')->unwrap();
+        $result = $file->bytes();
+
+        $this->assertTrue($result->isOk());
+        $bytes = $result->unwrap();
+
+        $this->assertInstanceOf(Sequence::class, $bytes);
+        $this->assertEquals(6, $bytes->size());
+        $this->assertEquals(0x00, $bytes->get(0)->unwrap());
+        $this->assertEquals(0x01, $bytes->get(1)->unwrap());
+        $this->assertEquals(0xFF, $bytes->get(4)->unwrap());
+        $this->assertEquals(0xFE, $bytes->get(5)->unwrap());
+
+        $file->close();
+    }
+
+    public function testBytesEmptyFile(): void
+    {
+        $file = File::open($this->workspace . '/emptyFile.txt')->unwrap();
+        $result = $file->bytes();
+
+        $this->assertTrue($result->isOk());
+        $this->assertEquals(0, $result->unwrap()->size());
+
+        $file->close();
+    }
+
+    // --- Writing ---
+
+    public function testWrite(): void
+    {
+        $path = $this->workspace . '/writeTest.txt';
+        $file = File::create($path)->unwrap();
+
+        $result = $file->write('Hello, world!');
+
+        $this->assertTrue($result->isOk());
+        $bytesWritten = $result->unwrap();
+        $this->assertIsInt($bytesWritten);
+        $this->assertEquals(13, $bytesWritten);
+
+        // Verify content via readAll
+        $content = $file->readAll()->unwrap();
+        $this->assertSame('Hello, world!', $content->toString());
+
+        $file->close();
+    }
+
+    public function testWriteWithStr(): void
+    {
+        $path = $this->workspace . '/writeStrTest.txt';
+        $file = File::create($path)->unwrap();
+
+        $result = $file->write(Str::of('typed content'));
+
+        $this->assertTrue($result->isOk());
+        $this->assertEquals(13, $result->unwrap());
+
+        $file->close();
+    }
+
+    public function testAppend(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $result = $file->append('Appended line');
+
+        $this->assertTrue($result->isOk());
+        $bytesWritten = $result->unwrap();
+        $this->assertIsInt($bytesWritten);
+        $this->assertEquals(13, $bytesWritten);
+
+        // Verify content
+        $content = $file->readAll()->unwrap();
+        $this->assertSame($this->testContent . 'Appended line', $content->toString());
+
+        $file->close();
+    }
+
+    public function testWriteAtomic(): void
+    {
+        $path = $this->workspace . '/atomicTest.txt';
+        $file = File::create($path)->unwrap();
+
+        $content = 'Atomic write content';
+        $result = $file->writeAtomic($content);
+
+        $this->assertTrue($result->isOk());
+        $this->assertInstanceOf(Unit::class, $result->unwrap());
+
+        // Verify content via readAll (handle has been reopened)
+        $readContent = $file->readAll()->unwrap();
+        $this->assertSame($content, $readContent->toString());
+
+        $file->close();
+    }
+
+    public function testWriteAtomicWithSync(): void
+    {
+        $path = $this->workspace . '/atomicSyncTest.txt';
+        $file = File::create($path)->unwrap();
+
+        $content = 'Atomic write with sync';
+        $result = $file->writeAtomic($content, true);
+
+        $this->assertTrue($result->isOk());
+
+        $readContent = $file->readAll()->unwrap();
+        $this->assertSame($content, $readContent->toString());
+
+        $file->close();
+    }
+
+    public function testFlush(): void
+    {
+        $path = $this->workspace . '/flushTest.txt';
+        $file = File::create($path)->unwrap();
+
+        $file->write('data to flush')->unwrap();
+        $result = $file->flush();
+
+        $this->assertTrue($result->isOk());
+        $this->assertInstanceOf(Unit::class, $result->unwrap());
+
+        $file->close();
+    }
+
+    // --- Navigation ---
+
+    public function testSeek(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        // Seek to offset 7 ("Line 2\n...")
+        $result = $file->seek(7);
+        $this->assertTrue($result->isOk());
+
+        // Read a chunk from that position
+        $chunk = $file->readChunk(6)->unwrap();
+        $this->assertSame('Line 2', $chunk->toString());
+
+        $file->close();
+    }
+
+    public function testSeekToSpecificOffset(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $result = $file->seek(7);
+        $this->assertTrue($result->isOk());
+
+        $chunk = $file->readChunk(6)->unwrap();
+        $this->assertSame('Line 2', $chunk->toString());
+
+        $file->close();
+    }
+
+    public function testRewind(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        // Read some data to advance position
+        $file->readChunk(10)->unwrap();
+
+        // Rewind
+        $result = $file->rewind();
+        $this->assertTrue($result->isOk());
+
+        // Read from beginning
+        $chunk = $file->readChunk(6)->unwrap();
+        $this->assertSame('Line 1', $chunk->toString());
+
+        $file->close();
+    }
+
+    // --- Metadata ---
+
+    public function testPath(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $this->assertEquals($this->tempFile, $file->path()->toString());
+
+        $file->close();
+    }
+
+    public function testMetadata(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+        $result = $file->metadata();
+
+        $this->assertTrue($result->isOk());
+        $metadata = $result->unwrap();
+        $this->assertInstanceOf(Metadata::class, $metadata);
+        $this->assertTrue($metadata->isFile());
+        $this->assertEquals(\strlen($this->testContent), $metadata->size());
+
+        $file->close();
+    }
+
+    public function testSize(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+        $result = $file->size();
+
+        $this->assertTrue($result->isOk());
+        $this->assertEquals(\strlen($this->testContent), $result->unwrap());
+
+        $file->close();
+    }
+
+    public function testSizeEmptyFile(): void
+    {
+        $file = File::open($this->workspace . '/emptyFile.txt')->unwrap();
+        $result = $file->size();
+
+        $this->assertTrue($result->isOk());
+        $this->assertEquals(0, $result->unwrap());
+
+        $file->close();
+    }
+
+    public function testSizeBinaryFile(): void
+    {
+        $file = File::open($this->workspace . '/binaryFile.bin')->unwrap();
+        $result = $file->size();
+
+        $this->assertTrue($result->isOk());
+        $this->assertEquals(6, $result->unwrap());
+
+        $file->close();
+    }
+
+    public function testSetPermissions(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $permissions = Permissions::create(0644);
+        $result = $file->setPermissions($permissions);
+
+        $this->assertTrue($result->isOk());
+
+        $filePerms = \fileperms($this->tempFile) & 0777;
+        $this->assertEquals(0644, $filePerms);
+
+        $file->close();
+    }
+
+    public function testSetModified(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $timestamp = \mktime(0, 0, 0, 1, 1, 2000);
+        $time = SystemTime::ofDateTimeImmutable(
+            (new \DateTimeImmutable())->setTimestamp($timestamp),
+        )->unwrap();
+
+        $result = $file->setModified($time);
+        $this->assertTrue($result->isOk());
+
+        \clearstatcache(true, $this->tempFile);
+        $modTime = \filemtime($this->tempFile);
+        $this->assertEquals($timestamp, $modTime);
+
+        $file->close();
+    }
+
+    public function testSetTimes(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $modTimestamp = \mktime(0, 0, 0, 1, 1, 2000);
+        $accessTimestamp = \mktime(0, 0, 0, 1, 2, 2000);
+
+        $modTime = SystemTime::ofDateTimeImmutable(
+            (new \DateTimeImmutable())->setTimestamp($modTimestamp),
+        )->unwrap();
+        $accessTime = SystemTime::ofDateTimeImmutable(
+            (new \DateTimeImmutable())->setTimestamp($accessTimestamp),
+        )->unwrap();
+
+        $times = FileTimes::new()
+            ->setModified($modTime)
+            ->setAccessed($accessTime);
+
+        $result = $file->setTimes($times);
+        $this->assertTrue($result->isOk());
+
+        \clearstatcache(true, $this->tempFile);
+        $this->assertEquals($modTimestamp, \filemtime($this->tempFile));
+        $this->assertEquals($accessTimestamp, \fileatime($this->tempFile));
+
+        $file->close();
+    }
+
+    // --- Lifecycle ---
+
+    public function testClose(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+        $file->close();
+
+        // Calling close again should not throw
+        $file->close();
+        $this->assertTrue(true);
+    }
+
+    public function testDestructClosesHandle(): void
+    {
+        $path = $this->workspace . '/destructTest.txt';
+        \file_put_contents($path, 'test');
+
+        $file = File::open($path)->unwrap();
+        unset($file);
+
+        // File should still be accessible (handle was closed, not deleted)
+        $this->assertTrue(\file_exists($path));
+        $this->assertSame('test', \file_get_contents($path));
+    }
+
+    // --- Scoped pattern ---
+
+    public function testWithOpen(): void
+    {
+        $result = File::withOpen($this->tempFile, static fn(File $file): Result => $file->readAll());
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame($this->testContent, $result->unwrap()->toString());
+    }
+
+    public function testWithOpenNonExistentFile(): void
+    {
+        $result = File::withOpen($this->workspace . '/nonExistent.txt', static fn(File $file): Result => $file->readAll());
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(FileNotFound::class, $result->unwrapErr());
+    }
+
+    public function testWithOpenWriteAndRead(): void
+    {
+        $path = $this->workspace . '/withOpenWrite.txt';
+        \file_put_contents($path, '');
+
+        $result = File::withOpen($path, static function(File $file): Result {
+            $file->write('written via withOpen')->unwrap();
+
+            return $file->readAll();
+        });
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('written via withOpen', $result->unwrap()->toString());
+    }
+
+    public function testWithCreate(): void
+    {
+        $path = $this->workspace . '/withCreateTest.txt';
+
+        $result = File::withCreate($path, static fn(File $file): Result => $file->write('created content'));
+
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\file_exists($path));
+        $this->assertSame('created content', \file_get_contents($path));
+    }
+
+    public function testWithCreateAlreadyExists(): void
+    {
+        $result = File::withCreate($this->tempFile, static fn(File $file): Result => $file->write('data'));
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(AlreadyExists::class, $result->unwrapErr());
+    }
+
+    // --- Static file operations ---
+
+    public function testCopy(): void
+    {
+        $sourcePath = Path::of($this->tempFile);
+        $destPath = Path::of($this->workspace . '/copiedFile.txt');
+
+        $result = File::copy($sourcePath, $destPath);
+
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\file_exists($destPath->toString()));
+        $this->assertSame(
+            \file_get_contents($sourcePath->toString()),
+            \file_get_contents($destPath->toString()),
+        );
+    }
+
+    public function testCopyFromNonExistentSource(): void
+    {
+        $sourcePath = Path::of($this->workspace . '/nonExistentFile.txt');
+        $destPath = Path::of($this->workspace . '/destination.txt');
+
+        $result = File::copy($sourcePath, $destPath);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(FileNotFound::class, $result->unwrapErr());
+        $this->assertFalse(\file_exists($destPath->toString()));
+    }
+
+    public function testCopyOverwritesExistingDestination(): void
+    {
+        $sourcePath = Path::of($this->tempFile);
+        $destPath = Path::of($this->workspace . '/emptyFile.txt');
+
+        $result = File::copy($sourcePath, $destPath);
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame(
+            \file_get_contents($sourcePath->toString()),
+            \file_get_contents($destPath->toString()),
+        );
+    }
+
+    public function testRename(): void
+    {
+        $oldPath = Path::of($this->tempFile);
+        $newPath = Path::of($this->workspace . '/renamedFile.txt');
+        $initialContent = \file_get_contents($oldPath->toString());
+
+        $result = File::rename($oldPath, $newPath);
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\file_exists($oldPath->toString()));
+        $this->assertTrue(\file_exists($newPath->toString()));
+        $this->assertSame($initialContent, \file_get_contents($newPath->toString()));
+    }
+
+    public function testRemove(): void
+    {
+        \file_put_contents($this->workspace . '/fileToRemove.txt', 'content');
+        $filePath = Path::of($this->workspace . '/fileToRemove.txt');
+
+        $this->assertTrue(\file_exists($filePath->toString()));
+
+        $result = File::remove($filePath);
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\file_exists($filePath->toString()));
+    }
+
+    public function testRemoveNonExistentFile(): void
+    {
+        $filePath = Path::of($this->workspace . '/nonExistentFile.txt');
+
+        $result = File::remove($filePath);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(FileNotFound::class, $result->unwrapErr());
+    }
+
+    public function testRemoveDirectory(): void
+    {
+        $dirPath = Path::of($this->workspace . '/emptyDir');
+
+        $result = File::remove($dirPath);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(InvalidFileType::class, $result->unwrapErr());
+    }
+
+    public function testRemoveReadOnlyFile(): void
+    {
+        \file_put_contents($this->workspace . '/readOnlyFileToRemove.txt', 'content');
+        \chmod($this->workspace . '/readOnlyFileToRemove.txt', 0444);
+        $filePath = Path::of($this->workspace . '/readOnlyFileToRemove.txt');
+
+        $result = File::remove($filePath);
+
+        if ($result->isOk()) {
+            $this->assertFalse(\file_exists($filePath->toString()));
+        } else {
+            $this->assertInstanceOf(PermissionDenied::class, $result->unwrapErr());
+        }
+    }
+
+    public function testChmod(): void
+    {
+        $path = Path::of($this->tempFile);
+        $permissions = Permissions::create(0600);
+
+        $result = File::chmod($path, $permissions);
+
+        $this->assertTrue($result->isOk());
+
+        $actualPerms = \fileperms($this->tempFile) & 0777;
+        $this->assertEquals(0600, $actualPerms);
+    }
+
+    public function testChmodOnNonExistentFile(): void
+    {
+        $path = Path::of($this->workspace . '/nonExistent.txt');
+        $permissions = Permissions::create(0644);
+
+        $result = File::chmod($path, $permissions);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(PermissionDenied::class, $result->unwrapErr());
+    }
+
+    public function testPermissionsFromFileMetadata(): void
+    {
+        $path = Path::of($this->tempFile);
+
+        \chmod($path->toString(), 0644);
+
+        $metadataResult = Metadata::of($path);
+        $this->assertTrue($metadataResult->isOk());
+
+        $metadata = $metadataResult->unwrap();
+        $permissions = $metadata->permissions();
+
+        $this->assertSame(0644, $permissions->mode() & 0777);
+    }
+
+    // --- Integration: create + write + read ---
+
+    public function testCreateWriteRead(): void
+    {
+        $path = $this->workspace . '/createWriteRead.txt';
+        $file = File::create($path)->unwrap();
+
+        $file->write('test data')->unwrap();
+        $content = $file->readAll()->unwrap();
+
+        $this->assertSame('test data', $content->toString());
+
+        $file->close();
+    }
+
+}

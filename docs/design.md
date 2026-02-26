@@ -45,7 +45,7 @@ A central pattern in this library is **monadic composition** — chaining operat
 | `orElse()` | `() -> Option<T>` | `(E) -> Result<T, F>` | Provide a fallback on None/Err. |
 | `match()` | `(T)->U, ()->U` | `(T)->U, (E)->V` | Exhaustive pattern matching. |
 | `mapErr()` | — | `(E) -> F` | Transform the error without touching the value. |
-| `option()` | — | → `Option<T>` | Drop the error, keep only presence. |
+| `toOption()` | — | → `Option<T>` | Drop the error, keep only presence. |
 | `toResult()` | → `Result<T, E>` | — | Attach an error to absence. |
 
 ### `map()` vs `flatMap()` — when to use which

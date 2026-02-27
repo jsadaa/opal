@@ -238,7 +238,7 @@ final class FileSystemFunctionalTest extends TestCase
 
         foreach ($permissionMap as $path => $mode) {
             $fullPath = $webRoot->join(Path::of($path));
-            $permissions = Permissions::create($mode);
+            $permissions = Permissions::of($mode);
             $result = File::chmod($fullPath, $permissions);
             $this->assertTrue($result->isOk(), "Failed to set permissions for: $path");
         }
@@ -466,7 +466,7 @@ final class FileSystemFunctionalTest extends TestCase
 
         $this->assertGreaterThan(1000, $totalSize);
 
-        $readOnlyPerms = Permissions::create(0444);
+        $readOnlyPerms = Permissions::of(0444);
 
         foreach ($files as $filePath) {
             File::chmod($filePath, $readOnlyPerms)->unwrap();
@@ -478,7 +478,7 @@ final class FileSystemFunctionalTest extends TestCase
             $this->assertFalse($perms->isWritable());
         }
 
-        $writablePerms = Permissions::create(0644);
+        $writablePerms = Permissions::of(0644);
 
         foreach ($files as $filePath) {
             File::chmod($filePath, $writablePerms)->unwrap();
@@ -517,14 +517,14 @@ final class FileSystemFunctionalTest extends TestCase
         $restrictedDir = Path::of($this->tempDir . '/restricted');
         Directory::create($restrictedDir)->unwrap();
 
-        $readOnlyPerms = Permissions::create(0444);
+        $readOnlyPerms = Permissions::of(0444);
         Directory::chmod($restrictedDir, $readOnlyPerms)->unwrap();
 
         $subDir = $restrictedDir->join(Path::of('subdir'));
         $createResult = Directory::create($subDir);
         $this->assertTrue($createResult->isErr());
 
-        $writablePerms = Permissions::create(0755);
+        $writablePerms = Permissions::of(0755);
         Directory::chmod($restrictedDir, $writablePerms)->unwrap();
 
         $testFile = Path::of($this->tempDir . '/recovery-test.txt');

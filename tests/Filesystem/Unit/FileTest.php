@@ -442,7 +442,7 @@ final class FileTest extends TestCase
     {
         $file = File::open($this->tempFile)->unwrap();
 
-        $permissions = Permissions::create(0644);
+        $permissions = Permissions::of(0644);
         $result = $file->setPermissions($permissions);
 
         $this->assertTrue($result->isOk());
@@ -685,7 +685,7 @@ final class FileTest extends TestCase
     public function testChmod(): void
     {
         $path = Path::of($this->tempFile);
-        $permissions = Permissions::create(0600);
+        $permissions = Permissions::of(0600);
 
         $result = File::chmod($path, $permissions);
 
@@ -698,7 +698,7 @@ final class FileTest extends TestCase
     public function testChmodOnNonExistentFile(): void
     {
         $path = Path::of($this->workspace . '/nonExistent.txt');
-        $permissions = Permissions::create(0644);
+        $permissions = Permissions::of(0644);
 
         $result = File::chmod($path, $permissions);
 

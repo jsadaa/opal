@@ -367,7 +367,7 @@ $result = Integer::of(100)
 // Create, write, and configure a file in one pipeline
 $result = File::new('/path/to/config.json')
     ->flatMap(fn($file) => $file->write('{"debug": true}'))
-    ->flatMap(fn($file) => $file->setPermissions(Permissions::create(0644)));
+    ->flatMap(fn($file) => $file->setPermissions(Permissions::of(0644)));
 
 // If any step fails (permission denied, disk full, etc.), the Err propagates
 $result->match(

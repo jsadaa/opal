@@ -24,16 +24,13 @@ final readonly class Permissions {
     ) {}
 
     /**
-     * Create a new Permissions instance
-     *
-     * This factory method creates a Permissions object with specified mode.
-     * The mode is an octal number representing Unix-style permissions.
+     * Construct a Permissions instance from a mode
      *
      * @param int $mode The file mode (e.g., 0644)
      * @return self A new Permissions instance
      * @psalm-pure
      */
-    public static function create(int $mode = 0644): self {
+    public static function of(int $mode = 0644): self {
         return new self($mode);
     }
 

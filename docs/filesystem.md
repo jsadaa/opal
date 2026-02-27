@@ -312,7 +312,7 @@ Applies permissions to this file.
 
 ```php
 $file = File::open('/path/to/script.sh')->unwrap();
-$file->setPermissions(Permissions::create(0755))->unwrap();
+$file->setPermissions(Permissions::of(0755))->unwrap();
 $file->close();
 ```
 
@@ -377,7 +377,7 @@ File::remove('/path/to/unwanted.txt')->unwrap();
 Applies permission mode bits to a file path.
 
 ```php
-File::chmod('/path/to/file.txt', Permissions::create(0644))->unwrap();
+File::chmod('/path/to/file.txt', Permissions::of(0644))->unwrap();
 ```
 
 ### Lifecycle
@@ -477,7 +477,7 @@ $logFiles = $entries->filter(
 Applies permission mode bits to a directory path.
 
 ```php
-Directory::chmod('/path/to/dir', Permissions::create(0755))->unwrap();
+Directory::chmod('/path/to/dir', Permissions::of(0755))->unwrap();
 ```
 
 ## Link
@@ -658,7 +658,7 @@ $perms = Metadata::of('/path/to/file.txt')
 // With fallback
 $perms = Metadata::of('/path/to/file.txt')
     ->map(fn(Metadata $m) => $m->permissions())
-    ->orElse(fn() => Result::ok(Permissions::create(0644)));
+    ->orElse(fn() => Result::ok(Permissions::of(0644)));
 ```
 
 ## Permissions
@@ -668,13 +668,13 @@ The `Permissions` class is a pure value object representing file permission mode
 ### Creation
 
 ```php
-$perms = Permissions::create(0644);
+$perms = Permissions::of(0644);
 ```
 
 ### Checking
 
 ```php
-$perms = Permissions::create(0755);
+$perms = Permissions::of(0755);
 
 $perms->isReadable();   // true (checks 0444 bits)
 $perms->isWritable();   // true (checks 0222 bits)
@@ -686,7 +686,7 @@ $perms->mode(); // int (raw mode value)
 ### Modification
 
 ```php
-$perms = Permissions::create(0644);
+$perms = Permissions::of(0644);
 $execPerms = $perms->setMode(0755); // Returns new Permissions
 ```
 
@@ -694,14 +694,14 @@ $execPerms = $perms->setMode(0755); // Returns new Permissions
 
 ```php
 // On a file path
-File::chmod('/path/to/file.txt', Permissions::create(0644))->unwrap();
+File::chmod('/path/to/file.txt', Permissions::of(0644))->unwrap();
 
 // On a directory path
-Directory::chmod('/path/to/dir', Permissions::create(0755))->unwrap();
+Directory::chmod('/path/to/dir', Permissions::of(0755))->unwrap();
 
 // On an open file handle
 $file = File::open('/path/to/script.sh')->unwrap();
-$file->setPermissions(Permissions::create(0755))->unwrap();
+$file->setPermissions(Permissions::of(0755))->unwrap();
 $file->close();
 ```
 

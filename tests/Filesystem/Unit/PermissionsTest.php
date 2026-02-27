@@ -9,66 +9,66 @@ use PHPUnit\Framework\TestCase;
 
 final class PermissionsTest extends TestCase
 {
-    public function testCreateWithDefaultMode(): void
+    public function testOfWithDefaultMode(): void
     {
-        $permissions = Permissions::create();
+        $permissions = Permissions::of();
         $this->assertEquals(0644, $permissions->mode());
     }
 
-    public function testCreateWithSpecificMode(): void
+    public function testOfWithSpecificMode(): void
     {
-        $permissions = Permissions::create(0755);
+        $permissions = Permissions::of(0755);
         $this->assertEquals(0755, $permissions->mode());
     }
 
     public function testIsReadable(): void
     {
-        $readablePerms = Permissions::create(0644);
+        $readablePerms = Permissions::of(0644);
         $this->assertTrue($readablePerms->isReadable());
 
-        $readablePerms2 = Permissions::create(0444);
+        $readablePerms2 = Permissions::of(0444);
         $this->assertTrue($readablePerms2->isReadable());
 
-        $nonReadablePerms = Permissions::create(0000);
+        $nonReadablePerms = Permissions::of(0000);
         $this->assertFalse($nonReadablePerms->isReadable());
 
-        $nonReadablePerms2 = Permissions::create(0200);
+        $nonReadablePerms2 = Permissions::of(0200);
         $this->assertFalse($nonReadablePerms2->isReadable());
     }
 
     public function testIsWritable(): void
     {
-        $writablePerms = Permissions::create(0644);
+        $writablePerms = Permissions::of(0644);
         $this->assertTrue($writablePerms->isWritable());
 
-        $writablePerms2 = Permissions::create(0200);
+        $writablePerms2 = Permissions::of(0200);
         $this->assertTrue($writablePerms2->isWritable());
 
-        $nonWritablePerms = Permissions::create(0444);
+        $nonWritablePerms = Permissions::of(0444);
         $this->assertFalse($nonWritablePerms->isWritable());
 
-        $nonWritablePerms2 = Permissions::create(0000);
+        $nonWritablePerms2 = Permissions::of(0000);
         $this->assertFalse($nonWritablePerms2->isWritable());
     }
 
     public function testIsExecutable(): void
     {
-        $executablePerms = Permissions::create(0755);
+        $executablePerms = Permissions::of(0755);
         $this->assertTrue($executablePerms->isExecutable());
 
-        $executablePerms2 = Permissions::create(0111);
+        $executablePerms2 = Permissions::of(0111);
         $this->assertTrue($executablePerms2->isExecutable());
 
-        $nonExecutablePerms = Permissions::create(0644);
+        $nonExecutablePerms = Permissions::of(0644);
         $this->assertFalse($nonExecutablePerms->isExecutable());
 
-        $nonExecutablePerms2 = Permissions::create(0000);
+        $nonExecutablePerms2 = Permissions::of(0000);
         $this->assertFalse($nonExecutablePerms2->isExecutable());
     }
 
     public function testSetMode(): void
     {
-        $permissions = Permissions::create(0644);
+        $permissions = Permissions::of(0644);
         $this->assertEquals(0644, $permissions->mode());
 
         $newPermissions = $permissions->setMode(0755);
@@ -80,7 +80,7 @@ final class PermissionsTest extends TestCase
 
     public function testSetModeAffectsPermissionChecks(): void
     {
-        $permissions = Permissions::create(0644);
+        $permissions = Permissions::of(0644);
         $this->assertTrue($permissions->isReadable());
         $this->assertTrue($permissions->isWritable());
         $this->assertFalse($permissions->isExecutable());
@@ -98,19 +98,19 @@ final class PermissionsTest extends TestCase
 
     public function testPermissionBitMasks(): void
     {
-        $permissions = Permissions::create(0764);
+        $permissions = Permissions::of(0764);
 
         $this->assertTrue($permissions->isReadable());
         $this->assertTrue($permissions->isWritable());
         $this->assertTrue($permissions->isExecutable());
 
-        $permissions = Permissions::create(0640);
+        $permissions = Permissions::of(0640);
 
         $this->assertTrue($permissions->isReadable());
         $this->assertTrue($permissions->isWritable());
         $this->assertFalse($permissions->isExecutable());
 
-        $permissions = Permissions::create(0555);
+        $permissions = Permissions::of(0555);
 
         $this->assertTrue($permissions->isReadable());
         $this->assertFalse($permissions->isWritable());
@@ -119,27 +119,27 @@ final class PermissionsTest extends TestCase
 
     public function testEdgeCasePermissions(): void
     {
-        $noPerms = Permissions::create(0000);
+        $noPerms = Permissions::of(0000);
         $this->assertFalse($noPerms->isReadable());
         $this->assertFalse($noPerms->isWritable());
         $this->assertFalse($noPerms->isExecutable());
 
-        $allPerms = Permissions::create(0777);
+        $allPerms = Permissions::of(0777);
         $this->assertTrue($allPerms->isReadable());
         $this->assertTrue($allPerms->isWritable());
         $this->assertTrue($allPerms->isExecutable());
 
-        $execOnly = Permissions::create(0111);
+        $execOnly = Permissions::of(0111);
         $this->assertFalse($execOnly->isReadable());
         $this->assertFalse($execOnly->isWritable());
         $this->assertTrue($execOnly->isExecutable());
 
-        $writeOnly = Permissions::create(0222);
+        $writeOnly = Permissions::of(0222);
         $this->assertFalse($writeOnly->isReadable());
         $this->assertTrue($writeOnly->isWritable());
         $this->assertFalse($writeOnly->isExecutable());
 
-        $readOnly = Permissions::create(0444);
+        $readOnly = Permissions::of(0444);
         $this->assertTrue($readOnly->isReadable());
         $this->assertFalse($readOnly->isWritable());
         $this->assertFalse($readOnly->isExecutable());

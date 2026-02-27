@@ -237,7 +237,7 @@ final class DirectoryTest extends TestCase
     public function testChmod(): void
     {
         $path = Path::of($this->workspace . '/emptyDir');
-        $permissions = Permissions::create(0755);
+        $permissions = Permissions::of(0755);
 
         $result = Directory::chmod($path, $permissions);
 
@@ -250,7 +250,7 @@ final class DirectoryTest extends TestCase
     public function testChmodOnNonExistentPath(): void
     {
         $path = Path::of($this->workspace . '/nonExistent');
-        $permissions = Permissions::create(0755);
+        $permissions = Permissions::of(0755);
 
         $result = Directory::chmod($path, $permissions);
 

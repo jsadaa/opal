@@ -333,8 +333,8 @@ The library is organized by namespace, each mapping to a `src/` directory:
 | `Opal\Result` | `Result` | Failable operations (`Ok` / `Err`) |
 | `Opal\Type` | `Str`, `Char`, `Integer`, `Double`, `Unit` | Immutable wrappers around PHP native types |
 | `Opal\Collection` | `Sequence`, `Map`, `Set`, `Pair` | Immutable data structures |
-| `Opal\Filesystem` | `File`, `Directory`, `Link`, `Path`, `Metadata`, `Permissions` | Filesystem operations and path manipulation |
-| `Opal\Process` | `Command`, `ProcessBuilder`, `Process` | Process spawning, pipelines, stream I/O |
+| `Opal\Filesystem` | `File`, `Directory`, `Link`, `Path`, `Metadata`, `Permissions`, `FileTimes`, `FileType` | Filesystem operations, path manipulation, metadata |
+| `Opal\Process` | `Command`, `ProcessBuilder`, `Process`, `Output`, `Status`, `StreamReader`, `StreamWriter`, `ProcessStreams`, `StreamDescriptor`, `FileDescriptor` | Process spawning, pipelines, stream I/O |
 | `Opal\Fmt` | `Fmt` | Rust-style string formatting |
 | `Opal\Io` | `IO` | Standard input/output |
 | `Opal\Json` | `Json` | JSON encoding/decoding/validation |

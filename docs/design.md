@@ -1,5 +1,14 @@
 # Design Philosophy
 
+## Table of Contents
+
+- [Principles](#principles)
+- [When to Throw vs When to Return `Result`](#when-to-throw-vs-when-to-return-result)
+- [Type Strategy — Native Types vs Wrapper Types](#type-strategy--native-types-vs-wrapper-types)
+- [Monadic Composition with `Option` and `Result`](#monadic-composition-with-option-and-result)
+- [Why Immutability?](#why-immutability)
+- [The Exception: Mutable Handles for OS Resources](#the-exception-mutable-handles-for-os-resources)
+
 ## Principles
 
 - **Type safety through static analysis** (no runtime type checking)

@@ -80,25 +80,26 @@ $isNone = $none->isNone(); // true
 Checks if the Option is Some and the contained value satisfies the given predicate.
 
 ```php
-$option = Option::some(42);
-$isEven = $option->isSomeAnd(fn($x) => $x % 2 === 0); // true
-$isOdd = $option->isSomeAnd(fn($x) => $x % 2 === 1);  // false
+// Check if the cached value is still fresh before using it
+$cached = getFromCache('user:42');                             // Option<CacheEntry>
+$isFresh = $cached->isSomeAnd(fn($entry) => !$entry->isExpired()); // true if exists and not expired
 
 $none = Option::none();
-$isEven = $none->isSomeAnd(fn($x) => $x % 2 === 0);   // false
+$isFresh = $none->isSomeAnd(fn($entry) => !$entry->isExpired());   // false (no cache entry)
 ```
 
 ### Is None Or
 
-Checks if the Option is None or the contained value satisfies the given predicate.
+Checks if the Option is None or the contained value satisfies the given predicate. Useful for guard clauses where absence is acceptable.
 
 ```php
-$option = Option::some(42);
-$isEvenOrNone = $option->isNoneOr(fn($x) => $x % 2 === 0); // true
-$isOddOrNone = $option->isNoneOr(fn($x) => $x % 2 === 1);  // false
+// A feature flag is OK if it's absent (disabled by default) or explicitly enabled
+$flag = getFeatureFlag('dark_mode');                            // Option<bool>
+$isAllowed = $flag->isNoneOr(fn(bool $enabled) => $enabled);   // true if absent or true
 
-$none = Option::none();
-$predicate = $none->isNoneOr(fn($x) => false); // true (always true for None)
+// A rate limit is OK if not set (unlimited) or not exceeded
+$limit = getRateLimit($userId);                                 // Option<int>
+$canProceed = $limit->isNoneOr(fn(int $max) => $requestCount < $max);
 ```
 
 ### String Representation
@@ -357,19 +358,17 @@ This will return the email as Some only if the user exists and is active, otherw
 
 ### Working with Collections
 
-Options work well with collection types:
+Options work well with collection types via `filterMap`:
 
 ```php
 $users = Sequence::of($user1, $user2, $user3);
 
-// Get the emails of all active users
-$activeEmails = $users
-    ->map(fn($user) => Option::some($user)
-        ->filter(fn($u) => $u->isActive())
-        ->map(fn($u) => $u->getEmail())
-    )
-    ->filter(fn($opt) => $opt->isSome())
-    ->map(fn($opt) => $opt->unwrap());
+// Get the emails of all active users — filterMap combines filter + map in one step
+$activeEmails = $users->filterMap(fn(User $user) =>
+    Option::some($user)
+        ->filter(fn(User $u) => $u->isActive())
+        ->map(fn(User $u) => $u->getEmail())
+);
 ```
 
 ## Error Handling

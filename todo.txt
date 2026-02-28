@@ -1,0 +1,2 @@
+IO methods thorws des erreurs
+architecture dans la readme reflete elle vraiment le découpage

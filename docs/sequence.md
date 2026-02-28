@@ -472,24 +472,30 @@ $withTwo = $seq->insertAt(1, 2); // Sequence [1, 2, 3, 4]
 
 ### Windows
 
-Generates sliding windows of the given size from the collection. Creates overlapping views into the original collection, each with the specified size.
+Generates sliding windows of the given size from the collection. Creates overlapping views into the original collection, each with the specified size. Useful for computing moving averages, detecting patterns, or analyzing consecutive elements.
 
 ```php
-$seq = Sequence::of(1, 2, 3, 4, 5);
-$windows = $seq->windows(3);
-// Sequence [Sequence [1, 2, 3], Sequence [2, 3, 4], Sequence [3, 4, 5]]
+// Compute a 3-point moving average over sensor readings
+$readings = Sequence::of(10.0, 12.0, 11.0, 15.0, 14.0);
+$averages = $readings->windows(3)
+    ->map(fn(Sequence $w) => $w->fold(fn($acc, $v) => $acc + $v, 0.0) / $w->size());
+// Sequence [11.0, 12.67, 13.33]
 ```
 
 **Note:** If the collection is smaller than the window size, an empty Sequence is returned.
 
 ### Resize
 
-Resizes the collection to a given size, filling with a specified value if necessary. If the new size is smaller, elements are truncated. If it's larger, the specified value is used to fill the additional slots.
+Resizes the collection to a given size, filling with a specified value if necessary. If the new size is smaller, elements are truncated. If it's larger, the specified value is used to fill the additional slots. Useful for fixed-size buffers or padding.
 
 ```php
-$seq = Sequence::of(1, 2, 3);
-$larger = $seq->resize(5, 0); // Sequence [1, 2, 3, 0, 0]
-$smaller = $seq->resize(2, 0); // Sequence [1, 2]
+// Pad a batch to a fixed size for batch processing
+$batch = Sequence::of($item1, $item2);
+$padded = $batch->resize(5, $defaultItem); // Sequence [$item1, $item2, $default, $default, $default]
+
+// Truncate to keep only the N most recent entries
+$history = Sequence::of(1, 2, 3, 4, 5);
+$recent = $history->resize(3, 0); // Sequence [1, 2, 3]
 ```
 
 ### Truncate

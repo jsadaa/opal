@@ -722,7 +722,7 @@ This enables monadic chaining across operations:
 $port = File::withOpen('/etc/config', fn(File $f): Result => $f->readAll())
     ->map(fn(Str $content) => $content->lines())
     ->map(fn(Sequence $lines) => $lines->find(fn(Str $l) => $l->startsWith('port=')))
-    ->flatMap(fn(Option $line) => $line->okOr(new \RuntimeException('Key not found')))
+    ->flatMap(fn(Option $line) => $line->toResult(new \RuntimeException('Key not found')))
     ->map(fn(Str $line) => $line->skip(5))
     ->flatMap(fn(Str $val) => $val->parseInteger());
 ```

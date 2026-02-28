@@ -233,17 +233,19 @@ $passing = $scores->filter(fn($name, $score) => $score >= 80);
 
 ### FlatMap
 
-Maps each key-value pair to a Map and flattens the results.
+Maps each key-value pair to a Map and flattens the results. Useful for expanding entries into multiple key-value pairs.
 
 ```php
-$scores = Map::of('Alice', 95)
-    ->add('Bob', 78);
+// Expand environment config into prefixed entries for different stages
+$baseConfig = Map::of('host', 'db.example.com')
+    ->add('port', '5432');
 
-$expanded = $scores->flatMap(fn($name, $score) =>
-    Map::of($name . '_best', $score)
-        ->add($name . '_avg', intdiv($score, 2))
+$staged = $baseConfig->flatMap(fn(string $key, string $value) =>
+    Map::of('prod_' . $key, $value)
+        ->add('staging_' . $key, $value)
 );
-// Map { 'Alice_best' => 95, 'Alice_avg' => 47, 'Bob_best' => 78, 'Bob_avg' => 39 }
+// Map { 'prod_host' => 'db.example.com', 'prod_port' => '5432',
+//        'staging_host' => 'db.example.com', 'staging_port' => '5432' }
 ```
 
 ## Composition

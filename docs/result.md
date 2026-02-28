@@ -364,14 +364,15 @@ $result = Integer::of(100)
 **File operations pipeline:**
 
 ```php
-// Create, write, and configure a file in one pipeline
-$result = File::new('/path/to/config.json')
-    ->flatMap(fn($file) => $file->write('{"debug": true}'))
-    ->flatMap(fn($file) => $file->setPermissions(Permissions::of(0644)));
+// Create, write, and configure a file — each step can fail independently
+$result = File::withCreate('/path/to/config.json', fn(File $file): Result =>
+    $file->write('{"debug": true}')
+        ->flatMap(fn(int $bytes) => $file->setPermissions(Permissions::of(0644)))
+);
 
 // If any step fails (permission denied, disk full, etc.), the Err propagates
 $result->match(
-    fn($file) => "Configuration file created successfully",
+    fn() => "Configuration file created successfully",
     fn($error) => "Failed: " . $error->getMessage()
 );
 ```
@@ -381,16 +382,16 @@ $result->match(
 ```php
 // Parse and validate in one clean chain
 $result = Str::of($userInput)
-    ->parseInt()                                         // Result<Integer, ParseError>
-    ->flatMap(fn($n) => $n->gt(0)
+    ->parseInteger()                                     // Result<Integer, ParseError>
+    ->flatMap(fn(Integer $n) => $n->gt(0)
         ? Result::ok($n)
         : Result::err('Must be positive')
     )
-    ->flatMap(fn($n) => $n->le(100)
+    ->flatMap(fn(Integer $n) => $n->le(100)
         ? Result::ok($n)
         : Result::err('Must be at most 100')
     )
-    ->map(fn($n) => $n->toInt());                        // Extract the raw int
+    ->map(fn(Integer $n) => $n->toInt());                // Extract the raw int
 
 $result->match(
     fn($value) => "Valid input: $value",

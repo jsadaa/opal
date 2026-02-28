@@ -7,6 +7,25 @@
 - **Functional programming patterns** (map, filter, fold, flatMap)
 - **Explicit error handling** with `Option` and `Result` types instead of exceptions or nulls
 
+## When to Throw vs When to Return `Result`
+
+The library makes a strict distinction between two categories of failure:
+
+**Expected runtime failures** — conditions outside the program's control, foreseeable at design time, that the caller is expected to handle. These return `Result<T, E>`:
+
+- File not found, permission denied, disk full
+- JSON parse error, integer overflow, division by zero
+- Process spawn failed, network timeout
+
+**Programming errors** — bugs that should never occur in correct code, where throwing is the right signal. These `throw`:
+
+- `unwrap()` on `None` or `Err` — the caller asserted a condition that wasn't met
+- `Fmt::str()` with wrong arity or a non-Stringable argument — the format template is misused
+
+The key question is: *can the caller reasonably anticipate and recover from this failure at runtime?* If yes, `Result`. If the failure indicates a bug in the calling code, `throw`.
+
+This means `Fmt::str()` deliberately throws rather than returning `Result`. Format templates are almost always literals — an arity mismatch is a programmer mistake, not an execution condition. Wrapping every formatting call in a `Result` would impose ceremony on a path that should never fail in correct code, and would degrade the ergonomics of `IO::println`, error messages, and all other formatting-heavy call sites.
+
 ## Type Strategy — Native Types vs Wrapper Types
 
 The library distinguishes between **wrapper types** used as rich toolboxes and **native types** used for simple values:

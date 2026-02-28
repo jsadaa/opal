@@ -297,7 +297,7 @@ $doubled = $timeout->mul(2)->unwrap();
 - **Type safety through static analysis** — no runtime type checking, enforced via PHPDoc + Psalm
 - **Immutable data structures** — every operation returns a new instance
 - **Functional programming patterns** — map, filter, fold, flatMap, monadic composition
-- **Explicit error handling** — `Option` and `Result` types instead of exceptions or null
+- **Explicit error handling** — `Option` and `Result` for foreseeable failures; `throw` only for programming errors (`unwrap()` on absent values, malformed format strings)
 
 All value types are `final readonly class` with `@psalm-immutable`. The exception is OS resource wrappers (`File`, `Process`) which are inherently stateful — see [Design Documentation](./docs/design.md) for details.
 
@@ -346,7 +346,7 @@ Besides Rust and other multi-paradigm languages, this project is also inspired b
 
 ## Contributing
 
-Contributions are welcome! Feel free to open an issue or submit a pull request.
+Contributions are welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, workflow, and code standards.
 
 ## License
 

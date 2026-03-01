@@ -69,10 +69,16 @@ A central pattern in this library is **monadic composition** — chaining operat
 | Method | On `Option` | On `Result` | Purpose |
 |---|---|---|---|
 | `map()` | `(T) -> U` | `(T) -> U` | Transform the inner value. Can't fail. |
-| `flatMap()` | `(T) -> Option<U>` | `(T) -> Result<U, E>` | Chain an operation that itself returns Option/Result (monadic bind). |
-| `orElse()` | `() -> Option<T>` | `(E) -> Result<T, F>` | Provide a fallback on None/Err. |
-| `match()` | `(T)->U, ()->U` | `(T)->U, (E)->V` | Exhaustive pattern matching. |
 | `mapErr()` | — | `(E) -> F` | Transform the error without touching the value. |
+| `flatMap()` | `(T) -> Option<U>` | `(T) -> Result<U, E>` | Chain an operation that itself returns Option/Result (monadic bind). |
+| `filter()` | `(T) -> bool` | — | Keep Some only if predicate holds, else None. |
+| `flatten()` | `Option<Option<T>>` → `Option<T>` | `Result<Result<T,E>,E>` → `Result<T,E>` | Unwrap one level of nesting. |
+| `or()` | `Option<T>` | `Result<T, E>` | Return self if present/ok, otherwise the provided value (eager). |
+| `orElse()` | `() -> Option<T>` | `(E) -> Result<T, F>` | Provide a fallback on None/Err (lazy). |
+| `inspect()` | `(T) -> void` | `(T) -> void` | Execute a side effect without modifying the chain. |
+| `inspectErr()` | — | `(E) -> void` | Execute a side effect on the error path. |
+| `match()` | `(T)->U, ()->U` | `(T)->U, (E)->V` | Exhaustive pattern matching. |
+| `unwrapOr()` | `T` | `T` | Extract the value or return a default. Terminal. |
 | `toOption()` | — | → `Option<T>` | Drop the error, keep only presence. |
 | `toResult()` | → `Result<T, E>` | — | Attach an error to absence. |
 

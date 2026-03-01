@@ -15,6 +15,7 @@ The `Str` class is an immutable string type that provides a rich set of operatio
 - [Stripping](#stripping)
 - [Parsing](#parsing)
 - [UTF-8 Handling](#utf-8-handling)
+- [Inspection](#inspection)
 - [Wrapping](#wrapping)
 - [Comparison](#comparison)
 - [Error Handling](#error-handling)
@@ -679,6 +680,91 @@ $result = $str->forceUtf8('ISO-8859-1'); // Result::ok(Str) or Result::err(Inval
 **Note:** If encoding conversion fails (invalid source characters or invalid UTF-8 sequences), the method returns a `Result::err()` instead of silently dropping characters. No data is lost silently.
 
 Supported source encodings for auto-detection: `UTF-8`, `ASCII`, `ISO-8859-1`, `Windows-1252`, `ISO-8859-15`, `Windows-1251`, `ISO-8859-2`, `ISO-8859-5`, `ISO-8859-9`, `Shift_JIS`, `GB2312`.
+
+## Inspection
+
+All inspection methods return `false` for empty strings. They are organized in three tiers: string-level, ASCII-only, and Unicode-aware. The naming convention mirrors Rust's `is_ascii_*` vs `is_*` distinction.
+
+### Is Numeric
+
+Checks if the string represents a numeric value (integers, floats, scientific notation). String-level concept (no `Char` equivalent).
+
+```php
+Str::of('42')->isNumeric();      // true
+Str::of('3.14')->isNumeric();    // true
+Str::of('1e5')->isNumeric();     // true
+Str::of('-0.5')->isNumeric();    // true
+Str::of('abc')->isNumeric();     // false
+Str::of('')->isNumeric();        // false
+```
+
+### ASCII Inspection
+
+ASCII-only methods based on PHP's `ctype_*` functions. Fast, but reject non-ASCII characters. For Unicode-aware equivalents, see the next section.
+
+```php
+// isAsciiAlphabetic — only ASCII letters (a-z, A-Z)
+Str::of('Hello')->isAsciiAlphabetic();  // true
+Str::of('café')->isAsciiAlphabetic();   // false (non-ASCII é)
+
+// isAsciiAlphanumeric — only ASCII letters and digits
+Str::of('Hello123')->isAsciiAlphanumeric(); // true
+Str::of('café42')->isAsciiAlphanumeric();   // false
+
+// isAsciiDigit — only ASCII digits (0-9), rejects signs and decimals
+Str::of('42')->isAsciiDigit();   // true
+Str::of('-3')->isAsciiDigit();   // false
+
+// isAsciiWhitespace — only ASCII whitespace (space, tab, newline, etc.)
+Str::of(" \t\n")->isAsciiWhitespace(); // true
+```
+
+### Unicode Inspection
+
+Unicode-aware methods consistent with `Char` (delegates to `IntlChar` per codepoint).
+
+```php
+// isAlphabetic — Unicode letters (consistent with Char::isAlphabetic)
+Str::of('Hello')->isAlphabetic();    // true
+Str::of('café')->isAlphabetic();     // true
+Str::of('Русский')->isAlphabetic();  // true
+Str::of('Hello123')->isAlphabetic(); // false
+
+// isAlphanumeric — Unicode letters and digits
+Str::of('café42')->isAlphanumeric(); // true
+
+// isDigit — Unicode digits
+Str::of('42')->isDigit();            // true
+
+// isWhitespace — Unicode whitespace (ICU definition)
+Str::of(' ')->isWhitespace();        // true
+
+// isPunctuation — Unicode punctuation
+Str::of('...!?')->isPunctuation();   // true
+
+// isControl — Unicode control characters
+Str::of("\x00\x01")->isControl();    // true
+
+// isPrintable — Unicode printable characters
+Str::of('Hello World!')->isPrintable(); // true
+
+// isHexadecimal — hex digits (0-9, a-f, A-F)
+Str::of('deadbeef')->isHexadecimal(); // true
+```
+
+### Case Inspection
+
+Unicode-aware via `mb_strtolower` / `mb_strtoupper`.
+
+```php
+Str::of('hello')->isLowercase();   // true
+Str::of('café')->isLowercase();    // true
+Str::of('Hello')->isLowercase();   // false
+
+Str::of('HELLO')->isUppercase();   // true
+Str::of('RÉSUMÉ')->isUppercase();  // true
+Str::of('Hello')->isUppercase();   // false
+```
 
 ## Wrapping
 

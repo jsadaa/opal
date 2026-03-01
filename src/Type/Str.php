@@ -1341,6 +1341,195 @@ final readonly class Str implements \Stringable
     }
 
     /**
+     * Checks if the string represents a numeric value
+     *
+     * Delegates to PHP's is_numeric(): accepts integers, floats, and scientific notation
+     * (e.g. "42", "3.14", "1e5", "+0.5", "-3").
+     *
+     * @return bool True if the string is numeric, false otherwise (including empty strings)
+     */
+    public function isNumeric(): bool
+    {
+        return \is_numeric($this->value);
+    }
+
+    // --- ASCII inspection (ctype_*) ---
+
+    /**
+     * Checks if the string contains only ASCII alphabetic characters (a-z, A-Z)
+     *
+     * For Unicode-aware alphabetic check, use isAlphabetic().
+     *
+     * @return bool True if non-empty and all characters are ASCII letters, false otherwise
+     */
+    public function isAsciiAlphabetic(): bool
+    {
+        return $this->value !== '' && \ctype_alpha($this->value);
+    }
+
+    /**
+     * Checks if the string contains only ASCII alphanumeric characters (a-z, A-Z, 0-9)
+     *
+     * For Unicode-aware alphanumeric check, use isAlphanumeric().
+     *
+     * @return bool True if non-empty and all characters are ASCII letters or digits, false otherwise
+     */
+    public function isAsciiAlphanumeric(): bool
+    {
+        return $this->value !== '' && \ctype_alnum($this->value);
+    }
+
+    /**
+     * Checks if the string contains only ASCII digit characters (0-9)
+     *
+     * Unlike isNumeric(), this rejects signs, decimal points, and scientific notation.
+     * For Unicode-aware digit check, use isDigit().
+     *
+     * @return bool True if non-empty and all characters are ASCII digits, false otherwise
+     */
+    public function isAsciiDigit(): bool
+    {
+        return $this->value !== '' && \ctype_digit($this->value);
+    }
+
+    /**
+     * Checks if the string contains only ASCII whitespace characters
+     *
+     * Whitespace characters: space, tab, newline, carriage return, vertical tab, form feed.
+     * For Unicode-aware whitespace check, use isWhitespace().
+     *
+     * @return bool True if non-empty and all characters are whitespace, false otherwise
+     */
+    public function isAsciiWhitespace(): bool
+    {
+        return $this->value !== '' && \ctype_space($this->value);
+    }
+
+    // --- Unicode inspection (IntlChar, consistent with Char) ---
+
+    /**
+     * Checks if all characters are alphabetic (Unicode-aware)
+     *
+     * Consistent with Char::isAlphabetic(). Uses IntlChar::isalpha per codepoint.
+     *
+     * @return bool True if non-empty and all characters are alphabetic, false otherwise
+     */
+    public function isAlphabetic(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::isalpha(...));
+    }
+
+    /**
+     * Checks if all characters are alphanumeric (Unicode-aware)
+     *
+     * Consistent with Char::isAlphanumeric(). Uses IntlChar::isalnum per codepoint.
+     *
+     * @return bool True if non-empty and all characters are alphanumeric, false otherwise
+     */
+    public function isAlphanumeric(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::isalnum(...));
+    }
+
+    /**
+     * Checks if all characters are digits (Unicode-aware)
+     *
+     * Consistent with Char::isDigit(). Uses IntlChar::isdigit per codepoint.
+     *
+     * @return bool True if non-empty and all characters are digits, false otherwise
+     */
+    public function isDigit(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::isdigit(...));
+    }
+
+    /**
+     * Checks if all characters are whitespace (Unicode-aware)
+     *
+     * Consistent with Char::isWhitespace(). Uses IntlChar::isWhitespace per codepoint.
+     *
+     * @return bool True if non-empty and all characters are whitespace, false otherwise
+     */
+    public function isWhitespace(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::isWhitespace(...));
+    }
+
+    /**
+     * Checks if all characters are punctuation (Unicode-aware)
+     *
+     * Consistent with Char::isPunctuation(). Uses IntlChar::ispunct per codepoint.
+     *
+     * @return bool True if non-empty and all characters are punctuation, false otherwise
+     */
+    public function isPunctuation(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::ispunct(...));
+    }
+
+    /**
+     * Checks if all characters are control characters (Unicode-aware)
+     *
+     * Consistent with Char::isControl(). Uses IntlChar::iscntrl per codepoint.
+     *
+     * @return bool True if non-empty and all characters are control characters, false otherwise
+     */
+    public function isControl(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::iscntrl(...));
+    }
+
+    /**
+     * Checks if all characters are printable (Unicode-aware)
+     *
+     * Consistent with Char::isPrintable(). Uses IntlChar::isprint per codepoint.
+     *
+     * @return bool True if non-empty and all characters are printable, false otherwise
+     */
+    public function isPrintable(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::isprint(...));
+    }
+
+    /**
+     * Checks if all characters are hexadecimal digits (Unicode-aware)
+     *
+     * Consistent with Char::isHexadecimal(). Uses IntlChar::isxdigit per codepoint.
+     *
+     * @return bool True if non-empty and all characters are hex digits, false otherwise
+     */
+    public function isHexadecimal(): bool
+    {
+        return $this->allCharsMatch(\IntlChar::isxdigit(...));
+    }
+
+    // --- Case inspection (Unicode-aware via mb_*) ---
+
+    /**
+     * Checks if the string is entirely lowercase (Unicode-aware)
+     *
+     * Uses mb_strtolower for full Unicode support.
+     *
+     * @return bool True if non-empty and the string equals its lowercase form, false otherwise
+     */
+    public function isLowercase(): bool
+    {
+        return $this->value !== '' && \mb_strtolower($this->value, self::UTF8) === $this->value;
+    }
+
+    /**
+     * Checks if the string is entirely uppercase (Unicode-aware)
+     *
+     * Uses mb_strtoupper for full Unicode support.
+     *
+     * @return bool True if non-empty and the string equals its uppercase form, false otherwise
+     */
+    public function isUppercase(): bool
+    {
+        return $this->value !== '' && \mb_strtoupper($this->value, self::UTF8) === $this->value;
+    }
+
+    /**
      * Splits the string into lines
      *
      * @return Sequence<Str> A Sequence of Str lines
@@ -1462,9 +1651,39 @@ final readonly class Str implements \Stringable
      * Parses the pattern to extract delimiter, content, and modifiers,
      * then adds 'u' to the modifiers if not already present.
      *
-     * @param string $pattern A PCRE pattern (e.g. '/foo/i' or '/colou/r')
      * @return string The pattern with 'u' modifier guaranteed
      *
+     * @psalm-pure
+     */
+    /**
+     * Checks whether all codepoints in the string satisfy the given IntlChar predicate
+     *
+     * @param callable(int): ?bool $predicate An IntlChar classification function
+     *
+     * @return bool True if non-empty and every codepoint satisfies the predicate
+     *
+     * @psalm-suppress ImpureFunctionCall
+     */
+    private function allCharsMatch(callable $predicate): bool
+    {
+        if ($this->value === '') {
+            return false;
+        }
+
+        $length = \mb_strlen($this->value, self::UTF8);
+
+        for ($i = 0; $i < $length; $i++) {
+            $codepoint = \IntlChar::ord(\mb_substr($this->value, $i, 1, self::UTF8));
+
+            if ($codepoint === null || $predicate($codepoint) !== true) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * @psalm-pure
      */
     private static function ensureUtf8Pattern(string $pattern): string

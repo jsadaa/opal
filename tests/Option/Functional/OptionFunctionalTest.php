@@ -8,6 +8,7 @@ use Opal\Collection\Map;
 use Opal\Collection\Sequence;
 use Opal\Option\Option;
 use Opal\Result\Result;
+use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 
 final class OptionFunctionalTest extends TestCase
@@ -143,7 +144,7 @@ final class OptionFunctionalTest extends TestCase
 
         // filterMap: parse valid scores, skip invalid ones
         $validScores = $rawScores->filterMap(static function(string $raw) {
-            if ($raw === '' || !\is_numeric($raw)) {
+            if ($raw === '' || !Str::of($raw)->isNumeric()) {
                 return Option::none();
             }
 
@@ -155,7 +156,7 @@ final class OptionFunctionalTest extends TestCase
 
         // findMap: find first high score (>90)
         $firstHighScore = $rawScores->findMap(static function(string $raw) {
-            if (!\is_numeric($raw)) {
+            if (!Str::of($raw)->isNumeric()) {
                 return Option::none();
             }
             $score = (int) $raw;

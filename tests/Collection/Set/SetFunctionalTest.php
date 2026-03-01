@@ -107,13 +107,13 @@ final class SetFunctionalTest extends TestCase
         $validPorts = $rawValues
             ->filterMap(
                 static function(Str $value) {
-                    if ($value->isEmpty() || !\is_numeric($value->toString())) {
+                    if ($value->isEmpty() || !$value->isNumeric()) {
                         return Option::none();
                     }
                     $port = $value->parseInt()->unwrap();
 
                     return ($port > 0 && $port <= 65535) ? Option::some($port) : Option::none();
-                }
+                },
             );
 
         $this->assertSame(3, $validPorts->size());

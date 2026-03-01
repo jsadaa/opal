@@ -54,7 +54,7 @@ final class FileSystemFunctionalTest extends TestCase
                 $dirPath = $projectRoot->join(Path::of($dir));
                 $result = Directory::createAll($dirPath);
                 $this->assertTrue($result->isOk(), "Failed to create directory: $dir");
-            }
+            },
         );
 
         $configs = Map::of('config/app.php', '<?php return ["name" => "My App"];')
@@ -65,7 +65,7 @@ final class FileSystemFunctionalTest extends TestCase
                 $fullPath = $projectRoot->join(Path::of($filePath));
                 $result = File::withCreate($fullPath, static fn(File $f): Result => $f->write($content));
                 $this->assertTrue($result->isOk(), "Failed to create config file: $filePath");
-            }
+            },
         );
 
         $this->assertTrue($projectRoot->join(Path::of('src/Controllers'))->exists());
@@ -97,7 +97,7 @@ final class FileSystemFunctionalTest extends TestCase
         );
 
         $logEntries->forEach(
-            function(string $entry) use ($currentLogFile) {
+            static function(string $entry) use ($currentLogFile) {
                 $file = match ($currentLogFile->exists()) {
                     true => File::open($currentLogFile)->unwrap(),
                     false => File::create($currentLogFile)->unwrap(),
@@ -105,7 +105,7 @@ final class FileSystemFunctionalTest extends TestCase
 
                 $file->append($entry . "\n")->unwrap();
                 $file->close();
-            }
+            },
         );
 
         $logFile = File::open($currentLogFile)->unwrap();
@@ -199,11 +199,11 @@ final class FileSystemFunctionalTest extends TestCase
                     ->get(3)
                     ->unwrapOr($empty)
                     ->parseInt()
-                    ->unwrapOr(0) >= 30
+                    ->unwrapOr(0) >= 30,
             )
             ->map(
                 static fn(Sequence $fields) => Fmt::str(
-                    "Name: {name}, Email: {email}, Age: {age}",
+                    'Name: {name}, Email: {email}, Age: {age}',
                     name: $fields->get(1)->unwrapOr($empty),
                     email: $fields->get(2)->unwrapOr($empty),
                     age: $fields->get(3)->unwrapOr($empty),
@@ -237,7 +237,7 @@ final class FileSystemFunctionalTest extends TestCase
         $directories = Sequence::of('public', 'storage', 'config');
 
         $directories->forEach(
-            fn(string $dir) => Directory::create($webRoot->join(Path::of($dir)))->unwrap()
+            static fn(string $dir) => Directory::create($webRoot->join(Path::of($dir)))->unwrap(),
         );
 
         $files = Map::of('public/index.php', '<?php echo "Hello World";')
@@ -245,16 +245,16 @@ final class FileSystemFunctionalTest extends TestCase
             ->add('config/database.conf', 'host=localhost');
 
         $files->forEach(
-            fn(string $filePath, string $content) => File::withCreate(
+            static fn(string $filePath, string $content) => File::withCreate(
                 $webRoot->join(Path::of($filePath)),
-                static fn(File $f): Result => $f->write($content)
-            )->unwrap()
+                static fn(File $f): Result => $f->write($content),
+            )->unwrap(),
         );
 
         Map::of('public/index.php', 0644)
             ->add('config/database.conf', 0600)
             ->forEach(
-                function (string $path, int $mode) use ($webRoot) {
+                function(string $path, int $mode) use ($webRoot) {
                     $fullPath = $webRoot->join(Path::of($path));
                     $permissions = Permissions::of($mode);
                     $result = File::chmod($fullPath, $permissions);
@@ -287,7 +287,7 @@ final class FileSystemFunctionalTest extends TestCase
                 static function($fileName, $content) use ($sourceDir) {
                     $filePath = $sourceDir->join(Path::of($fileName));
                     File::withCreate($filePath, static fn(File $f): Result => $f->write($content))->unwrap();
-                }
+                },
             );
 
         Directory::read($sourceDir)->unwrap()
@@ -394,7 +394,7 @@ final class FileSystemFunctionalTest extends TestCase
                 function(Str $updatedContent) {
                     $this->assertStringContainsString('shared_setting=false', $updatedContent->toString());
                     $this->assertStringContainsString('new_setting=enabled', $updatedContent->toString());
-                }
+                },
             );
 
         File::remove($sharedConfig)->unwrap();

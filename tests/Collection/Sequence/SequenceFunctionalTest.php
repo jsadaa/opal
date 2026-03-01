@@ -176,14 +176,14 @@ final class SequenceFunctionalTest extends TestCase
                     $values = $window->toArray();
 
                     return $values[1] > $values[0] && $values[1] > $values[2];
-                }
+                },
             )
             ->map(
                 static function($window) {
                     $values = $window->toArray();
 
                     return $values[1]; // Return the middle value (the local maximum)
-                }
+                },
             );
 
         $this->assertSame([15, 20], $localMaxima->toArray());
@@ -247,7 +247,7 @@ final class SequenceFunctionalTest extends TestCase
                         'department' => $dept['name'],
                         'highPaidCount' => $highPaidCount,
                     ];
-                }
+                },
             )
             ->sortBy(static fn($a, $b) => $b['highPaidCount'] <=> $a['highPaidCount'])
             ->toArray();

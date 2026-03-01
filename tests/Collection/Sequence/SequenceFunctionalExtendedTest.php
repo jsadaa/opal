@@ -31,7 +31,7 @@ final class SequenceFunctionalExtendedTest extends TestCase
                     $requirements = Sequence::of($isAdult($submission), $hasValidEmail($submission), $hasAcceptedTerms($submission));
 
                     return $requirements->all(static fn($req) => $req);
-                }
+                },
             );
 
         $this->assertSame(2, $validSubmissions->size());
@@ -248,7 +248,7 @@ final class SequenceFunctionalExtendedTest extends TestCase
                     return ($hasValue && $isValid)
                         ? Option::some(['id' => $item['id'], 'value' => $item['value']])
                         : Option::none();
-                }
+                },
             );
 
         $this->assertSame(2, $validValues->size());
@@ -263,7 +263,7 @@ final class SequenceFunctionalExtendedTest extends TestCase
                     }
 
                     return Option::none();
-                }
+                },
             );
 
         $this->assertTrue($firstHighValue->isSome());

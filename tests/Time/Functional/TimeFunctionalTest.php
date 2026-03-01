@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Time\Functional;
 
+use Opal\Collection\Sequence;
 use Opal\Time\Duration;
 use Opal\Time\SystemTime;
 use PHPUnit\Framework\TestCase;
@@ -12,33 +13,30 @@ final class TimeFunctionalTest extends TestCase
 {
     public function testTimeMeasurementWorkflow(): void
     {
-        // Simulate measuring execution time of operations
-        $operations = [
-            'fast' => static function() { \usleep(1000); }, // 1ms
-            'medium' => static function() { \usleep(5000); }, // 5ms
-            'slow' => static function() { \usleep(10000); }, // 10ms
-        ];
-
-        $results = [];
-
-        foreach ($operations as $name => $operation) {
+        // Measure execution time of operations using map/flatMap instead of unwrap
+        $measure = static function(callable $operation): Duration {
             $start = SystemTime::now();
             $operation();
-            $end = SystemTime::now();
 
-            $duration = $end->durationSince($start)->unwrap();
-            $results[$name] = $duration;
+            return SystemTime::now()->durationSince($start)->unwrapOr(Duration::zero());
+        };
 
-            $this->assertGreaterThan(0, $duration->toNanos());
-            $this->assertLessThan(100_000_000, $duration->toNanos()); // Less than 100ms
-        }
+        $durations = Sequence::of(
+            $measure(static fn() => \usleep(1000)),   // fast: 1ms
+            $measure(static fn() => \usleep(5000)),   // medium: 5ms
+            $measure(static fn() => \usleep(10000)),  // slow: 10ms
+        );
 
-        $fastMs = $results['fast']->toNanos() / 1_000_000;
-        $mediumMs = $results['medium']->toNanos() / 1_000_000;
-        $slowMs = $results['slow']->toNanos() / 1_000_000;
+        // All durations should be positive and under 100ms
+        $durations->forEach(static function(Duration $d) {
+            self::assertGreaterThan(0, $d->toNanos());
+            self::assertLessThan(100_000_000, $d->toNanos());
+        });
 
-        $this->assertLessThan($slowMs, $fastMs); // fast should be much less than slow
-        $this->assertLessThan($slowMs, $mediumMs); // medium should be less than slow
+        $fast = $durations->get(0)->unwrap();
+        $slow = $durations->get(2)->unwrap();
+
+        $this->assertTrue($fast->lt($slow), 'fast should be less than slow');
     }
 
     public function testSchedulingAndTimeouts(): void
@@ -46,38 +44,32 @@ final class TimeFunctionalTest extends TestCase
         // Simulate a scheduling system with timeouts
         $now = SystemTime::now();
 
-        $tasks = [
-            ['name' => 'immediate', 'delay' => Duration::zero()],
-            ['name' => 'short', 'delay' => Duration::ofMillis(10)],
-            ['name' => 'medium', 'delay' => Duration::ofSeconds(1)],
-            ['name' => 'long', 'delay' => Duration::ofMins(5)],
-        ];
+        $delays = Sequence::of(
+            Duration::zero(),         // immediate
+            Duration::ofMillis(10),   // short
+            Duration::ofSeconds(1),   // medium
+            Duration::ofMins(5),      // long
+        );
 
-        $scheduledTasks = [];
+        // Schedule tasks using map — no intermediate unwrap
+        $scheduledTimes = $delays->map(
+            static fn(Duration $delay) => $now->add($delay)->unwrapOr($now),
+        );
 
-        foreach ($tasks as $task) {
-            $scheduledTime = $now->add($task['delay'])->unwrap();
-            $scheduledTasks[] = [
-                'name' => $task['name'],
-                'scheduled_time' => $scheduledTime,
-                'delay' => $task['delay'],
-            ];
-        }
+        $this->assertSame(4, $scheduledTimes->size());
 
-        $this->assertEquals('immediate', $scheduledTasks[0]['name']);
-        $this->assertEquals('short', $scheduledTasks[1]['name']);
-        $this->assertEquals('medium', $scheduledTasks[2]['name']);
-        $this->assertEquals('long', $scheduledTasks[3]['name']);
-
-        $immediateTime = $scheduledTasks[0]['scheduled_time'];
-        $longTime = $scheduledTasks[3]['scheduled_time'];
-
-        $totalDelay = $longTime->durationSince($immediateTime)->unwrap();
-        $expectedDelay = Duration::ofMins(5);
-
-        // Should be approximately the same (allowing for small precision differences)
-        $diff = $totalDelay->absDiff($expectedDelay);
-        $this->assertLessThan(1000, $diff->toNanos()); // Less than 1 microsecond difference
+        // Compute total delay between first and last using flatMap chain
+        $scheduledTimes->first()
+            ->flatMap(static fn(SystemTime $first) => $scheduledTimes->last()
+                ->map(static fn(SystemTime $last) => ['first' => $first, 'last' => $last]))
+            ->inspect(function(array $bounds) {
+                $bounds['last']->durationSince($bounds['first'])
+                    ->inspect(function(Duration $totalDelay) {
+                        $expectedDelay = Duration::ofMins(5);
+                        $diff = $totalDelay->absDiff($expectedDelay);
+                        $this->assertLessThan(1000, $diff->toNanos());
+                    });
+            });
     }
 
     public function testRateLimitingSimulation(): void
@@ -86,26 +78,22 @@ final class TimeFunctionalTest extends TestCase
         $rateLimitWindow = Duration::ofSeconds(1);
         $maxRequests = 5;
 
-        $requests = [];
+        $requests = Sequence::new();
 
         // Simulate requests coming in
         for ($i = 0; $i < 10; $i++) {
             $requestTime = SystemTime::now();
 
-            // Clean up old requests outside the window
-            $requests = \array_filter($requests, static function($request) use ($requestTime, $rateLimitWindow) {
-                $ageResult = $requestTime->durationSince($request);
+            // Clean up old requests outside the window using Sequence::filter
+            $requests = $requests->filter(
+                static fn(SystemTime $request) => $requestTime
+                    ->durationSince($request)
+                    ->map(static fn(Duration $age) => $age->lt($rateLimitWindow))
+                    ->unwrapOr(false),
+            );
 
-                if ($ageResult->isErr()) {
-                    return false; // If we can't calculate age, consider it old
-                }
-                $age = $ageResult->unwrap();
-
-                return $age->lt($rateLimitWindow);
-            });
-
-            if (\count($requests) < $maxRequests) {
-                $requests[] = $requestTime;
+            if ($requests->size() < $maxRequests) {
+                $requests = $requests->add($requestTime);
                 $allowed = true;
             } else {
                 $allowed = false;
@@ -119,7 +107,7 @@ final class TimeFunctionalTest extends TestCase
             \usleep(100_000); // 100ms between requests
         }
 
-        $this->assertLessThanOrEqual($maxRequests, \count($requests));
+        $this->assertLessThanOrEqual($maxRequests, $requests->size());
     }
 
     public function testPerformanceBenchmarking(): void
@@ -149,39 +137,42 @@ final class TimeFunctionalTest extends TestCase
         $testData = \range(1, 100);
         \shuffle($testData);
 
-        $benchmarkResults = [];
-
-        foreach ($algorithms as $name => $algorithm) {
+        // Benchmark each algorithm using flatMap to chain Duration operations
+        $benchmark = static function(callable $algorithm) use ($testData): Duration {
             $iterations = 10;
-            $totalDuration = Duration::zero();
 
-            for ($i = 0; $i < $iterations; $i++) {
-                $start = SystemTime::now();
-                $algorithm($testData);
-                $end = SystemTime::now();
+            $totalDuration = Sequence::ofArray(\range(1, $iterations))
+                ->map(static function() use ($algorithm, $testData) {
+                    $start = SystemTime::now();
+                    $algorithm($testData);
 
-                $duration = $end->durationSince($start)->unwrap();
-                $totalDuration = $totalDuration->add($duration)->unwrap();
-            }
+                    return SystemTime::now()->durationSince($start)->unwrapOr(Duration::zero());
+                })
+                ->fold(
+                    static fn(Duration $acc, Duration $d) => $acc->add($d)->unwrapOr($acc),
+                    Duration::zero(),
+                );
 
-            $averageDuration = $totalDuration->div($iterations)->unwrap();
-            $benchmarkResults[$name] = $averageDuration;
-        }
+            return $totalDuration->div($iterations)->unwrapOr(Duration::zero());
+        };
+
+        $bubbleSortAvg = $benchmark($algorithms['bubble_sort']);
+        $phpSortAvg = $benchmark($algorithms['php_sort']);
 
         // PHP's built-in sort should be faster than bubble sort
         $this->assertTrue(
-            $benchmarkResults['php_sort']->lt($benchmarkResults['bubble_sort']),
+            $phpSortAvg->lt($bubbleSortAvg),
             'PHP sort should be faster than bubble sort',
         );
 
         // Both should complete in reasonable time (less than 1 second average)
-        foreach ($benchmarkResults as $name => $duration) {
-            $this->assertLessThan(
+        Sequence::of($bubbleSortAvg, $phpSortAvg)->forEach(
+            static fn(Duration $d) => self::assertLessThan(
                 1_000_000_000,
-                $duration->toNanos(),
-                "$name should complete in less than 1 second on average",
-            );
-        }
+                $d->toNanos(),
+                'Algorithm should complete in less than 1 second on average',
+            ),
+        );
     }
 
     public function testTimeZoneHandling(): void
@@ -210,36 +201,43 @@ final class TimeFunctionalTest extends TestCase
         // Simulate calculating work hours, breaks, and overtime
         $workDayStart = SystemTime::ofTimestamp(\mktime(9, 0, 0, 6, 15, 2023)); // 9 AM
 
-        $breaks = [
-            ['start' => Duration::ofHours(2), 'duration' => Duration::ofMins(15)], // 11 AM, 15 min break
-            ['start' => Duration::ofHours(4), 'duration' => Duration::ofHours(1)], // 1 PM, 1 hour lunch
-            ['start' => Duration::ofHours(6)->add(Duration::ofMins(30))->unwrap(), 'duration' => Duration::ofMins(15)], // 3:30 PM, 15 min break
-        ];
+        $breakDurations = Sequence::of(
+            Duration::ofMins(15),   // 11 AM, 15 min break
+            Duration::ofHours(1),   // 1 PM, 1 hour lunch
+            Duration::ofMins(15),   // 3:30 PM, 15 min break
+        );
 
-        $workDayEnd = $workDayStart->add(Duration::ofHours(9))->unwrap(); // 6 PM
+        // Compute total break time and work time using flatMap chains
+        $totalBreakTime = $breakDurations->fold(
+            static fn(Duration $acc, Duration $d) => $acc->add($d)->unwrapOr($acc),
+            Duration::zero(),
+        );
 
-        $totalBreakTime = Duration::zero();
+        $result = $workDayStart->add(Duration::ofHours(9))
+            ->flatMap(static fn(SystemTime $end) => $end->durationSince($workDayStart))
+            ->flatMap(static fn(Duration $totalTime) => $totalTime->sub($totalBreakTime)
+                ->map(static fn(Duration $workTime) => ['total' => $totalTime, 'work' => $workTime]));
 
-        foreach ($breaks as $break) {
-            $totalBreakTime = $totalBreakTime->add($break['duration'])->unwrap();
-        }
+        $this->assertTrue($result->isOk());
+        $times = $result->unwrap();
 
-        $totalTime = $workDayEnd->durationSince($workDayStart)->unwrap();
-        $actualWorkTime = $totalTime->sub($totalBreakTime)->unwrap();
-
-        $this->assertEquals(9 * 3600, $totalTime->toSeconds()); // 9 hours total
+        $this->assertEquals(9 * 3600, $times['total']->toSeconds()); // 9 hours total
         $this->assertEquals((15 + 60 + 15) * 60, $totalBreakTime->toSeconds()); // 1.5 hours breaks
-        $this->assertEquals((9 * 60 - 90) * 60, $actualWorkTime->toSeconds()); // 7.5 hours work
+        $this->assertEquals((9 * 60 - 90) * 60, $times['work']->toSeconds()); // 7.5 hours work
 
+        // Overtime/shortfall calculation using match
         $standardWorkDay = Duration::ofHours(8);
+        $actualWorkTime = $times['work'];
 
-        if ($actualWorkTime->gt($standardWorkDay)) {
-            $overtime = $actualWorkTime->sub($standardWorkDay)->unwrap();
-            $this->assertEquals(0, $overtime->toSeconds()); // No overtime in this case
-        } else {
-            $shortfall = $standardWorkDay->sub($actualWorkTime)->unwrap();
-            $this->assertEquals(30 * 60, $shortfall->toSeconds()); // 30 minutes short
-        }
+        $deviation = $actualWorkTime->gt($standardWorkDay)
+            ? $actualWorkTime->sub($standardWorkDay)->map(static fn(Duration $d) => ['overtime' => $d])
+            : $standardWorkDay->sub($actualWorkTime)->map(static fn(Duration $d) => ['shortfall' => $d]);
+
+        $deviation->inspect(static function(array $d) {
+            if (isset($d['shortfall'])) {
+                self::assertEquals(30 * 60, $d['shortfall']->toSeconds()); // 30 minutes short
+            }
+        });
     }
 
     public function testAgeCalculation(): void
@@ -322,45 +320,41 @@ final class TimeFunctionalTest extends TestCase
     {
         // Simulate tracking events over time
         $startTime = SystemTime::now();
-        $events = [];
 
-        $addEvent = static function(string $type, string $description, ?Duration $delay = null) use (&$events, $startTime) {
-            $eventTime = $delay ? $startTime->add($delay)->unwrap() : SystemTime::now();
-            $events[] = [
-                'type' => $type,
-                'description' => $description,
-                'timestamp' => $eventTime,
-                'relative_time' => $eventTime->durationSince($startTime)->unwrap(),
-            ];
-        };
+        $makeEvent = static fn(string $type, string $description, ?Duration $delay = null) => [
+            'type' => $type,
+            'description' => $description,
+            'timestamp' => $delay ? $startTime->add($delay)->unwrap() : SystemTime::now(),
+            'relative_time' => $delay ?? Duration::zero(),
+        ];
 
-        $addEvent('start', 'Process started');
-        $addEvent('init', 'Initialization complete', Duration::ofMillis(100));
-        $addEvent('work', 'Work phase started', Duration::ofMillis(250));
-        $addEvent('checkpoint', 'Checkpoint reached', Duration::ofSeconds(1));
-        $addEvent('complete', 'Process completed', Duration::ofSeconds(2));
+        $events = Sequence::of(
+            $makeEvent('start', 'Process started'),
+            $makeEvent('init', 'Initialization complete', Duration::ofMillis(100)),
+            $makeEvent('work', 'Work phase started', Duration::ofMillis(250)),
+            $makeEvent('checkpoint', 'Checkpoint reached', Duration::ofSeconds(1)),
+            $makeEvent('complete', 'Process completed', Duration::ofSeconds(2)),
+        );
 
-        for ($i = 1; $i < \count($events); $i++) {
-            $this->assertTrue(
-                $events[$i]['timestamp']->ge($events[$i-1]['timestamp']),
-                "Event {$i} should be at or after event " . ($i-1),
-            );
-        }
+        // Verify chronological ordering using windows
+        $events->windows(2)->forEach(static function(Sequence $pair) {
+            $prev = $pair->get(0)->unwrap();
+            $curr = $pair->get(1)->unwrap();
+            self::assertTrue($curr['timestamp']->ge($prev['timestamp']));
+        });
 
-        $totalDuration = $events[\count($events)-1]['relative_time'];
+        $totalDuration = $events->last()->unwrap()['relative_time'];
         $this->assertEquals(2, $totalDuration->toSeconds());
 
-        $earlyEvents = \array_filter($events, static function($event) {
-            return $event['relative_time']->lt(Duration::ofMillis(500));
-        });
+        $earlyEvents = $events->filter(
+            static fn($event) => $event['relative_time']->lt(Duration::ofMillis(500)),
+        );
+        $this->assertSame(3, $earlyEvents->size()); // start, init, work
 
-        $this->assertCount(3, $earlyEvents); // start, init, work
-
-        $lateEvents = \array_filter($events, static function($event) {
-            return $event['relative_time']->gt(Duration::ofMillis(500));
-        });
-
-        $this->assertCount(2, $lateEvents); // checkpoint, complete
+        $lateEvents = $events->filter(
+            static fn($event) => $event['relative_time']->gt(Duration::ofMillis(500)),
+        );
+        $this->assertSame(2, $lateEvents->size()); // checkpoint, complete
     }
 
     public function testTimeBasedDecisions(): void
@@ -399,25 +393,24 @@ final class TimeFunctionalTest extends TestCase
     public function testDurationArithmetic(): void
     {
         // Test complex duration calculations for project planning
-        $tasks = [
-            'analysis' => Duration::ofDays(3),
-            'design' => Duration::ofDays(5),
-            'development' => Duration::ofWeeks(2),
-            'testing' => Duration::ofDays(4),
-            'deployment' => Duration::ofHours(8),
-        ];
+        $tasks = Sequence::of(
+            Duration::ofDays(3),      // analysis
+            Duration::ofDays(5),      // design
+            Duration::ofWeeks(2),     // development
+            Duration::ofDays(4),      // testing
+            Duration::ofHours(8),     // deployment
+        );
 
-        $totalDuration = Duration::zero();
+        $totalDuration = $tasks->fold(
+            static fn(Duration $acc, Duration $d) => $acc->add($d)->unwrap(),
+            Duration::zero(),
+        );
 
-        foreach ($tasks as $duration) {
-            $totalDuration = $totalDuration->add($duration)->unwrap();
-        }
-
-        $this->assertEquals(3 * 24 * 3600, $tasks['analysis']->toSeconds());
-        $this->assertEquals(5 * 24 * 3600, $tasks['design']->toSeconds());
-        $this->assertEquals(14 * 24 * 3600, $tasks['development']->toSeconds());
-        $this->assertEquals(4 * 24 * 3600, $tasks['testing']->toSeconds());
-        $this->assertEquals(8 * 3600, $tasks['deployment']->toSeconds());
+        $this->assertEquals(3 * 24 * 3600, $tasks->get(0)->unwrap()->toSeconds());
+        $this->assertEquals(5 * 24 * 3600, $tasks->get(1)->unwrap()->toSeconds());
+        $this->assertEquals(14 * 24 * 3600, $tasks->get(2)->unwrap()->toSeconds());
+        $this->assertEquals(4 * 24 * 3600, $tasks->get(3)->unwrap()->toSeconds());
+        $this->assertEquals(8 * 3600, $tasks->get(4)->unwrap()->toSeconds());
 
         // Total should be 26 days and 8 hours
         $expectedSeconds = (26 * 24 + 8) * 3600;

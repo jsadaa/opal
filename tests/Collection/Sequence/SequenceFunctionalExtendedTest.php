@@ -25,11 +25,14 @@ final class SequenceFunctionalExtendedTest extends TestCase
         $hasValidEmail = static fn($submission) => \filter_var($submission['email'], \FILTER_VALIDATE_EMAIL) !== false;
         $hasAcceptedTerms = static fn($submission) => $submission['termsAccepted'] === true;
 
-        $validSubmissions = $formSubmissions->filter(static function($submission) use ($isAdult, $hasValidEmail, $hasAcceptedTerms) {
-            $requirements = Sequence::of($isAdult($submission), $hasValidEmail($submission), $hasAcceptedTerms($submission));
+        $validSubmissions = $formSubmissions
+            ->filter(
+                static function($submission) use ($isAdult, $hasValidEmail, $hasAcceptedTerms) {
+                    $requirements = Sequence::of($isAdult($submission), $hasValidEmail($submission), $hasAcceptedTerms($submission));
 
-            return $requirements->all(static fn($req) => $req === true);
-        });
+                    return $requirements->all(static fn($req) => $req);
+                }
+            );
 
         $this->assertSame(2, $validSubmissions->size());
         $this->assertSame('Jane Smith', $validSubmissions->get(0)->unwrapOr(null)['name']);
@@ -38,8 +41,10 @@ final class SequenceFunctionalExtendedTest extends TestCase
         $hasAnyInvalidEmail = $formSubmissions->any(static fn($submission) => !$hasValidEmail($submission));
         $this->assertTrue($hasAnyInvalidEmail);
 
-        $adultSubmissions = $formSubmissions->filter($isAdult);
-        $allAdultsAcceptedTerms = $adultSubmissions->all($hasAcceptedTerms);
+        $allAdultsAcceptedTerms = $formSubmissions
+            ->filter($isAdult)
+            ->all($hasAcceptedTerms);
+
         $this->assertFalse($allAdultsAcceptedTerms);
     }
 
@@ -55,11 +60,15 @@ final class SequenceFunctionalExtendedTest extends TestCase
             ['name' => 'Stock A', 'data' => $stockA],
             ['name' => 'Stock B', 'data' => $stockB],
             ['name' => 'Stock C', 'data' => $stockC],
-        )->filter(static fn($stock) => $stock['data']->eq($expectedPattern));
+        )
+            ->filter(static fn($stock) => $stock['data']->eq($expectedPattern));
 
         $this->assertSame(2, $matchingStocks->size());
 
-        $matchingNames = $matchingStocks->map(static fn($stock) => $stock['name'])->toArray();
+        $matchingNames = $matchingStocks
+            ->map(static fn($stock) => $stock['name'])
+            ->toArray();
+
         $this->assertSame(['Stock A', 'Stock B'], $matchingNames);
 
         $slightlyDifferentStock = Sequence::of(145.30, 147.81, 146.90, 149.20, 148.80); // Small difference
@@ -197,25 +206,25 @@ final class SequenceFunctionalExtendedTest extends TestCase
             ['name' => 'Bob Johnson', 'department' => 'Finance', 'years' => 3],
         );
 
-        $output = '';
-        $employees->forEach(static function($employee) use (&$output) {
-            $output .= "Name: {$employee['name']}, Dept: {$employee['department']}\n";
-        });
+        // Build output using fold instead of forEach + mutation
+        $output = $employees->fold(
+            static fn(string $acc, array $emp) => $acc . "Name: {$emp['name']}, Dept: {$emp['department']}\n",
+            '',
+        );
 
         $expectedOutput = "Name: John Doe, Dept: Engineering\n" .
-                         "Name: Jane Smith, Dept: Marketing\n" .
-                         "Name: Bob Johnson, Dept: Finance\n";
+                          "Name: Jane Smith, Dept: Marketing\n" .
+                          "Name: Bob Johnson, Dept: Finance\n";
         $this->assertSame($expectedOutput, $output);
 
-        $reportLines = [];
-
-        foreach ($employees->iter() as $employee) {
-            $reportLines[] = "{$employee['name']} ({$employee['years']} years)";
-        }
+        // Build report using map + fold instead of foreach + array building + implode
+        $report = $employees
+            ->map(static fn(array $emp) => "{$emp['name']} ({$emp['years']} years)")
+            ->fold(static fn(string $acc, string $line) => $acc !== '' ? "$acc, $line" : $line, '');
 
         $this->assertSame(
             'John Doe (5 years), Jane Smith (7 years), Bob Johnson (3 years)',
-            \implode(', ', $reportLines),
+            $report,
         );
     }
 
@@ -230,26 +239,32 @@ final class SequenceFunctionalExtendedTest extends TestCase
             ['id' => 5, 'value' => null, 'metadata' => null],
         );
 
-        $validValues = $apiData->filterMap(static function($item) {
-            $hasValue = $item['value'] !== null;
-            $isValid = isset($item['metadata']['valid']) && $item['metadata']['valid'] === true;
+        $validValues = $apiData
+            ->filterMap(
+                static function($item) {
+                    $hasValue = $item['value'] !== null;
+                    $isValid = isset($item['metadata']['valid']) && $item['metadata']['valid'] === true;
 
-            return ($hasValue && $isValid)
-                ? Option::some(['id' => $item['id'], 'value' => $item['value']])
-                : Option::none();
-        });
+                    return ($hasValue && $isValid)
+                        ? Option::some(['id' => $item['id'], 'value' => $item['value']])
+                        : Option::none();
+                }
+            );
 
         $this->assertSame(2, $validValues->size());
         $this->assertSame(1, $validValues->get(0)->unwrap()['id']);
         $this->assertSame(4, $validValues->get(1)->unwrap()['id']);
 
-        $firstHighValue = $apiData->findMap(static function($item) {
-            if ($item['value'] !== null && $item['value'] > 40) {
-                return Option::some(['id' => $item['id'], 'value' => $item['value']]);
-            }
+        $firstHighValue = $apiData
+            ->findMap(
+                static function($item) {
+                    if ($item['value'] !== null && $item['value'] > 40) {
+                        return Option::some(['id' => $item['id'], 'value' => $item['value']]);
+                    }
 
-            return Option::none();
-        });
+                    return Option::none();
+                }
+            );
 
         $this->assertTrue($firstHighValue->isSome());
         $this->assertSame(1, $firstHighValue->unwrap()['id']);

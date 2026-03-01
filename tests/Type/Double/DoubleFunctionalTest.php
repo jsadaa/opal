@@ -193,12 +193,12 @@ final class DoubleFunctionalTest extends TestCase
         $this->assertSame(5.2, $min->toFloat());
         $this->assertSame(15.3, $max->toFloat());
 
-        // Calculate median
-        $sorted = $values->map(static fn($x) => $x->toFloat())->toArray();
-        \sort($sorted);
-        $medianValue = (\count($sorted) % 2 === 0)
-            ? ($sorted[\count($sorted) / 2 - 1] + $sorted[\count($sorted) / 2]) / 2
-            : $sorted[(\count($sorted) - 1) / 2];
+        // Calculate median using Sequence::sortBy instead of native sort
+        $sorted = $values->sortBy(static fn(Double $a, Double $b) => $a->toFloat() <=> $b->toFloat());
+        $mid = (int) (($sorted->size() - 1) / 2);
+        $medianValue = ($sorted->size() % 2 === 0)
+            ? ($sorted->get($mid)->unwrap()->toFloat() + $sorted->get($mid + 1)->unwrap()->toFloat()) / 2
+            : $sorted->get($mid)->unwrap()->toFloat();
 
         $this->assertEqualsWithDelta(10.1, $medianValue, 0.01);
     }

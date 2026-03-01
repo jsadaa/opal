@@ -4,12 +4,15 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Filesystem\Functional;
 
+use Opal\Collection\Map;
+use Opal\Collection\Sequence;
 use Opal\Filesystem\Directory;
 use Opal\Filesystem\File;
 use Opal\Filesystem\Link;
 use Opal\Filesystem\Metadata;
 use Opal\Filesystem\Path;
 use Opal\Filesystem\Permissions;
+use Opal\Fmt\Fmt;
 use Opal\Json\Json;
 use Opal\Result\Result;
 use Opal\Tests\Filesystem\FilesystemTestTrait;
@@ -37,31 +40,33 @@ final class FileSystemFunctionalTest extends TestCase
     {
         $projectRoot = Path::of($this->tempDir . '/my-project');
 
-        $directories = [
+        $directories = Sequence::of(
             'src',
             'src/Controllers',
             'src/Models',
             'config',
             'public',
             'tests',
-        ];
+        );
 
-        foreach ($directories as $dir) {
-            $dirPath = $projectRoot->join(Path::of($dir));
-            $result = Directory::createAll($dirPath);
-            $this->assertTrue($result->isOk(), "Failed to create directory: $dir");
-        }
+        $directories->forEach(
+            function(string $dir) use ($projectRoot) {
+                $dirPath = $projectRoot->join(Path::of($dir));
+                $result = Directory::createAll($dirPath);
+                $this->assertTrue($result->isOk(), "Failed to create directory: $dir");
+            }
+        );
 
-        $configs = [
-            'config/app.php' => '<?php return ["name" => "My App"];',
-            '.env' => "APP_NAME=MyApp\nAPP_ENV=development",
-        ];
+        $configs = Map::of('config/app.php', '<?php return ["name" => "My App"];')
+            ->add('.env', "APP_NAME=MyApp\nAPP_ENV=development");
 
-        foreach ($configs as $filePath => $content) {
-            $fullPath = $projectRoot->join(Path::of($filePath));
-            $result = File::withCreate($fullPath, static fn(File $f): Result => $f->write($content));
-            $this->assertTrue($result->isOk(), "Failed to create config file: $filePath");
-        }
+        $configs->forEach(
+            function(string $filePath, string $content) use ($projectRoot) {
+                $fullPath = $projectRoot->join(Path::of($filePath));
+                $result = File::withCreate($fullPath, static fn(File $f): Result => $f->write($content));
+                $this->assertTrue($result->isOk(), "Failed to create config file: $filePath");
+            }
+        );
 
         $this->assertTrue($projectRoot->join(Path::of('src/Controllers'))->exists());
         $this->assertTrue($projectRoot->join(Path::of('config'))->exists());
@@ -70,6 +75,7 @@ final class FileSystemFunctionalTest extends TestCase
             $projectRoot->join(Path::of('config/app.php')),
             static fn(File $f): Result => $f->readAll(),
         )->unwrap();
+
         $this->assertStringContainsString('My App', $appConfig->toString());
 
         $configDir = $projectRoot->join(Path::of('config'));
@@ -84,20 +90,23 @@ final class FileSystemFunctionalTest extends TestCase
 
         $currentLogFile = $logDir->join(Path::of('app.log'));
 
-        $logEntries = [
+        $logEntries = Sequence::of(
             '[2024-01-01 10:00:00] INFO: Application started',
             '[2024-01-01 10:05:00] DEBUG: User logged in',
             '[2024-01-01 10:10:00] ERROR: Database connection failed',
-        ];
+        );
 
-        foreach ($logEntries as $entry) {
-            $file = $currentLogFile->exists()
-                ? File::open($currentLogFile)->unwrap()
-                : File::create($currentLogFile)->unwrap();
+        $logEntries->forEach(
+            function(string $entry) use ($currentLogFile) {
+                $file = match ($currentLogFile->exists()) {
+                    true => File::open($currentLogFile)->unwrap(),
+                    false => File::create($currentLogFile)->unwrap(),
+                };
 
-            $file->append($entry . "\n")->unwrap();
-            $file->close();
-        }
+                $file->append($entry . "\n")->unwrap();
+                $file->close();
+            }
+        );
 
         $logFile = File::open($currentLogFile)->unwrap();
         $size = $logFile->size()->unwrap();
@@ -174,31 +183,42 @@ final class FileSystemFunctionalTest extends TestCase
         File::withCreate($inputFile, static fn(File $f): Result => $f->write($csvData))->unwrap();
 
         $content = File::withOpen($inputFile, static fn(File $f): Result => $f->readAll())->unwrap();
-        $lines = $content->split("\n");
+        $lines = $content->lines();
 
-        $header = $lines->get(0)->unwrap();
+        $header = $lines->first()->unwrapOr(Str::new());
         $this->assertEquals('id,name,email,age', $header->toString());
 
-        $adults = [];
+        $empty = Str::new();
 
-        for ($i = 1; $i < $lines->size(); $i++) {
-            $line = $lines->get($i)->unwrap();
-
-            if ($line->size() === 0) continue;
-
-            $fields = $line->split(',');
-            $age = (int) $fields->get(3)->unwrap()->toString();
-
-            if ($age >= 30) {
-                $name = $fields->get(1)->unwrap()->toString();
-                $email = $fields->get(2)->unwrap()->toString();
-                $adults[] = "Name: $name, Email: $email, Age: $age";
-            }
-        }
+        $adults = $lines
+            ->skip(1)
+            ->filter(static fn(Str $line) => $line->size() > 0)
+            ->map(static fn(Str $line) => $line->split(','))
+            ->filter(
+                static fn(Sequence $fields) => $fields
+                    ->get(3)
+                    ->unwrapOr($empty)
+                    ->parseInt()
+                    ->unwrapOr(0) >= 30
+            )
+            ->map(
+                static fn(Sequence $fields) => Fmt::str(
+                    "Name: {name}, Email: {email}, Age: {age}",
+                    name: $fields->get(1)->unwrapOr($empty),
+                    email: $fields->get(2)->unwrapOr($empty),
+                    age: $fields->get(3)->unwrapOr($empty),
+                ),
+            );
 
         $outputFile = $dataDir->join(Path::of('output/adults.txt'));
-        $outputContent = "Adults (30+):\n" . \implode("\n", $adults);
-        File::withCreate($outputFile, static fn(File $f): Result => $f->write($outputContent))->unwrap();
+        $outputContent = Str::of("Adults (30+):\n")
+            ->append(
+                $adults->fold(
+                    static fn(Str $acc, Str $line) => $acc->size() === 0 ? $line : $acc->append(Str::of("\n"))->append($line),
+                    Str::new(),
+                ),
+            );
+        File::withCreate($outputFile, static fn(File $f): Result => $f->write($outputContent->toString()))->unwrap();
 
         $this->assertTrue($outputFile->exists());
 
@@ -214,34 +234,33 @@ final class FileSystemFunctionalTest extends TestCase
 
         Directory::create($webRoot)->unwrap();
 
-        $directories = ['public', 'storage', 'config'];
+        $directories = Sequence::of('public', 'storage', 'config');
 
-        foreach ($directories as $dir) {
-            Directory::create($webRoot->join(Path::of($dir)))->unwrap();
-        }
+        $directories->forEach(
+            fn(string $dir) => Directory::create($webRoot->join(Path::of($dir)))->unwrap()
+        );
 
-        $files = [
-            'public/index.php' => '<?php echo "Hello World";',
-            'storage/app.log' => '',
-            'config/database.conf' => 'host=localhost',
-        ];
+        $files = Map::of('public/index.php', '<?php echo "Hello World";')
+            ->add('storage/app.log', '')
+            ->add('config/database.conf', 'host=localhost');
 
-        foreach ($files as $filePath => $content) {
-            $fullPath = $webRoot->join(Path::of($filePath));
-            File::withCreate($fullPath, static fn(File $f): Result => $f->write($content))->unwrap();
-        }
+        $files->forEach(
+            fn(string $filePath, string $content) => File::withCreate(
+                $webRoot->join(Path::of($filePath)),
+                static fn(File $f): Result => $f->write($content)
+            )->unwrap()
+        );
 
-        $permissionMap = [
-            'public/index.php' => 0644,
-            'config/database.conf' => 0600,
-        ];
-
-        foreach ($permissionMap as $path => $mode) {
-            $fullPath = $webRoot->join(Path::of($path));
-            $permissions = Permissions::of($mode);
-            $result = File::chmod($fullPath, $permissions);
-            $this->assertTrue($result->isOk(), "Failed to set permissions for: $path");
-        }
+        Map::of('public/index.php', 0644)
+            ->add('config/database.conf', 0600)
+            ->forEach(
+                function (string $path, int $mode) use ($webRoot) {
+                    $fullPath = $webRoot->join(Path::of($path));
+                    $permissions = Permissions::of($mode);
+                    $result = File::chmod($fullPath, $permissions);
+                    $this->assertTrue($result->isOk(), "Failed to set permissions for: $path");
+                },
+            );
 
         $configFile = $webRoot->join(Path::of('config/database.conf'));
         $configPerms = Metadata::of($configFile)->unwrap()->permissions();
@@ -262,26 +281,22 @@ final class FileSystemFunctionalTest extends TestCase
         Directory::createAll($sourceDir)->unwrap();
         Directory::createAll($backupDir)->unwrap();
 
-        $sourceFiles = [
-            'document.txt' => 'Important document content',
-            'config.json' => '{"setting1": "value1"}',
-        ];
+        Map::of('document.txt', 'Important document content')
+            ->add('config.json', '{"setting1": "value1"}')
+            ->forEach(
+                static function($fileName, $content) use ($sourceDir) {
+                    $filePath = $sourceDir->join(Path::of($fileName));
+                    File::withCreate($filePath, static fn(File $f): Result => $f->write($content))->unwrap();
+                }
+            );
 
-        foreach ($sourceFiles as $fileName => $content) {
-            $filePath = $sourceDir->join(Path::of($fileName));
-            File::withCreate($filePath, static fn(File $f): Result => $f->write($content))->unwrap();
-        }
-
-        $sourceEntries = Directory::read($sourceDir)->unwrap();
-
-        foreach ($sourceEntries->iter() as $entry) {
-            if ($entry->isFile()) {
-                $fileName = $entry->fileName()->unwrap();
-                $backupPath = $backupDir->join(Path::of($fileName));
-
-                File::copy($entry, $backupPath)->unwrap();
-            }
-        }
+        Directory::read($sourceDir)->unwrap()
+            ->filter(static fn(Path $entry) => $entry->isFile())
+            ->forEach(static fn(Path $entry) => $entry
+                ->fileName()
+                ->map(static fn(Str $name) => $backupDir->join(Path::of($name)))
+                ->inspect(static fn(Path $backupPath) => File::copy($entry, $backupPath)),
+            );
 
         $backupEntries = Directory::read($backupDir)->unwrap();
         $this->assertEquals(2, $backupEntries->size());
@@ -363,31 +378,24 @@ final class FileSystemFunctionalTest extends TestCase
         $content = File::withOpen($projectConfig, static fn(File $f): Result => $f->readAll())->unwrap();
         $this->assertEquals('shared_setting=true', $content->toString());
 
-        $metadataResult = Metadata::of($projectConfig);
-
-        if ($metadataResult->isOk()) {
-            $metadata = $metadataResult->unwrap();
-            $this->assertTrue($metadata->isSymLink());
-
-            $targetResult = Link::read($projectConfig);
-
-            if ($targetResult->isOk()) {
-                $target = $targetResult->unwrap();
-                $this->assertEquals($sharedConfig->toString(), $target->toString());
-            }
-        }
+        // Verify symlink metadata and target using monadic chaining
+        Metadata::of($projectConfig)
+            ->inspect(fn(Metadata $metadata) => $this->assertTrue($metadata->isSymLink()))
+            ->flatMap(static fn() => Link::read($projectConfig))
+            ->inspect(fn(Path $target) => $this->assertEquals($sharedConfig->toString(), $target->toString()));
 
         $sharedFile = File::open($sharedConfig)->unwrap();
         $sharedFile->write('shared_setting=false\nnew_setting=enabled')->unwrap();
         $sharedFile->close();
 
-        $updatedContentResult = File::withOpen($projectConfig, static fn(File $f): Result => $f->readAll());
-
-        if ($updatedContentResult->isOk()) {
-            $updatedContent = $updatedContentResult->unwrap();
-            $this->assertStringContainsString('shared_setting=false', $updatedContent->toString());
-            $this->assertStringContainsString('new_setting=enabled', $updatedContent->toString());
-        }
+        // Verify updated content through symlink using inspect
+        File::withOpen($projectConfig, static fn(File $f): Result => $f->readAll())
+            ->inspect(
+                function(Str $updatedContent) {
+                    $this->assertStringContainsString('shared_setting=false', $updatedContent->toString());
+                    $this->assertStringContainsString('new_setting=enabled', $updatedContent->toString());
+                }
+            );
 
         File::remove($sharedConfig)->unwrap();
 
@@ -488,9 +496,9 @@ final class FileSystemFunctionalTest extends TestCase
         Directory::create($backupDir)->unwrap();
 
         foreach ($files as $filePath) {
-            $fileName = $filePath->fileName()->unwrap();
-            $backupPath = $backupDir->join(Path::of($fileName));
-            File::copy($filePath, $backupPath)->unwrap();
+            $filePath->fileName()
+                ->map(static fn(Str $name) => $backupDir->join(Path::of($name->toString())))
+                ->inspect(static fn(Path $backupPath) => File::copy($filePath, $backupPath));
         }
 
         $backupEntries = Directory::read($backupDir)->unwrap();

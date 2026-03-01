@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Tests\Collection\Sequence\Functional;
 
 use Opal\Collection\Sequence;
+use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 
 final class SequenceFunctionalTest extends TestCase
@@ -14,10 +15,10 @@ final class SequenceFunctionalTest extends TestCase
         $numbers = Sequence::of(1, -2, 3, -4, 5, -6, 7, -8, 9, -10);
 
         $result = $numbers
-            ->map(static fn($n) => \abs($n))                   // [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-            ->filter(static fn($n) => $n % 2 === 0)           // [2, 4, 6, 8, 10]
-            ->map(static fn($n) => $n * 2)                    // [4, 8, 12, 16, 20]
-            ->fold(static fn($sum, $n) => $sum + $n, 0);    // 60
+            ->map(static fn($n) => \abs($n))
+            ->filter(static fn($n) => $n % 2 === 0)
+            ->map(static fn($n) => $n * 2)
+            ->fold(static fn($sum, $n) => $sum + $n, 0);
 
         $this->assertSame(60, $result);
     }
@@ -25,20 +26,19 @@ final class SequenceFunctionalTest extends TestCase
     public function testTextProcessing(): void
     {
         $sentences = Sequence::of(
-            'Hello world',
-            'PHP is great',
-            'Simple collections',
-            'Sequence implementation',
-            'Functional programming',
+            Str::of('Hello world'),
+            Str::of('PHP is great'),
+            Str::of('Simple collections'),
+            Str::of('Sequence implementation'),
+            Str::of('Functional programming'),
         );
 
         $result = $sentences
-            ->map(static fn($sentence) => \explode(' ', $sentence))
-            ->flatten()
-            ->filter(static fn($word) => \strlen($word) > 4)
-            ->map(static fn($word) => \strtoupper($word))
-            ->sortBy(static fn($a, $b) => \strlen($a) <=> \strlen($b))
-            ->fold(static fn($acc, $word) => $acc ? "$acc, $word" : $word, '');
+            ->flatMap(static fn(Str $sentence) => $sentence->split(' '))
+            ->filter(static fn(Str $word) => $word->size() > 4)
+            ->map(static fn(Str $word) => $word->toUppercase())
+            ->sortBy(static fn(Str $a, Str $b) => $a->size() <=> $b->size())
+            ->fold(static fn(string $acc, Str $word) => $acc !== '' ? "$acc, {$word->toString()}" : $word->toString(), '');
 
         $this->assertSame('HELLO, WORLD, GREAT, SIMPLE, SEQUENCE, FUNCTIONAL, COLLECTIONS, PROGRAMMING, IMPLEMENTATION', $result);
     }
@@ -92,32 +92,43 @@ final class SequenceFunctionalTest extends TestCase
             ->unique();
 
         $userSummaries = $userIds
-            ->map(static function($userId) use ($completedTransactions) {
-                $userTransactions = $completedTransactions
-                    ->filter(static fn($tx) => $tx->userId === $userId);
+            ->map(
+                static function($userId) use ($completedTransactions) {
+                    $userTransactions = $completedTransactions
+                        ->filter(static fn($tx) => $tx->userId === $userId);
 
-                $totalAmount = $userTransactions
-                    ->map(static fn($tx) => $tx->amount)
-                    ->fold(static fn($sum, $amount) => $sum + $amount, 0);
+                    $totalAmount = $userTransactions
+                        ->map(static fn($tx) => $tx->amount)
+                        ->fold(static fn($sum, $amount) => $sum + $amount, 0);
 
-                return (object)[
-                    'userId' => $userId,
-                    'totalAmount' => $totalAmount,
-                ];
-            })
+                    return (object)[
+                        'userId' => $userId,
+                        'totalAmount' => $totalAmount,
+                    ];
+                },
+            )
             ->sortBy(static fn($a, $b) => $b->totalAmount <=> $a->totalAmount);
 
         $this->assertSame(3, $userSummaries->size());
 
-        $firstUser = $userSummaries->get(0)->match(static fn($u) => $u, static fn() => null);
+        $firstUser = $userSummaries
+            ->get(0)
+            ->match(static fn($u) => $u, static fn() => null);
+
         $this->assertSame(1, $firstUser->userId);
         $this->assertSame(300.0, $firstUser->totalAmount);
 
-        $secondUser = $userSummaries->get(1)->match(static fn($u) => $u, static fn() => null);
+        $secondUser = $userSummaries
+            ->get(1)
+            ->match(static fn($u) => $u, static fn() => null);
+
         $this->assertSame(3, $secondUser->userId);
         $this->assertSame(100.0, $secondUser->totalAmount);
 
-        $thirdUser = $userSummaries->get(2)->match(static fn($u) => $u, static fn() => null);
+        $thirdUser = $userSummaries
+            ->get(2)
+            ->match(static fn($u) => $u, static fn() => null);
+
         $this->assertSame(2, $thirdUser->userId);
         $this->assertSame(75.0, $thirdUser->totalAmount);
     }
@@ -150,23 +161,30 @@ final class SequenceFunctionalTest extends TestCase
         $this->assertSame(\count($expectedAverages), $movingAverages->size());
 
         for ($i = 0; $i < \count($expectedAverages); $i++) {
-            $actual = $movingAverages->get($i)->match(static fn($v) => $v, static fn() => null);
+            $actual = $movingAverages
+                ->get($i)
+                ->match(static fn($v) => $v, static fn() => null);
+
             $this->assertEqualsWithDelta($expectedAverages[$i], $actual, 0.001);
         }
 
         // Find local maxima in the time series (points where the value is higher than both neighbors)
         $localMaxima = $timeSeriesData
             ->windows(3)
-            ->filter(static function($window) {
-                $values = $window->toArray();
+            ->filter(
+                static function($window) {
+                    $values = $window->toArray();
 
-                return $values[1] > $values[0] && $values[1] > $values[2];
-            })
-            ->map(static function($window) {
-                $values = $window->toArray();
+                    return $values[1] > $values[0] && $values[1] > $values[2];
+                }
+            )
+            ->map(
+                static function($window) {
+                    $values = $window->toArray();
 
-                return $values[1]; // Return the middle value (the local maximum)
-            });
+                    return $values[1]; // Return the middle value (the local maximum)
+                }
+            );
 
         $this->assertSame([15, 20], $localMaxima->toArray());
     }
@@ -200,12 +218,10 @@ final class SequenceFunctionalTest extends TestCase
         );
 
         // Task 1: Find the average salary across all departments
-        $allEmployees = $departments
-            ->flatMap(static fn($dept) => $dept['employees'])
-            ->toArray();
+        $allEmployees = $departments->flatMap(static fn($dept) => $dept['employees']);
 
-        $totalSalary = \array_reduce($allEmployees, static fn($sum, $emp) => $sum + $emp['salary'], 0);
-        $averageSalary = $totalSalary / \count($allEmployees);
+        $totalSalary = $allEmployees->fold(static fn(int $sum, array $emp) => $sum + $emp['salary'], 0);
+        $averageSalary = $totalSalary / $allEmployees->size();
 
         $this->assertEqualsWithDelta(82625, $averageSalary, 0.01);
 
@@ -221,27 +237,31 @@ final class SequenceFunctionalTest extends TestCase
 
         // Task 3: Count employees per department with salary > 80K
         $highPaidCountByDept = $departments
-            ->map(static function($dept) {
-                $highPaidCount = $dept['employees']
-                    ->filter(static fn($emp) => $emp['salary'] > 80000)
-                    ->size();
+            ->map(
+                static function($dept) {
+                    $highPaidCount = $dept['employees']
+                        ->filter(static fn($emp) => $emp['salary'] > 80000)
+                        ->size();
 
-                return [
-                    'department' => $dept['name'],
-                    'highPaidCount' => $highPaidCount,
-                ];
-            })
+                    return [
+                        'department' => $dept['name'],
+                        'highPaidCount' => $highPaidCount,
+                    ];
+                }
+            )
             ->sortBy(static fn($a, $b) => $b['highPaidCount'] <=> $a['highPaidCount'])
             ->toArray();
 
         $this->assertCount(3, $highPaidCountByDept);
 
-        $topDepts = \array_filter($highPaidCountByDept, static fn($dept) => $dept['highPaidCount'] > 0);
-        $this->assertCount(2, $topDepts);
+        $highPaidCountSeq = Sequence::ofArray($highPaidCountByDept);
 
-        $deptNames = \array_column($highPaidCountByDept, 'department');
-        $this->assertContains('Product', $deptNames);
-        $this->assertContains('Engineering', $deptNames);
+        $topDepts = $highPaidCountSeq->filter(static fn($dept) => $dept['highPaidCount'] > 0);
+        $this->assertSame(2, $topDepts->size());
+
+        $deptNames = $highPaidCountSeq->map(static fn($dept) => $dept['department']);
+        $this->assertTrue($deptNames->contains('Product'));
+        $this->assertTrue($deptNames->contains('Engineering'));
 
         // Task 4: Get all unique skills across the company
         $allUniqueSkills = $departments

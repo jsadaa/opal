@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Type\Str\Functional;
 
+use Opal\Collection\Pair;
 use Opal\Collection\Sequence;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
@@ -41,27 +42,23 @@ final class StrFunctionalTest extends TestCase
         $this->assertSame(4, $lines->size());
 
         // Parse header
-        $header = $lines->get(0)->unwrapOr(null);
-        $headerFields = $header->split(',');
+        $headerFields = $lines->get(0)->unwrap()->split(',');
         $this->assertSame(3, $headerFields->size());
 
-        // Parse data rows
-        $dataRows = Sequence::new();
+        // Parse data rows: zip header fields with values for each row
+        $dataRows = $lines
+            ->skip(1)
+            ->map(static function(Str $row) use ($headerFields) {
+                $fields = $row->split(',');
 
-        for ($i = 1; $i < $lines->size(); $i++) {
-            $row = $lines->get($i)->unwrapOr(null);
-            $fields = $row->split(',');
-
-            $rowData = [];
-
-            for ($j = 0; $j < $headerFields->size(); $j++) {
-                $fieldName = $headerFields->get($j)->unwrapOr(null)->toString();
-                $fieldValue = $fields->get($j)->unwrapOr(null)->toString();
-                $rowData[$fieldName] = $fieldValue;
-            }
-
-            $dataRows = $dataRows->add($rowData);
-        }
+                return $headerFields->zip($fields)->fold(
+                    static fn(array $rowData, Pair $pair) => \array_merge(
+                        $rowData,
+                        [$pair->first()->toString() => $pair->second()->toString()],
+                    ),
+                    [],
+                );
+            });
 
         $this->assertSame(3, $dataRows->size());
         $firstRow = $dataRows->get(0)->unwrap();
@@ -106,26 +103,25 @@ final class StrFunctionalTest extends TestCase
         $domain = Str::of('example.com');
         $path = Str::of('/api/v1/users');
 
-        $queryParams = [
-            'id' => '12345',
-            'format' => 'json',
-            'fields' => 'name,email,address',
-        ];
+        $queryParams = Sequence::of(
+            Str::of('id=12345'),
+            Str::of('format=json'),
+            Str::of('fields=name,email,address'),
+        );
 
-        $queryString = Str::new();
-        $first = true;
+        // Build query string using fold — no mutable flag needed
+        $queryString = $queryParams->fold(
+            static fn(Str $acc, Str $param) => $acc->size() === 0
+                ? Str::of('?')->append($param)
+                : $acc->append(Str::of('&'))->append($param),
+            Str::new(),
+        );
 
-        foreach ($queryParams as $key => $value) {
-            $prefix = $first ? '?' : '&';
-            $queryString = $queryString->append(Str::of($prefix . $key . '=' . $value));
-            $first = false;
-        }
-
-        $url = Str::new()
-            ->append(Str::of($scheme->toString() . '://'))
-            ->append(Str::of($domain->toString()))
-            ->append(Str::of($path->toString()))
-            ->append(Str::of($queryString->toString()));
+        $url = $scheme
+            ->append(Str::of('://'))
+            ->append($domain)
+            ->append($path)
+            ->append($queryString);
 
         $expectedUrl = 'https://example.com/api/v1/users?id=12345&format=json&fields=name,email,address';
         $this->assertSame($expectedUrl, $url->toString());

@@ -54,7 +54,6 @@ final class SequenceFunctionalTest extends TestCase
             $this->createUser('Eve', 19, ['JavaScript', 'TypeScript']),
         );
 
-        // Find users who know PHP, are older than 25, get their names, and join them
         $phpDevelopers = $users
             ->filter(static fn($user) => $user->age > 25)
             ->filter(static fn($user) => \in_array('PHP', $user->skills, true))
@@ -73,7 +72,6 @@ final class SequenceFunctionalTest extends TestCase
 
     public function testDataTransformationPipeline(): void
     {
-        // Raw data: [userId, amount, status]
         $transactions = Sequence::of(
             [1, 100.0, Str::of('completed')],
             [2, 150.0, Str::of('pending')],
@@ -213,7 +211,6 @@ final class SequenceFunctionalTest extends TestCase
             ],
         );
 
-        // Task 1: Find the average salary across all departments
         $allEmployees = $departments->flatMap(static fn($dept) => $dept['employees']);
 
         $totalSalary = $allEmployees->fold(static fn(int $sum, array $emp) => $sum + $emp['salary'], 0);
@@ -221,7 +218,6 @@ final class SequenceFunctionalTest extends TestCase
 
         $this->assertEqualsWithDelta(82625, $averageSalary, 0.01);
 
-        // Task 2: Find employees who know PHP and have above-average salary
         $highPaidPhpDevs = $departments
             ->flatMap(static fn($dept) => $dept['employees'])
             ->filter(static fn($emp) => \in_array('PHP', $emp['skills'], true))
@@ -231,7 +227,6 @@ final class SequenceFunctionalTest extends TestCase
 
         $this->assertSame(['Alice'], $highPaidPhpDevs);
 
-        // Task 3: Count employees per department with salary > 80K
         $highPaidCountByDept = $departments
             ->map(
                 static function($dept) {
@@ -259,7 +254,6 @@ final class SequenceFunctionalTest extends TestCase
         $this->assertTrue($deptNames->contains('Product'));
         $this->assertTrue($deptNames->contains('Engineering'));
 
-        // Task 4: Get all unique skills across the company
         $allUniqueSkills = $departments
             ->flatMap(static fn($dept) => $dept['employees'])
             ->flatMap(static fn($emp) => $emp['skills'])

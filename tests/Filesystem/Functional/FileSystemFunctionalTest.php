@@ -378,7 +378,6 @@ final class FileSystemFunctionalTest extends TestCase
         $content = File::withOpen($projectConfig, static fn(File $f): Result => $f->readAll())->unwrap();
         $this->assertEquals('shared_setting=true', $content->toString());
 
-        // Verify symlink metadata and target using monadic chaining
         Metadata::of($projectConfig)
             ->inspect(fn(Metadata $metadata) => $this->assertTrue($metadata->isSymLink()))
             ->flatMap(static fn() => Link::read($projectConfig))
@@ -388,7 +387,6 @@ final class FileSystemFunctionalTest extends TestCase
         $sharedFile->write('shared_setting=false\nnew_setting=enabled')->unwrap();
         $sharedFile->close();
 
-        // Verify updated content through symlink using inspect
         File::withOpen($projectConfig, static fn(File $f): Result => $f->readAll())
             ->inspect(
                 function(Str $updatedContent) {
@@ -409,26 +407,28 @@ final class FileSystemFunctionalTest extends TestCase
 
         File::withCreate($sharedFile, static fn(File $f): Result => $f->write("Initial log entry\n"))->unwrap();
 
-        $entries = [
+        $entries = Sequence::of(
             'Process 1: Starting operation',
             'Process 2: Reading configuration',
             'Process 1: Operation complete',
             'Process 3: Cleanup started',
             'Process 2: Configuration loaded',
             'Process 3: Cleanup complete',
-        ];
+        );
 
-        foreach ($entries as $entry) {
-            $file = File::open($sharedFile)->unwrap();
-            $file->append($entry . "\n")->unwrap();
-            $file->close();
-        }
+        $entries->forEach(
+            static function(string $entry) use ($sharedFile) {
+                $file = File::open($sharedFile)->unwrap();
+                $file->append($entry . "\n")->unwrap();
+                $file->close();
+            },
+        );
 
         $finalContent = File::withOpen($sharedFile, static fn(File $f): Result => $f->readAll())->unwrap();
 
-        foreach ($entries as $entry) {
-            $this->assertStringContainsString($entry, $finalContent->toString());
-        }
+        $entries->forEach(
+            fn(string $entry) => $this->assertStringContainsString($entry, $finalContent->toString()),
+        );
 
         $configData = [
             'database' => ['host' => 'localhost', 'port' => 3306],

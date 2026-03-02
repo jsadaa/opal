@@ -36,12 +36,6 @@ final class CrossModuleFunctionalTest extends TestCase
         $this->tearDownWorkspace();
     }
 
-    /**
-     * File -> Json -> Map -> validation -> Result
-     *
-     * Read a JSON config file, decode it, validate required keys,
-     * and transform to a typed Map — all through monadic chaining.
-     */
     public function testJsonConfigPipeline(): void
     {
         $configPath = Path::of($this->tempDir . '/config.json');
@@ -55,7 +49,6 @@ final class CrossModuleFunctionalTest extends TestCase
             Json::encode($configData, \JSON_PRETTY_PRINT)->unwrap(),
         ))->unwrap();
 
-        // Pipeline: File -> Json -> validation -> Map
         $requiredKeys = Set::of('app_name', 'port', 'database');
 
         $result = File::withOpen($configPath, static fn(File $f): Result => $f->readAll())
@@ -107,12 +100,6 @@ final class CrossModuleFunctionalTest extends TestCase
         $this->assertTrue($badResult->isErr());
     }
 
-    /**
-     * File -> Str -> Sequence -> File
-     *
-     * Read a CSV, parse with Str::split, filter/transform with Sequence,
-     * write the result — 100% monadic without intermediate unwrap().
-     */
     public function testCsvProcessingPipeline(): void
     {
         $inputPath = Path::of($this->tempDir . '/users.csv');
@@ -122,7 +109,6 @@ final class CrossModuleFunctionalTest extends TestCase
 
         File::withCreate($inputPath, static fn(File $f): Result => $f->write($csvContent))->unwrap();
 
-        // Full pipeline: read -> parse -> filter -> format -> write
         $result = File::withOpen($inputPath, static fn(File $f): Result => $f->readAll())
             ->map(
                 static function(Str $content) {

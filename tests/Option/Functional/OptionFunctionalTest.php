@@ -15,7 +15,6 @@ final class OptionFunctionalTest extends TestCase
 {
     public function testSafeNavigationChain(): void
     {
-        // Simulate nested config lookup: organization -> team -> lead -> email
         $org = Map::new()
             ->add(
                 'engineering',

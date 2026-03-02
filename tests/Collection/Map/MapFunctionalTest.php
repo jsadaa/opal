@@ -6,7 +6,6 @@ namespace Opal\Tests\Collection\Map\Functional;
 
 use Opal\Collection\Map;
 use Opal\Collection\Sequence;
-use Opal\Option\Option;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 
@@ -14,7 +13,6 @@ final class MapFunctionalTest extends TestCase
 {
     public function testConfigurationManagement(): void
     {
-        // Build a layered configuration: defaults -> environment -> overrides
         $defaults = Map::new()
             ->add('db_host', 'localhost')
             ->add('db_port', '5432')
@@ -40,7 +38,6 @@ final class MapFunctionalTest extends TestCase
 
     public function testFrequencyCountingPipeline(): void
     {
-        // Count word frequency from a collection of sentences
         $words = Sequence::of(
             'the', 'quick', 'brown', 'fox', 'jumps', 'over', 'the', 'lazy', 'dog',
             'the', 'fox', 'runs', 'over', 'the', 'hill',
@@ -68,7 +65,6 @@ final class MapFunctionalTest extends TestCase
 
     public function testDataGroupingAndAggregation(): void
     {
-        // Group employees by department and compute per-department stats
         $employees = Sequence::of(
             ['name' => 'Alice', 'dept' => 'Engineering', 'salary' => 90000],
             ['name' => 'Bob', 'dept' => 'Marketing', 'salary' => 72000],
@@ -104,7 +100,6 @@ final class MapFunctionalTest extends TestCase
 
     public function testSafeKeyLookupChaining(): void
     {
-        // Simulate nested config lookup with Option chaining
         $config = Map::new()
             ->add(
                 'database',
@@ -152,7 +147,6 @@ final class MapFunctionalTest extends TestCase
 
     public function testMapTransformationPipeline(): void
     {
-        // Simulate transforming API response headers
         $rawHeaders = Map::new()
             ->add(Str::of('Content-Type'), 'application/json; charset=utf-8')
             ->add(Str::of('X-Request-Id'), 'abc-123')
@@ -166,7 +160,6 @@ final class MapFunctionalTest extends TestCase
         $this->assertSame(4, $publicHeaders->size());
         $this->assertFalse($publicHeaders->containsKey('X-Internal-Debug'));
 
-        // Extract all values into a Sequence for processing
         $allValues = $publicHeaders->values();
         $this->assertSame(4, $allValues->size());
     }

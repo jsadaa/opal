@@ -141,7 +141,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
 
     public function testLogProcessingWithRangeOperations(): void
     {
-        // Simulated log entries with timestamps and severity
         $logs = Sequence::of(
             ['timestamp' => '2023-01-01 00:01:23', 'severity' => 'INFO', 'message' => 'Application started'],
             ['timestamp' => '2023-01-01 00:02:15', 'severity' => 'DEBUG', 'message' => 'User login attempt'],
@@ -174,7 +173,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
 
     public function testArrayManipulationForSorting(): void
     {
-        // Simulate implementing a sort algorithm with Sequence operations
         $data = Sequence::of(7, 2, 5, 8, 3, 1, 6, 4);
 
         $reversedData = $data->reverse();
@@ -190,7 +188,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
 
     public function testIterationAndDisplayProcessing(): void
     {
-        // Simulate generating a formatted report
         $employees = Sequence::of(
             ['name' => 'John Doe', 'department' => 'Engineering', 'years' => 5],
             ['name' => 'Jane Smith', 'department' => 'Marketing', 'years' => 7],
@@ -219,7 +216,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
 
     public function testHandlingSparseDataWithOptionals(): void
     {
-        // Simulated API response with some data gaps (missing values represented as null)
         $apiData = Sequence::of(
             ['id' => 1, 'value' => 42, 'metadata' => ['valid' => true]],
             ['id' => 2, 'value' => null, 'metadata' => ['valid' => false]],
@@ -261,8 +257,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
     }
 
     /**
-     * Implement a bubble sort using Sequence's swap method
-     *
      * @param Sequence<int> $data The data to sort
      * @return Sequence<int> The sorted data
      */

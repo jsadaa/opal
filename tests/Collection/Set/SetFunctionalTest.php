@@ -14,7 +14,6 @@ final class SetFunctionalTest extends TestCase
 {
     public function testTagManagement(): void
     {
-        // Simulate a content tagging system
         $articleTags = Set::of('php', 'backend', 'api', 'rest');
         $tutorialTags = Set::of('php', 'beginner', 'tutorial', 'backend');
 
@@ -34,7 +33,6 @@ final class SetFunctionalTest extends TestCase
 
     public function testPermissionSystem(): void
     {
-        // Simulate role-based permission checking
         $adminPerms = Set::of('read', 'write', 'delete', 'admin', 'audit');
         $editorPerms = Set::of('read', 'write');
         $viewerPerms = Set::of('read');
@@ -88,7 +86,6 @@ final class SetFunctionalTest extends TestCase
 
     public function testFilterMapWithOption(): void
     {
-        // Parse and validate a set of raw config values
         $rawValues = Set::of(
             Str::of('8080'),
             Str::of('invalid'),

@@ -77,14 +77,12 @@ final class SequenceFunctionalExtendedTest extends TestCase
 
     public function testDataStreamZipping(): void
     {
-        // Simulated sensor data from different sources that need to be combined
         $timestamps = Sequence::of(1625097600, 1625097660, 1625097720, 1625097780, 1625097840);
         $temperatures = Sequence::of(22.5, 23.0, 23.2, 23.4, 23.8);
         $humidity = Sequence::of(48.2, 48.5, 48.7, 49.0, 49.2);
 
-        // Zip timestamps with temperature and humidity for a combined dataset
         $sensorData = $timestamps
-            ->zip($temperatures) // Combine timestamps with temperatures
+            ->zip($temperatures)
             ->map(static function(Pair $pair) {
                 return [
                     'timestamp' => $pair->first(),
@@ -92,7 +90,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
                 ];
             });
 
-        // Add humidity data using a second zip operation
         $completeData = $sensorData
             ->zip($humidity)
             ->map(static function(Pair $pair) {
@@ -116,17 +113,14 @@ final class SequenceFunctionalExtendedTest extends TestCase
 
     public function testDataProcessingWithBoundaryOperations(): void
     {
-        // Simulated time series data with some outliers
         $timeSeriesData = Sequence::of(999.9, 25.4, 26.1, 25.9, 26.3, 27.0, 26.8, 26.5, 999.9);
 
-        // Check if first and last elements are outliers (999.9)
         $firstElement = $timeSeriesData->first()->unwrap();
         $lastElement = $timeSeriesData->last()->unwrap();
 
         $this->assertSame(999.9, $firstElement);
         $this->assertSame(999.9, $lastElement);
 
-        // Remove outliers by truncating first and last elements
         $cleanedData = $timeSeriesData
             ->skip(1)
             ->truncate($timeSeriesData->size() - 2);
@@ -135,13 +129,11 @@ final class SequenceFunctionalExtendedTest extends TestCase
         $this->assertSame(25.4, $cleanedData->first()->unwrap());
         $this->assertSame(26.5, $cleanedData->last()->unwrap());
 
-        // Calculate statistics on cleaned data
         $sum = $cleanedData->fold(static fn($acc, $val) => $acc + $val, 0);
         $average = $sum / $cleanedData->size();
 
         $this->assertEqualsWithDelta(26.3, $average, 0.1);
 
-        // Reset for next analysis
         $resetData = $cleanedData->clear();
         $this->assertSame(0, $resetData->size());
         $this->assertTrue($resetData->isEmpty());
@@ -188,7 +180,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
         $reversedData = $data->reverse();
         $this->assertSame([4, 6, 1, 3, 8, 5, 2, 7], $reversedData->toArray());
 
-        // Manual bubble sort implementation using swap
         $sortedData = $this->bubbleSortUsingSequence($data);
         $this->assertSame([1, 2, 3, 4, 5, 6, 7, 8], $sortedData->toArray());
 
@@ -206,7 +197,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
             ['name' => 'Bob Johnson', 'department' => 'Finance', 'years' => 3],
         );
 
-        // Build output using fold instead of forEach + mutation
         $output = $employees->fold(
             static fn(string $acc, array $emp) => $acc . "Name: {$emp['name']}, Dept: {$emp['department']}\n",
             '',
@@ -217,7 +207,6 @@ final class SequenceFunctionalExtendedTest extends TestCase
                           "Name: Bob Johnson, Dept: Finance\n";
         $this->assertSame($expectedOutput, $output);
 
-        // Build report using map + fold instead of foreach + array building + implode
         $report = $employees
             ->map(static fn(array $emp) => "{$emp['name']} ({$emp['years']} years)")
             ->fold(static fn(string $acc, string $line) => $acc !== '' ? "$acc, $line" : $line, '');
@@ -280,7 +269,7 @@ final class SequenceFunctionalExtendedTest extends TestCase
     private function bubbleSortUsingSequence(Sequence $data): Sequence
     {
         $len = $data->size();
-        $result = $data; // Clone of original data
+        $result = $data;
 
         for ($i = 0; $i < $len; $i++) {
             for ($j = 0; $j < $len - $i - 1; $j++) {

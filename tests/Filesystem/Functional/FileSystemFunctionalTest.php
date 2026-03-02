@@ -74,7 +74,7 @@ final class FileSystemFunctionalTest extends TestCase
         $appConfig = File::withOpen(
             $projectRoot->join(Path::of('config/app.php')),
             static fn(File $f): Result => $f->readAll(),
-        )->unwrap();
+        )->unwrapOr(Str::new());
 
         $this->assertStringContainsString('My App', $appConfig->toString());
 
@@ -214,7 +214,7 @@ final class FileSystemFunctionalTest extends TestCase
         $outputContent = Str::of("Adults (30+):\n")
             ->append(
                 $adults->fold(
-                    static fn(Str $acc, Str $line) => $acc->size() === 0 ? $line : $acc->append(Str::of("\n"))->append($line),
+                    static fn(Str $acc, Str $line) => $acc->size() === 0 ? $line : $acc->append("\n")->append($line),
                     Str::new(),
                 ),
             );

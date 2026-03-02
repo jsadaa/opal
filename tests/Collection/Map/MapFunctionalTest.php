@@ -28,7 +28,6 @@ final class MapFunctionalTest extends TestCase
         $overrides = Map::new()
             ->add('cache_ttl', '7200');
 
-        // Merge layers: overrides win over environment, which wins over defaults
         $config = $defaults
             ->append($environment)
             ->append($overrides);
@@ -58,7 +57,6 @@ final class MapFunctionalTest extends TestCase
         $this->assertSame(2, $frequency->get('over')->unwrap());
         $this->assertSame(1, $frequency->get('lazy')->unwrap());
 
-        // Find words with frequency > 1
         $repeatedWords = $frequency
             ->filter(static fn(string $_, int $count) => $count > 1)
             ->keys();
@@ -79,7 +77,6 @@ final class MapFunctionalTest extends TestCase
             ['name' => 'Eve', 'dept' => 'Engineering', 'salary' => 95000],
         );
 
-        // Group by department using fold into Map<string, Sequence>
         $grouped = $employees->fold(
             static function(Map $groups, array $emp) {
                 $dept = $emp['dept'];
@@ -92,7 +89,6 @@ final class MapFunctionalTest extends TestCase
 
         $this->assertSame(2, $grouped->size());
 
-        // Compute average salary per department using map
         $avgSalaries = $grouped
             ->map(
                 static function(string $_dept, Sequence $emps) {
@@ -136,7 +132,6 @@ final class MapFunctionalTest extends TestCase
                     ),
             );
 
-        // Safe navigation with flatMap
         $primaryHost = $config
             ->get('database')
             ->flatMap(static fn(Map $db) => $db->get('primary'))
@@ -144,7 +139,6 @@ final class MapFunctionalTest extends TestCase
 
         $this->assertSame('db-primary.internal', $primaryHost->unwrap());
 
-        // Missing path returns None
         $missingPath = $config
             ->get('database')
             ->flatMap(static fn(Map $db) => $db->get('analytics'))
@@ -152,7 +146,6 @@ final class MapFunctionalTest extends TestCase
 
         $this->assertTrue($missingPath->isNone());
 
-        // Provide fallback with unwrapOr
         $analyticsHost = $missingPath->unwrapOr('localhost');
         $this->assertSame('localhost', $analyticsHost);
     }
@@ -167,7 +160,6 @@ final class MapFunctionalTest extends TestCase
             ->add(Str::of('Cache-Control'), 'no-cache')
             ->add(Str::of('X-Internal-Debug'), 'verbose');
 
-        // Extract only public headers (not X-Internal-*), lowercase keys
         $publicHeaders = $rawHeaders
             ->filter(static fn(Str $key, string $_) => !$key->startsWith('X-Internal-'));
 

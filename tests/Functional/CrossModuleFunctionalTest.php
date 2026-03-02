@@ -44,7 +44,6 @@ final class CrossModuleFunctionalTest extends TestCase
      */
     public function testJsonConfigPipeline(): void
     {
-        // Setup: write a JSON config file
         $configPath = Path::of($this->tempDir . '/config.json');
         $configData = [
             'app_name' => 'MyService',
@@ -90,7 +89,6 @@ final class CrossModuleFunctionalTest extends TestCase
         $this->assertSame('MyService', $configMap->get('app_name')->unwrap());
         $this->assertSame(8080, $configMap->get('port')->unwrap());
 
-        // Test failure case: missing required key
         $badConfigPath = Path::of($this->tempDir . '/bad-config.json');
         File::withCreate($badConfigPath, static fn(File $f): Result => $f->write('{"app_name": "X"}'))->unwrap();
 
@@ -126,38 +124,45 @@ final class CrossModuleFunctionalTest extends TestCase
 
         // Full pipeline: read -> parse -> filter -> format -> write
         $result = File::withOpen($inputPath, static fn(File $f): Result => $f->readAll())
-            ->map(static function(Str $content) {
-                $lines = $content->split("\n");
-                $header = $lines->first()->unwrapOr(Str::new());
+            ->map(
+                static function(Str $content) {
+                    $lines = $content->split("\n");
+                    $header = $lines->first()->unwrapOr(Str::new());
 
-                // Parse, filter active users, and reconstruct CSV
-                $activeUsers = $lines
-                    ->skip(1)
-                    ->map(static fn(Str $line) => $line->split(','))
-                    ->filter(static fn(Sequence $fields) => $fields->get(3)
-                        ->map(static fn(Str $v) => $v->toString() === 'true')
-                        ->unwrapOr(false))
-                    ->map(static fn(Sequence $fields) => $fields->fold(
-                        static fn(Str $acc, Str $field) => $acc->size() === 0
-                            ? $field
-                            : $acc->append(Str::of(','))->append($field),
-                        Str::new(),
-                    ));
+                    $activeUsers = $lines
+                        ->skip(1)
+                        ->map(static fn(Str $line) => $line->split(','))
+                        ->filter(
+                            static fn(Sequence $fields) => $fields
+                                ->get(3)
+                                ->map(static fn(Str $v) => $v->eq('true'))
+                                ->unwrapOr(false),
+                        )
+                        ->map(
+                            static fn(Sequence $fields) => $fields
+                                ->fold(
+                                    static fn(Str $acc, Str $field) => $acc->size() === 0
+                                        ? $field
+                                        : $acc->append(',')->append($field),
+                                    Str::new(),
+                                ),
+                        );
 
-                // Reconstruct with header
-                return $activeUsers->fold(
-                    static fn(Str $acc, Str $line) => $acc->append(Str::of("\n"))->append($line),
-                    $header,
-                );
-            })
-            ->flatMap(static fn(Str $output) => File::withCreate(
-                $outputPath,
-                static fn(File $f): Result => $f->write($output->toString()),
-            ));
+                    return $activeUsers->fold(
+                        static fn(Str $acc, Str $line) => $acc->append("\n")->append($line),
+                        $header,
+                    );
+                },
+            )
+            ->flatMap(
+                static fn(Str $output) => File::withCreate(
+                    $outputPath,
+                    static fn(File $f): Result => $f->write($output->toString()),
+                ),
+            );
 
         $this->assertTrue($result->isOk());
 
-        // Verify output
         $output = File::withOpen($outputPath, static fn(File $f): Result => $f->readAll())->unwrap();
         $outputLines = $output->split("\n");
         $this->assertSame(4, $outputLines->size()); // header + 3 active users
@@ -175,9 +180,8 @@ final class CrossModuleFunctionalTest extends TestCase
 
         $start = SystemTime::now();
 
-        // Write a moderately sized file
         $content = Sequence::ofArray(\range(1, 100))
-            ->map(static fn(int $i) => Fmt::str('Line {}: data payload {}', $i, \str_repeat('x', 100)))
+            ->map(static fn(int $i) => Fmt::str('Line {}: data payload {}', $i, Str::of('x')->repeat(100)))
             ->fold(
                 static fn(Str $acc, Str $line) => $acc->size() === 0
                     ? $line
@@ -190,7 +194,6 @@ final class CrossModuleFunctionalTest extends TestCase
         $end = SystemTime::now();
         $duration = $end->durationSince($start)->unwrap();
 
-        // Format the result using Fmt
         $report = Fmt::str('Wrote {} lines in {} ns', 100, $duration->toNanos());
 
         $this->assertTrue($report->contains('100'));
@@ -212,7 +215,6 @@ final class CrossModuleFunctionalTest extends TestCase
             ['name' => 'Eve', 'email' => 'eve@example.com', 'age' => '28'],
         );
 
-        // Validate each entry, returning Result
         $validate = static function(array $entry): Result {
             if (empty($entry['name'])) {
                 return Result::err('Name is required');
@@ -225,25 +227,24 @@ final class CrossModuleFunctionalTest extends TestCase
             $age = Str::of($entry['age'])->parseInt();
 
             return $age
-                ->map(static fn(int $a) => [
-                    'name' => $entry['name'],
-                    'email' => $entry['email'],
-                    'age' => $a,
-                ])
+                ->map(
+                    static fn(int $a) => [
+                        'name' => $entry['name'],
+                        'email' => $entry['email'],
+                        'age' => $a,
+                    ],
+                )
                 ->mapErr(static fn() => 'Invalid age: ' . $entry['age']);
         };
 
         $results = $rawEntries->map($validate);
 
-        // Partition into valid and invalid using filter
         $valid = $results->filterMap(static fn(Result $r) => $r->toOption());
         $errors = $results
             ->filter(static fn(Result $r) => $r->isErr())
             ->map(static fn(Result $r) => $r->unwrapErr());
 
-        $this->assertSame(3, $valid->size()); // Alice, (skip Bob), (skip Charlie), (skip Diana), Eve — wait
-        // Actually: Alice OK, Bob ERR (name), Charlie ERR (email), Diana ERR (age), Eve OK
-        // Let me re-check: Alice=OK, Bob=ERR, Charlie=ERR, Diana=ERR, Eve=OK
+        $this->assertSame(3, $valid->size());
         $this->assertSame(2, $valid->size());
         $this->assertSame(3, $errors->size());
 
@@ -251,7 +252,6 @@ final class CrossModuleFunctionalTest extends TestCase
         $this->assertTrue($validNames->contains('Alice'));
         $this->assertTrue($validNames->contains('Eve'));
 
-        // Collect valid entries into a Map keyed by email
         $userMap = $valid->fold(
             static fn(Map $map, array $entry) => $map->add($entry['email'], $entry),
             Map::new(),

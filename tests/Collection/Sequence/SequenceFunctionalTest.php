@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Tests\Collection\Sequence\Functional;
 
 use Opal\Collection\Sequence;
+use Opal\Fmt\Fmt;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 
@@ -38,9 +39,9 @@ final class SequenceFunctionalTest extends TestCase
             ->filter(static fn(Str $word) => $word->size() > 4)
             ->map(static fn(Str $word) => $word->toUppercase())
             ->sortBy(static fn(Str $a, Str $b) => $a->size() <=> $b->size())
-            ->fold(static fn(string $acc, Str $word) => $acc !== '' ? "$acc, {$word->toString()}" : $word->toString(), '');
+            ->fold(static fn(Str $acc, Str $word) => !$acc->isEmpty() ? Fmt::str('{}, {}', $acc, $word) : $word, Str::new());
 
-        $this->assertSame('HELLO, WORLD, GREAT, SIMPLE, SEQUENCE, FUNCTIONAL, COLLECTIONS, PROGRAMMING, IMPLEMENTATION', $result);
+        $this->assertSame('HELLO, WORLD, GREAT, SIMPLE, SEQUENCE, FUNCTIONAL, COLLECTIONS, PROGRAMMING, IMPLEMENTATION', $result->toString());
     }
 
     public function testComplexObjectManipulation(): void
@@ -74,17 +75,17 @@ final class SequenceFunctionalTest extends TestCase
     {
         // Raw data: [userId, amount, status]
         $transactions = Sequence::of(
-            [1, 100.0, 'completed'],
-            [2, 150.0, 'pending'],
-            [1, 200.0, 'completed'],
-            [3, 50.0, 'failed'],
-            [2, 75.0, 'completed'],
-            [1, 125.0, 'pending'],
-            [3, 100.0, 'completed'],
+            [1, 100.0, Str::of('completed')],
+            [2, 150.0, Str::of('pending')],
+            [1, 200.0, Str::of('completed')],
+            [3, 50.0, Str::of('failed')],
+            [2, 75.0, Str::of('completed')],
+            [1, 125.0, Str::of('pending')],
+            [3, 100.0, Str::of('completed')],
         );
 
         $completedTransactions = $transactions
-            ->filter(static fn($tx) => $tx[2] === 'completed')
+            ->filter(static fn($tx) => $tx[2]->eq('completed'))
             ->map(static fn($tx) => (object)['userId' => $tx[0], 'amount' => $tx[1]]);
 
         $userIds = $completedTransactions
@@ -135,18 +136,14 @@ final class SequenceFunctionalTest extends TestCase
 
     public function testSlidingWindowAnalysis(): void
     {
-        // Sample time series data (e.g., stock prices)
         $timeSeriesData = Sequence::of(10, 12, 15, 14, 13, 17, 19, 20, 18, 22);
 
-        // Calculate moving averages using windows
         $movingAverages = $timeSeriesData
             ->windows(3)
             ->map(static function($window) {
-                // Calculate average of each window
                 return $window->fold(static fn($sum, $value) => $sum + $value, 0) / $window->size();
             });
 
-        // Expected moving averages: (10+12+15)/3, (12+15+14)/3, etc.
         $expectedAverages = [
             (10 + 12 + 15) / 3,
             (12 + 15 + 14) / 3,
@@ -168,7 +165,6 @@ final class SequenceFunctionalTest extends TestCase
             $this->assertEqualsWithDelta($expectedAverages[$i], $actual, 0.001);
         }
 
-        // Find local maxima in the time series (points where the value is higher than both neighbors)
         $localMaxima = $timeSeriesData
             ->windows(3)
             ->filter(
@@ -182,7 +178,7 @@ final class SequenceFunctionalTest extends TestCase
                 static function($window) {
                     $values = $window->toArray();
 
-                    return $values[1]; // Return the middle value (the local maximum)
+                    return $values[1];
                 },
             );
 

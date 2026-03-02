@@ -219,12 +219,12 @@ Safe process spawning with shell bypass. See [documentation](./docs/process.md).
 
 ```php
 // Simple command
-$result = Command::of('git')->withArg('status')->run();
+$result = Command::of('git')->arg('status')->run();
 
 // Pipeline — echo | tr | sort | uniq
 $sorted = Command::of('echo')
-    ->withArg('banana apple cherry apple')
-    ->pipe(Command::of('tr')->withArg(' ')->withArg("\n"))
+    ->arg('banana apple cherry apple')
+    ->pipe(Command::of('tr')->arg(' ')->arg("\n"))
     ->pipe(Command::of('sort'))
     ->pipe(Command::of('uniq'))
     ->output();

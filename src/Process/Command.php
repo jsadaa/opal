@@ -57,7 +57,7 @@ final readonly class Command
         );
     }
 
-    public function withArg(string | Str $arg): self
+    public function arg(string | Str $arg): self
     {
         return new self(
             $this->builder->arg($arg),
@@ -66,7 +66,7 @@ final readonly class Command
         );
     }
 
-    public function atPath(string | Path $path): self
+    public function workingDirectory(string | Path $path): self
     {
         return new self(
             $this->builder->workingDirectory($path),
@@ -75,7 +75,7 @@ final readonly class Command
         );
     }
 
-    public function withEnv(string | Str $var, string | Str $value): self
+    public function env(string | Str $var, string | Str $value): self
     {
         return new self(
             $this->builder->env($var, $value),
@@ -84,7 +84,7 @@ final readonly class Command
         );
     }
 
-    public function withTimeout(int | Duration $timeout): self
+    public function timeout(int | Duration $timeout): self
     {
         $duration = match (true) {
             $timeout instanceof Duration => $timeout,
@@ -101,7 +101,7 @@ final readonly class Command
     /**
      * Configures input/output streams.
      */
-    public function withStreams(ProcessStreams $streams): self
+    public function streams(ProcessStreams $streams): self
     {
         return new self(
             $this->builder->streams($streams),

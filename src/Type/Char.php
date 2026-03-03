@@ -35,6 +35,14 @@ final readonly class Char
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Char' => $this->value];
+    }
+
+    /**
      * Create a Char from a single-character string
      *
      * @psalm-pure

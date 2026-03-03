@@ -62,6 +62,14 @@ final readonly class Str implements \Stringable
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Str' => $this->value];
+    }
+
+    /**
      * Creates a new Str instance from a string value
      *
      * Zero-validation, zero-copy: the raw string is stored as-is without encoding

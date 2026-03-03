@@ -13,6 +13,13 @@ namespace Opal\Type;
 final readonly class Unit
 {
     /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Unit' => '()'];
+    }
+    /**
      * @psalm-pure
      */
     public static function new(): self

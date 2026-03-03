@@ -34,6 +34,14 @@ final readonly class Path
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Path' => $this->path];
+    }
+
+    /**
      * Create a new Path instance from a string
      *
      * This is the primary factory method for creating Path objects.

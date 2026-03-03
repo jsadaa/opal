@@ -20,6 +20,14 @@ final readonly class Pair
     private function __construct(private mixed $first, private mixed $second) {}
 
     /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Pair' => [$this->first, $this->second]];
+    }
+
+    /**
      * @template C
      * @template D
      * @param C $first

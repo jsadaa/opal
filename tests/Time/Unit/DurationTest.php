@@ -12,7 +12,7 @@ final class DurationTest extends TestCase
 {
     public function testNew(): void
     {
-        $duration = Duration::new(5, 500_000_000);
+        $duration = Duration::of(5, 500_000_000);
         $this->assertEquals(5, $duration->toSeconds());
         $this->assertEquals(500_000_000, $duration->subsecNanos());
     }
@@ -134,7 +134,7 @@ final class DurationTest extends TestCase
 
     public function testToConversions(): void
     {
-        $duration = Duration::new(2, 500_000_000); // 2.5 seconds
+        $duration = Duration::of(2, 500_000_000); // 2.5 seconds
 
         $this->assertEquals(2_500_000_000, $duration->toNanos());
         $this->assertEquals(2_500_000, $duration->toMicros());
@@ -144,7 +144,7 @@ final class DurationTest extends TestCase
 
     public function testSubsecondComponents(): void
     {
-        $duration = Duration::new(5, 123_456_789);
+        $duration = Duration::of(5, 123_456_789);
 
         $this->assertEquals(123_456_789, $duration->subsecNanos());
         $this->assertEquals(123_456, $duration->subsecMicros());
@@ -165,8 +165,8 @@ final class DurationTest extends TestCase
 
     public function testAddWithNanosecondOverflow(): void
     {
-        $dur1 = Duration::new(1, 999_999_999);
-        $dur2 = Duration::new(0, 2);
+        $dur1 = Duration::of(1, 999_999_999);
+        $dur2 = Duration::of(0, 2);
         $result = $dur1->add($dur2);
 
         $this->assertTrue($result->isOk());
@@ -197,8 +197,8 @@ final class DurationTest extends TestCase
 
     public function testSubWithNanosecondBorrowing(): void
     {
-        $dur1 = Duration::new(2, 100_000_000);
-        $dur2 = Duration::new(0, 200_000_000);
+        $dur1 = Duration::of(2, 100_000_000);
+        $dur2 = Duration::of(0, 200_000_000);
         $result = $dur1->sub($dur2);
 
         $this->assertTrue($result->isOk());
@@ -233,7 +233,7 @@ final class DurationTest extends TestCase
 
     public function testMulWithFractionalSeconds(): void
     {
-        $dur = Duration::new(1, 500_000_000); // 1.5 seconds
+        $dur = Duration::of(1, 500_000_000); // 1.5 seconds
         $result = $dur->mul(3);
 
         $this->assertTrue($result->isOk());
@@ -387,8 +387,8 @@ final class DurationTest extends TestCase
 
     public function testCmpWithNanoseconds(): void
     {
-        $dur1 = Duration::new(1, 500_000_000);
-        $dur2 = Duration::new(1, 250_000_000);
+        $dur1 = Duration::of(1, 500_000_000);
+        $dur2 = Duration::of(1, 250_000_000);
 
         $this->assertEquals(1, $dur1->cmp($dur2));
         $this->assertEquals(-1, $dur2->cmp($dur1));
@@ -469,7 +469,7 @@ final class DurationTest extends TestCase
 
     public function testEdgeCases(): void
     {
-        $maxNanos = Duration::new(0, 999_999_999);
+        $maxNanos = Duration::of(0, 999_999_999);
         $this->assertEquals(0, $maxNanos->toSeconds());
         $this->assertEquals(999_999_999, $maxNanos->subsecNanos());
 

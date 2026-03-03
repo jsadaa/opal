@@ -150,7 +150,7 @@ final class SystemTimeTest extends TestCase
     public function testAddWithNanoseconds(): void
     {
         $time = SystemTime::ofTimestamp(1640995200);
-        $duration = Duration::new(1, 500_000_000); // 1.5 seconds
+        $duration = Duration::of(1, 500_000_000); // 1.5 seconds
 
         $result = $time->add($duration);
 
@@ -188,7 +188,7 @@ final class SystemTimeTest extends TestCase
     public function testSubWithNanoseconds(): void
     {
         $time = SystemTime::ofTimestamp(1640995201);
-        $duration = Duration::new(0, 500_000_000); // 0.5 seconds
+        $duration = Duration::of(0, 500_000_000); // 0.5 seconds
 
         $result = $time->sub($duration);
 

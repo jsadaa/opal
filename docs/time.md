@@ -177,12 +177,12 @@ Duration represents a span of time stored as whole seconds and nanoseconds. It p
 
 ### Duration Creation
 
-#### New
+#### Of
 
 Creates a Duration from explicit seconds and nanoseconds components.
 
 ```php
-$duration = Duration::new(5, 500_000_000); // 5.5 seconds
+$duration = Duration::of(5, 500_000_000); // 5.5 seconds
 ```
 
 #### From Seconds
@@ -275,7 +275,7 @@ These methods return only the fractional part of the duration (the portion small
 Returns the nanoseconds portion of the fractional second (always less than 1 billion).
 
 ```php
-$duration = Duration::new(5, 123_456_789);
+$duration = Duration::of(5, 123_456_789);
 $duration->subsecNanos(); // 123_456_789
 ```
 
@@ -284,7 +284,7 @@ $duration->subsecNanos(); // 123_456_789
 Returns the microseconds portion of the fractional second (always less than 1 million).
 
 ```php
-$duration = Duration::new(5, 123_456_789);
+$duration = Duration::of(5, 123_456_789);
 $duration->subsecMicros(); // 123_456
 ```
 
@@ -293,7 +293,7 @@ $duration->subsecMicros(); // 123_456
 Returns the milliseconds portion of the fractional second (always less than 1 thousand).
 
 ```php
-$duration = Duration::new(5, 123_456_789);
+$duration = Duration::of(5, 123_456_789);
 $duration->subsecMillis(); // 123
 ```
 

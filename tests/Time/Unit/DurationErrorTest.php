@@ -14,7 +14,7 @@ final class DurationErrorTest extends TestCase
 {
     public function testAddOverflow(): void
     {
-        $maxDuration = Duration::new(\PHP_INT_MAX, 999_999_999);
+        $maxDuration = Duration::of(\PHP_INT_MAX, 999_999_999);
         $smallDuration = Duration::ofSeconds(1);
 
         $result = $maxDuration->add($smallDuration);
@@ -25,7 +25,7 @@ final class DurationErrorTest extends TestCase
 
     public function testAddNanosecondOverflow(): void
     {
-        $maxSeconds = Duration::new(\PHP_INT_MAX, 0);
+        $maxSeconds = Duration::of(\PHP_INT_MAX, 0);
         $oneNano = Duration::ofNanos(1_000_000_000); // This adds 1 second
 
         $result = $maxSeconds->add($oneNano);
@@ -47,8 +47,8 @@ final class DurationErrorTest extends TestCase
 
     public function testSubNanosecondBorrowingUnderflow(): void
     {
-        $duration1 = Duration::new(5, 100_000_000); // 5.1 seconds
-        $duration2 = Duration::new(10, 200_000_000); // 10.2 seconds
+        $duration1 = Duration::of(5, 100_000_000); // 5.1 seconds
+        $duration2 = Duration::of(10, 200_000_000); // 10.2 seconds
 
         $result = $duration1->sub($duration2);
 
@@ -58,7 +58,7 @@ final class DurationErrorTest extends TestCase
 
     public function testMulOverflow(): void
     {
-        $largeDuration = Duration::new((int)(\PHP_INT_MAX / 2), 0);
+        $largeDuration = Duration::of((int)(\PHP_INT_MAX / 2), 0);
         $multiplier = 3;
 
         $result = $largeDuration->mul($multiplier);
@@ -69,7 +69,7 @@ final class DurationErrorTest extends TestCase
 
     public function testMulNanosecondOverflow(): void
     {
-        $duration = Duration::new(\PHP_INT_MAX, 500_000_000);
+        $duration = Duration::of(\PHP_INT_MAX, 500_000_000);
         $multiplier = 2;
 
         $result = $duration->mul($multiplier);
@@ -116,7 +116,7 @@ final class DurationErrorTest extends TestCase
     {
         // Create a scenario that might produce invalid floating point results
         // This is harder to reproduce consistently, but we can test the error path
-        $duration1 = Duration::new(\PHP_INT_MAX, 999_999_999);
+        $duration1 = Duration::of(\PHP_INT_MAX, 999_999_999);
         $duration2 = Duration::ofNanos(1);
 
         $result = $duration1->divDuration($duration2);
@@ -134,7 +134,7 @@ final class DurationErrorTest extends TestCase
 
     public function testSaturatingAddPreventsCrash(): void
     {
-        $maxDuration = Duration::new(\PHP_INT_MAX, 999_999_999);
+        $maxDuration = Duration::of(\PHP_INT_MAX, 999_999_999);
         $smallDuration = Duration::ofSeconds(1);
 
         $result = $maxDuration->saturatingAdd($smallDuration);
@@ -154,7 +154,7 @@ final class DurationErrorTest extends TestCase
 
     public function testSaturatingMulPreventsCrash(): void
     {
-        $largeDuration = Duration::new((int)(\PHP_INT_MAX / 2), 0);
+        $largeDuration = Duration::of((int)(\PHP_INT_MAX / 2), 0);
         $multiplier = 3;
 
         $result = $largeDuration->saturatingMul($multiplier);
@@ -176,8 +176,8 @@ final class DurationErrorTest extends TestCase
 
     public function testComplexOverflowScenarios(): void
     {
-        $largeDuration1 = Duration::new((int)(\PHP_INT_MAX / 2), 500_000_000);
-        $largeDuration2 = Duration::new((int)(\PHP_INT_MAX / 2), 600_000_000);
+        $largeDuration1 = Duration::of((int)(\PHP_INT_MAX / 2), 500_000_000);
+        $largeDuration2 = Duration::of((int)(\PHP_INT_MAX / 2), 600_000_000);
 
         $addResult = $largeDuration1->add($largeDuration2);
         $this->assertTrue($addResult->isErr());
@@ -189,7 +189,7 @@ final class DurationErrorTest extends TestCase
 
     public function testEdgeCaseOverflows(): void
     {
-        $edgeDuration = Duration::new(1, 999_999_999);
+        $edgeDuration = Duration::of(1, 999_999_999);
         $oneNano = Duration::ofNanos(1);
 
         $result = $edgeDuration->add($oneNano);
@@ -199,7 +199,7 @@ final class DurationErrorTest extends TestCase
         $this->assertEquals(2, $sum->toSeconds());
         $this->assertEquals(0, $sum->subsecNanos());
 
-        $maxSeconds = Duration::new(\PHP_INT_MAX, 999_999_999);
+        $maxSeconds = Duration::of(\PHP_INT_MAX, 999_999_999);
         $overflowResult = $maxSeconds->add($oneNano);
         $this->assertTrue($overflowResult->isErr());
         $this->assertInstanceOf(DurationOverflow::class, $overflowResult->unwrapErr());
@@ -207,7 +207,7 @@ final class DurationErrorTest extends TestCase
 
     public function testCascadingOverflows(): void
     {
-        $duration = Duration::new(\PHP_INT_MAX, 0);
+        $duration = Duration::of(\PHP_INT_MAX, 0);
 
         $mulResult = $duration->mul(2);
         $this->assertTrue($mulResult->isErr());

@@ -69,6 +69,14 @@ final readonly class Duration
         $this->nanos = $nanos;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Duration' => ['seconds' => $this->seconds, 'nanos' => $this->nanos]];
+    }
+
     // --- Factory methods ---
 
     /**
@@ -79,7 +87,7 @@ final readonly class Duration
      * @return self A new Duration instance
      * @psalm-pure
      */
-    public static function new(int $seconds, int $nanos): self
+    public static function of(int $seconds, int $nanos): self
     {
         return new self($seconds, $nanos);
     }

@@ -729,4 +729,54 @@ final class OptionTest extends TestCase
         $this->assertTrue($result->isSome());
         $this->assertSame(42, $result->unwrap());
     }
+
+    // --- from ---
+
+    public function testFromWithNonNullValueReturnsSome(): void
+    {
+        $option = Option::from(42);
+
+        $this->assertTrue($option->isSome());
+        $this->assertSame(42, $option->unwrap());
+    }
+
+    public function testFromWithNullReturnsNone(): void
+    {
+        $option = Option::from(null);
+
+        $this->assertTrue($option->isNone());
+    }
+
+    public function testFromWithZeroReturnsSome(): void
+    {
+        $option = Option::from(0);
+
+        $this->assertTrue($option->isSome());
+        $this->assertSame(0, $option->unwrap());
+    }
+
+    public function testFromWithFalseReturnsSome(): void
+    {
+        $option = Option::from(false);
+
+        $this->assertTrue($option->isSome());
+        $this->assertFalse($option->unwrap());
+    }
+
+    public function testFromWithEmptyStringReturnsSome(): void
+    {
+        $option = Option::from('');
+
+        $this->assertTrue($option->isSome());
+        $this->assertSame('', $option->unwrap());
+    }
+
+    public function testFromWithObjectReturnsSome(): void
+    {
+        $obj = new \stdClass();
+        $option = Option::from($obj);
+
+        $this->assertTrue($option->isSome());
+        $this->assertSame($obj, $option->unwrap());
+    }
 }

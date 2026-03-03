@@ -49,6 +49,22 @@ Creates a new Option with no value.
 $none = Option::none();
 ```
 
+### From Nullable
+
+Creates an Option from a nullable value. Returns `Some($value)` if non-null, `None` otherwise. This is the primary bridge between PHP's nullable types and Option.
+
+```php
+// From a nullable return value
+$user = $repo->findById($id);          // ?User
+$option = Option::from($user);          // Option<User>
+
+// From nullable method returns
+$email = Option::from($user?->getEmail());  // Option<string>
+
+// null becomes None
+$option = Option::from(null);           // Option::none()
+```
+
 ## Basic Operations
 
 ### Is Some

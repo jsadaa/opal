@@ -29,6 +29,19 @@ final readonly class Option
     }
 
     /**
+     * @return array<string, mixed>
+     * @psalm-suppress ImpureMethodCall
+     */
+    public function __debugInfo(): array
+    {
+        if ($this->value instanceof Some) {
+            return ['Some' => $this->value->unwrap()];
+        }
+
+        return ['None' => null];
+    }
+
+    /**
      * Applies functions depending on whether the Option is Some or None.
      *
      * @template U
@@ -247,6 +260,23 @@ final readonly class Option
     public static function some(mixed $value): self
     {
         return new self(Some::of($value));
+    }
+
+    /**
+     * Creates an Option from a nullable value.
+     *
+     * Returns Some($value) if non-null, None otherwise.
+     * This is the primary bridge between PHP's nullable types and Option.
+     *
+     * @template U
+     * @param U|null $value
+     * @return self<U>
+     * @psalm-pure
+     */
+    public static function from(mixed $value): self
+    {
+        /** @var self<U> */
+        return $value !== null ? self::some($value) : self::none();
     }
 
     /**

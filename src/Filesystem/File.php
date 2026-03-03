@@ -262,6 +262,83 @@ final class File
         return Result::ok(Unit::new());
     }
 
+    /**
+     * Read the entire content of a file as a string.
+     *
+     * @param string|Path $path The file path
+     * @return Result<Str, FileNotFound|InvalidFileType|ReadFailed>
+     */
+    public static function readString(string | Path $path): Result
+    {
+        $pathStr = $path instanceof Path ? $path->toString() : $path;
+
+        if (!\file_exists($pathStr)) {
+            /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
+            return Result::err(new FileNotFound(\sprintf('File not found: %s', $pathStr)));
+        }
+
+        if (!\is_file($pathStr)) {
+            /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
+            return Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $pathStr)));
+        }
+
+        $content = @\file_get_contents($pathStr);
+
+        if ($content === false) {
+            /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
+            return Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $pathStr)));
+        }
+
+        /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
+        return Result::ok(Str::of($content));
+    }
+
+    /**
+     * Write a string to a file, replacing any existing content.
+     *
+     * @param string|Path $path The file path
+     * @param string|Str $data The content to write
+     * @return Result<Unit, WriteFailed>
+     */
+    public static function writeString(string | Path $path, string | Str $data): Result
+    {
+        $pathStr = $path instanceof Path ? $path->toString() : $path;
+        $dataStr = $data instanceof Str ? $data->toString() : $data;
+
+        $result = @\file_put_contents($pathStr, $dataStr);
+
+        if ($result === false) {
+            /** @var Result<Unit, WriteFailed> */
+            return Result::err(new WriteFailed(\sprintf('Failed to write file: %s', $pathStr)));
+        }
+
+        /** @var Result<Unit, WriteFailed> */
+        return Result::ok(Unit::new());
+    }
+
+    /**
+     * Append a string to a file, creating it if it does not exist.
+     *
+     * @param string|Path $path The file path
+     * @param string|Str $data The content to append
+     * @return Result<Unit, WriteFailed>
+     */
+    public static function appendString(string | Path $path, string | Str $data): Result
+    {
+        $pathStr = $path instanceof Path ? $path->toString() : $path;
+        $dataStr = $data instanceof Str ? $data->toString() : $data;
+
+        $result = @\file_put_contents($pathStr, $dataStr, \FILE_APPEND);
+
+        if ($result === false) {
+            /** @var Result<Unit, WriteFailed> */
+            return Result::err(new WriteFailed(\sprintf('Failed to append to file: %s', $pathStr)));
+        }
+
+        /** @var Result<Unit, WriteFailed> */
+        return Result::ok(Unit::new());
+    }
+
     // --- Reading ---
 
     /**
@@ -409,8 +486,9 @@ final class File
     /**
      * Write data atomically using temp-file + rename.
      *
-     * Replaces the entire file content. The handle is reopened after
-     * the rename to reflect the new file.
+     * Replaces the entire file content. After the rename, the internal handle
+     * is reopened to point to the new inode; any previously held references to
+     * this File object's handle are no longer valid.
      *
      * @return Result<Unit, WriteFailed>
      */

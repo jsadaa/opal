@@ -380,6 +380,36 @@ Applies permission mode bits to a file path.
 File::chmod('/path/to/file.txt', Permissions::of(0644))->unwrap();
 ```
 
+#### Read String
+
+Reads the entire content of a file as a `Str`. Does not require an open file handle.
+
+```php
+$content = File::readString('/path/to/file.txt');
+// Result<Str, FileNotFound|InvalidFileType|ReadFailed>
+
+$text = File::readString('/etc/hosts')->unwrapOr(Str::of(''));
+```
+
+#### Write String
+
+Writes a string to a file, replacing any existing content. Does not require an open file handle.
+
+```php
+File::writeString('/path/to/output.txt', 'Hello, world!')->unwrap();
+
+// Also accepts Str objects
+File::writeString('/path/to/output.txt', Str::of('Hello'))->unwrap();
+```
+
+#### Append String
+
+Appends a string to a file, creating it if it does not exist. Does not require an open file handle.
+
+```php
+File::appendString('/var/log/app.log', "New entry\n")->unwrap();
+```
+
 ### Lifecycle
 
 #### Close

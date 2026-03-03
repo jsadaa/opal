@@ -271,13 +271,21 @@ $doubled = $double->map(fn(float $x): float => $x * 2); // Double::of(6.28)
 
 ### Equals
 
-Checks if this Double is equal to another value.
+Checks if this Double is equal to another value using strict comparison (`===`).
+
+> [!WARNING]
+> Floating-point comparison with `===` can produce unexpected results due to precision loss. For example, `0.1 + 0.2 === 0.3` is `false` in PHP. For approximate comparisons, use `approxEq()` instead.
 
 ```php
 $double = Double::of(3.14);
 $isEqual = $double->eq(3.14); // true
 $isEqual = $double->eq(Double::of(3.14)); // true
 $isEqual = $double->eq(3.15); // false
+
+// Precision trap:
+$a = Double::of(0.1 + 0.2);
+$a->eq(0.3);        // false (precision loss)
+$a->approxEq(0.3);  // true (recommended)
 ```
 
 ### Greater Than

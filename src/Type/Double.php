@@ -28,6 +28,14 @@ final readonly class Double implements \Stringable
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Double' => $this->value];
+    }
+
+    /**
      * Creates a new Double from a value
      *
      * @param float|int|Double $value A numeric value or another Double instance
@@ -208,7 +216,10 @@ final readonly class Double implements \Stringable
     }
 
     /**
-     * Checks if this Double is equal to another value
+     * Checks if this Double is equal to another value using strict comparison (===).
+     *
+     * WARNING: Floating-point comparison with === can produce unexpected results
+     * due to precision loss. For approximate comparisons, use approxEq() instead.
      *
      * @param float|int|Double $other The value to compare with
      */

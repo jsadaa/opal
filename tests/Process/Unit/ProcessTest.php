@@ -396,7 +396,9 @@ class ProcessTest extends TestCase
             ->withArg('exit 1')
             ->run();
 
-        $this->assertTrue($result->isErr());
+        $this->assertTrue($result->isOk());
+        $this->assertTrue($result->unwrap()->isFailure());
+        $this->assertEquals(1, $result->unwrap()->exitCode());
     }
 
     public function testCommandSpawn(): void
@@ -457,7 +459,8 @@ class ProcessTest extends TestCase
             ->pipe(Command::of('grep')->withArg('notfound'))
             ->run();
 
-        $this->assertTrue($result->isErr());
+        $this->assertTrue($result->isOk());
+        $this->assertTrue($result->unwrap()->isFailure());
     }
 
     // ── Status and Output ───────────────────────────────────────
@@ -476,7 +479,9 @@ class ProcessTest extends TestCase
     {
         $result = Command::of('false')->run();
 
-        $this->assertTrue($result->isErr());
+        $this->assertTrue($result->isOk());
+        $this->assertTrue($result->unwrap()->isFailure());
+        $this->assertNotEquals(0, $result->unwrap()->exitCode());
     }
 
     public function testOutputToString(): void

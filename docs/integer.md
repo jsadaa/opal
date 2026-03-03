@@ -124,9 +124,12 @@ $sign = $positive->signum(); // Integer::of(1)
 
 ## Arithmetic Operations
 
+> [!WARNING]
+> `add()`, `sub()`, and `mul()` use **wrapping arithmetic**: on overflow, the result silently wraps around (like C). For safe alternatives, use `overflowingAdd()` / `overflowingSub()` / `overflowingMul()` (return `Result`) or `saturatingAdd()` / `saturatingSub()` / `saturatingMul()` (clamp to bounds).
+
 ### Add
 
-Adds another integer and returns the result.
+Adds another integer and returns the result. Uses wrapping arithmetic on overflow.
 
 ```php
 $int = Integer::of(5);
@@ -136,7 +139,7 @@ $sum = $int->add(Integer::of(7)); // Integer::of(12)
 
 ### Subtract
 
-Subtracts another integer and returns the result.
+Subtracts another integer and returns the result. Uses wrapping arithmetic on overflow.
 
 ```php
 $int = Integer::of(10);
@@ -146,7 +149,7 @@ $diff = $int->sub(Integer::of(5)); // Integer::of(5)
 
 ### Multiply
 
-Multiplies by another integer and returns the result.
+Multiplies by another integer and returns the result. Uses wrapping arithmetic on overflow.
 
 ```php
 $int = Integer::of(4);
@@ -199,11 +202,14 @@ $resultDiv = $negative->divCeil(3); // Result::ok(Integer::of(-3))
 
 ### Absolute Value
 
-Returns the absolute value of this integer.
+Returns the absolute value of this integer. Returns `Result` because `abs(PHP_INT_MIN)` is not representable as a PHP integer.
 
 ```php
 $int = Integer::of(-5);
-$abs = $int->abs(); // Integer::of(5)
+$abs = $int->abs(); // Result::ok(Integer::of(5))
+
+$int = Integer::of(PHP_INT_MIN);
+$abs = $int->abs(); // Result::err(IntegerOverflow)
 ```
 
 ### Absolute Difference

@@ -189,7 +189,7 @@ final class IntegerFunctionalExtendedTest extends TestCase
             };
 
             // Get the GCD to reduce the fraction
-            $divisor = $gcd($numerator->abs(), $denominator->abs());
+            $divisor = $gcd($numerator->abs()->unwrap(), $denominator->abs()->unwrap());
 
             // Apply sign convention: denominator is always positive
             if ($denominator->isNegative()) {

@@ -261,8 +261,8 @@ final class IntegerFunctionalTest extends TestCase
 
     private function gcd(Integer $a, Integer $b): Result {
         // Ensure a and b are positive
-        $a = $a->abs();
-        $b = $b->abs();
+        $a = $a->abs()->unwrap();
+        $b = $b->abs()->unwrap();
 
         // Base case: if b is zero, return a
         if ($b->eq(0)) {

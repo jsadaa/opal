@@ -152,9 +152,9 @@ final class IntegerBasicOperationsTest extends TestCase
         $negative = Integer::of(-5);
         $zero = Integer::of(0);
 
-        $this->assertSame(5, $positive->abs()->toInt());
-        $this->assertSame(5, $negative->abs()->toInt());
-        $this->assertSame(0, $zero->abs()->toInt());
+        $this->assertSame(5, $positive->abs()->unwrap()->toInt());
+        $this->assertSame(5, $negative->abs()->unwrap()->toInt());
+        $this->assertSame(0, $zero->abs()->unwrap()->toInt());
     }
 
     public function testAbsDiff(): void

@@ -86,11 +86,10 @@ final class IntegerEdgeCaseTest extends TestCase
     {
         $min = Integer::of(\PHP_INT_MIN);
 
-        // In many languages, abs(INT_MIN) would overflow because |INT_MIN| > INT_MAX
-        // But PHP handles this differently, casting to float temporarily, so we return INT_MAX
+        // abs(INT_MIN) overflows because |INT_MIN| > INT_MAX, so we expect Err
         $result = $min->abs();
 
-        $this->assertEquals(\PHP_INT_MAX, $result->toInt(), 'abs(INT_MIN) should yield INT_MAX');
+        $this->assertTrue($result->isErr(), 'abs(INT_MIN) should return Err(IntegerOverflow)');
     }
 
     public function testEdgeCasePowWithNegativeBase(): void

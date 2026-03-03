@@ -31,6 +31,14 @@ final readonly class Integer implements \Stringable {
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Integer' => $this->value];
+    }
+
+    /**
      * Creates a new Integer instance from a native PHP integer.
      *
      * @param int $value The integer value to wrap
@@ -45,17 +53,20 @@ final readonly class Integer implements \Stringable {
     /**
      * Returns the absolute value of this integer.
      *
-     * @return self A new Integer with the absolute value
+     * Returns Err(IntegerOverflow) for PHP_INT_MIN, since abs(PHP_INT_MIN)
+     * is not representable as a PHP integer (it would be PHP_INT_MAX + 1).
+     *
+     * @return Result<self, IntegerOverflow> A Result containing the absolute value or an overflow error
      */
-    public function abs(): self
+    public function abs(): Result
     {
-        $newValue = \abs($this->value);
-
-        if ($newValue >= \PHP_INT_MAX || $newValue <= \PHP_INT_MIN) {
-            return new self(\PHP_INT_MAX);
+        if ($this->value === \PHP_INT_MIN) {
+            /** @var Result<self, IntegerOverflow> */
+            return Result::err(new IntegerOverflow());
         }
 
-        return new self($newValue);
+        /** @var Result<self, IntegerOverflow> */
+        return Result::ok(new self(\abs($this->value)));
     }
 
     /**
@@ -130,6 +141,10 @@ final readonly class Integer implements \Stringable {
     /**
      * Adds another integer to this one and returns the result.
      *
+     * WARNING: This operation uses wrapping arithmetic. On overflow, the result
+     * silently wraps around. Use overflowingAdd() for checked arithmetic or
+     * saturatingAdd() for saturating arithmetic.
+     *
      * @param int|self $other The value to add
      * @return self A new Integer with the sum
      */
@@ -145,6 +160,10 @@ final readonly class Integer implements \Stringable {
     /**
      * Subtracts another integer from this one and returns the result.
      *
+     * WARNING: This operation uses wrapping arithmetic. On overflow, the result
+     * silently wraps around. Use overflowingSub() for checked arithmetic or
+     * saturatingSub() for saturating arithmetic.
+     *
      * @param int|self $other The value to subtract
      * @return self A new Integer with the difference
      */
@@ -159,6 +178,10 @@ final readonly class Integer implements \Stringable {
 
     /**
      * Multiplies this integer by another one and returns the result.
+     *
+     * WARNING: This operation uses wrapping arithmetic. On overflow, the result
+     * silently wraps around. Use overflowingMul() for checked arithmetic or
+     * saturatingMul() for saturating arithmetic.
      *
      * @param int|self $other The value to multiply by
      * @return self A new Integer with the product

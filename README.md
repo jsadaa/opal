@@ -316,12 +316,13 @@ All value types are `final readonly class` with `@psalm-immutable`. The exceptio
 
 - **Unix-like operating system** (Linux, macOS). Windows is not supported.
 - PHP 8.3+
-- Extensions:
+- Required extensions:
   - `ext-mbstring` — UTF-8 string handling (`Str`)
   - `ext-intl` — Unicode normalization and character classification (`Str`, `Char`)
-  - `ext-iconv` — Character encoding conversion (`Str`)
-  - `ext-posix` — Process utilities (`Process`, Unix-only)
-  - `ext-pcntl` — Process control signals (`Process`, Unix-only)
+- Optional extensions:
+  - `ext-iconv` — Character encoding conversion (`Str::forceUtf8()`)
+  - `ext-posix` — Signal handling (`Process` module, Unix-only)
+  - `ext-pcntl` — Process control (`Process` module, Unix-only)
 
 ## Architecture
 

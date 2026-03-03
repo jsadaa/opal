@@ -17,8 +17,9 @@ use Opal\Option\Option;
  * @template K
  * @template V
  * @psalm-immutable
+ * @template-implements \IteratorAggregate<int, array{K, V}>
  */
-final readonly class Map
+final readonly class Map implements \Countable, \IteratorAggregate
 {
     /** @var array<string, array{K, V}> */
     private array $scalars;
@@ -34,6 +35,24 @@ final readonly class Map
     {
         $this->scalars = $scalars;
         $this->objects = $objects;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        $entries = [];
+
+        foreach ($this->scalars as $pair) {
+            $entries[] = [$pair[0], $pair[1]];
+        }
+
+        foreach ($this->objects as $pair) {
+            $entries[] = [$pair[0], $pair[1]];
+        }
+
+        return ['Map' => $entries];
     }
 
     /**
@@ -73,6 +92,38 @@ final readonly class Map
         $objects = [];
 
         foreach ($keys as $key) {
+            if (\is_object($key)) {
+                $objects[\spl_object_id($key)] = [$key, $value];
+            } else {
+                $scalars[self::encodeKey($key)] = [$key, $value];
+            }
+        }
+
+        return new self($scalars, $objects);
+    }
+
+    /**
+     * Create a new map from a list of Pair instances.
+     *
+     * @template A
+     * @template B
+     * @param Pair<A, B> ...$pairs
+     * @psalm-pure
+     * @return self<A, B>
+     */
+    public static function ofPairs(Pair ...$pairs): self
+    {
+        /** @var array<string, array{A, B}> $scalars */
+        $scalars = [];
+        /** @var array<int, array{object, B}> $objects */
+        $objects = [];
+
+        foreach ($pairs as $pair) {
+            /** @var A $key */
+            $key = $pair->first();
+            /** @var B $value */
+            $value = $pair->second();
+
             if (\is_object($key)) {
                 $objects[\spl_object_id($key)] = [$key, $value];
             } else {
@@ -510,6 +561,35 @@ final readonly class Map
     }
 
     /**
+     * Returns the number of entries (implements Countable).
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return $this->size();
+    }
+
+    /**
+     * Returns an iterator over key-value pairs (implements IteratorAggregate).
+     *
+     * @return \Generator<int, array{K, V}>
+     * @psalm-suppress ImpureMethodCall
+     */
+    #[\Override]
+    public function getIterator(): \Generator
+    {
+        foreach ($this->scalars as $pair) {
+            yield [$pair[0], $pair[1]];
+        }
+
+        foreach ($this->objects as $pair) {
+            /** @var K $key */
+            $key = $pair[0];
+            yield [$key, $pair[1]];
+        }
+    }
+
+    /**
      * Convert the map to an array
      *
      * @return array<array{K, V}>
@@ -544,9 +624,11 @@ final readonly class Map
             \is_null($key) => 'n:',
             \is_bool($key) => 'b:' . ($key ? '1' : '0'),
             \is_float($key) => 'f:' . (string) $key,
-            \is_array($key) => 'a:' . \md5(\serialize($key)),
+            \is_array($key) => 'a:' . \serialize($key),
             \is_resource($key) => 'r:' . \get_resource_id($key),
-            default => 'u:' . \serialize($key),
+            default => throw new \InvalidArgumentException(
+                \sprintf('Unsupported key type: %s', \get_debug_type($key)),
+            ),
         };
     }
 }

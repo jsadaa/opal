@@ -159,7 +159,7 @@ final class StreamWriter
 
         $totalWritten = 0;
 
-        foreach ($sequence->iter() as $line) {
+        foreach ($sequence as $line) {
             $result = $this->writeLine($line);
 
             if ($result->isErr()) {

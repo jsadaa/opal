@@ -14,8 +14,9 @@ use Opal\Result\Result;
  *
  * @psalm-immutable
  * @template T
+ * @template-implements \IteratorAggregate<int, T>
  */
-final readonly class Sequence
+final readonly class Sequence implements \Countable, \IteratorAggregate
 {
     /**
      * @var array<int, T>
@@ -28,6 +29,14 @@ final readonly class Sequence
     private function __construct(array $collection = [])
     {
         $this->collection = \array_values($collection);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['Sequence' => $this->collection];
     }
 
     /**
@@ -139,6 +148,26 @@ final readonly class Sequence
     public function size(): int
     {
         return \count($this->collection);
+    }
+
+    /**
+     * Returns the number of elements (implements Countable).
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return $this->size();
+    }
+
+    /**
+     * Returns an iterator over the elements (implements IteratorAggregate).
+     *
+     * @return \ArrayIterator<int, T>
+     */
+    #[\Override]
+    public function getIterator(): \ArrayIterator
+    {
+        return new \ArrayIterator($this->collection);
     }
 
     /**
@@ -576,7 +605,8 @@ final readonly class Sequence
 
         } else {
             foreach ($this->collection as $item) {
-                $key = (string) $item;
+                /** @psalm-suppress ImpureMethodCall */
+                $key = self::encodeScalarKey($item);
 
                 if (!isset($seen[$key])) {
                     $uniqueElements[] = $item;
@@ -586,6 +616,51 @@ final readonly class Sequence
         }
 
         return new self($uniqueElements);
+    }
+
+    /**
+     * Splits the sequence into chunks of the given size.
+     *
+     * The last chunk may be smaller than $size if the sequence length is not evenly divisible.
+     *
+     * @param positive-int $size The maximum number of elements per chunk
+     * @return self<self<T>> A sequence of sequences
+     */
+    public function chunk(int $size): self
+    {
+        $chunks = [];
+
+        foreach (\array_chunk($this->collection, $size) as $chunk) {
+            $chunks[] = new self($chunk);
+        }
+
+        return new self($chunks);
+    }
+
+    /**
+     * Partitions the sequence into two sequences based on a predicate.
+     *
+     * Returns a Pair where first() contains elements matching the predicate
+     * and second() contains elements that do not.
+     *
+     * @param callable(T): bool $predicate
+     * @return Pair<self<T>, self<T>>
+     */
+    public function partition(callable $predicate): Pair
+    {
+        $matching = [];
+        $notMatching = [];
+
+        foreach ($this->collection as $item) {
+            /** @psalm-suppress ImpureFunctionCall */
+            if ($predicate($item)) {
+                $matching[] = $item;
+            } else {
+                $notMatching[] = $item;
+            }
+        }
+
+        return Pair::of(new self($matching), new self($notMatching));
     }
 
     /**
@@ -743,18 +818,6 @@ final readonly class Sequence
     }
 
     /**
-     * Returns an iterable for the collection.
-     *
-     * @return iterable<T> An iterable for the collection
-     */
-    public function iter(): iterable
-    {
-        foreach ($this->collection as $item) {
-            yield $item;
-        }
-    }
-
-    /**
      * Sorts the collection using a custom comparator.
      *
      * @param callable(T, T): int $comparator The comparison function must return an integer less than, equal to, or greater than zero if the first argument is considered to be respectively less than, equal to, or greater than the second.
@@ -801,5 +864,23 @@ final readonly class Sequence
     public function toSet(): Set
     {
         return Set::ofArray($this->collection);
+    }
+
+    /**
+     * Encodes a scalar value to a type-prefixed string key for unique identification.
+     *
+     * @psalm-pure
+     * @psalm-suppress ImpureFunctionCall
+     */
+    private static function encodeScalarKey(mixed $value): string
+    {
+        return match (true) {
+            \is_int($value) => 'i:' . $value,
+            \is_string($value) => 's:' . $value,
+            \is_float($value) => 'f:' . (string) $value,
+            \is_bool($value) => 'b:' . ($value ? '1' : '0'),
+            $value === null => 'n:',
+            default => 'x:' . \serialize($value),
+        };
     }
 }

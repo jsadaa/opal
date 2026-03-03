@@ -1,6 +1,6 @@
 # Set
 
-Set is an immutable collection of unique values that provides mathematical set operations and functional programming methods. It is backed by a `Map<T, bool>` internally, inheriting its O(1) lookup performance. Type safety is enforced via static analysis only (no runtime type checking).
+Set is an immutable collection of unique values that provides mathematical set operations and functional programming methods. It is backed by a `Map<T, bool>` internally, inheriting its O(1) lookup performance. Type safety is enforced via static analysis only (no runtime type checking). Set implements `Countable` and `IteratorAggregate`, allowing use with `count()` and `foreach`.
 
 Sets are particularly useful when you need to:
 - Maintain a collection of unique elements
@@ -277,6 +277,22 @@ Applies a callback to each element. Intended for side effects.
 $tags = Set::of('php', 'functional', 'immutable');
 $tags->forEach(fn($tag) => echo "#$tag ");
 // Outputs: #php #functional #immutable
+```
+
+### PHP Language Integration
+
+Set implements `Countable` and `IteratorAggregate`, so it works with PHP's native constructs:
+
+```php
+$set = Set::of(1, 2, 3);
+
+// count() works directly
+count($set); // 3
+
+// foreach works directly
+foreach ($set as $item) {
+    echo "$item ";
+}
 ```
 
 ## Aggregation

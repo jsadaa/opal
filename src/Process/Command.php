@@ -177,10 +177,14 @@ final readonly class Command
     /**
      * Executes the command and returns the output.
      *
+     * Always returns Ok(Output) on successful process execution, regardless of exit code.
+     * Check Output::isSuccess() to determine if the command exited successfully.
+     * Returns Err only for process spawn/IO failures, not for non-zero exit codes.
+     *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      *
-     * @return Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
      */
     public function run(): Result
     {
@@ -211,6 +215,9 @@ final readonly class Command
     /**
      * Executes the command and returns only stdout as a string.
      *
+     * Returns Err(Str) with the stderr content if the exit code is non-zero,
+     * or with the error message if the process could not be spawned.
+     *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      *
@@ -221,18 +228,19 @@ final readonly class Command
         $result = $this->run();
 
         if ($result->isErr()) {
-            $error = $result->unwrapErr();
-
             /** @var Result<Str, Str> */
-            return Result::err(
-                $error instanceof Output
-                ? Str::of($error->stderr()->toString())
-                : Str::of($error->getMessage()),
-            );
+            return Result::err(Str::of($result->unwrapErr()->getMessage()));
+        }
+
+        $output = $result->unwrap();
+
+        if (!$output->isSuccess()) {
+            /** @var Result<Str, Str> */
+            return Result::err(Str::of($output->stderr()->toString()));
         }
 
         /** @var Result<Str, Str> */
-        return Result::ok($result->unwrap()->stdout());
+        return Result::ok($output->stdout());
     }
 
     /**
@@ -247,14 +255,14 @@ final readonly class Command
      * @psalm-suppress ImpureMethodCall
      * @psalm-suppress ImpureFunctionCall
      *
-     * @return Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
      */
     private function runSingle(): Result
     {
         $processResult = $this->builder->spawn();
 
         if ($processResult->isErr()) {
-            /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
+            /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
             return Result::err($processResult->unwrapErr());
         }
 
@@ -263,19 +271,12 @@ final readonly class Command
         $process->close();
 
         if ($outputResult->isErr()) {
-            /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
+            /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
             return Result::err($outputResult->unwrapErr());
         }
 
-        $output = $outputResult->unwrap();
-
-        if ($output->isSuccess()) {
-            /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
-            return Result::ok($output);
-        }
-
-        /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
-        return Result::err($output);
+        /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
+        return Result::ok($outputResult->unwrap());
     }
 
     /**
@@ -283,7 +284,7 @@ final readonly class Command
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress InvalidPassByReference
      *
-     * @return Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
      */
     private function runPipeline(): Result
     {
@@ -295,7 +296,7 @@ final readonly class Command
 
         $i = 0;
 
-        foreach ($builders->iter() as $builder) {
+        foreach ($builders as $builder) {
             $index = $i++;
 
             if ($index > 0) {
@@ -323,7 +324,7 @@ final readonly class Command
             if ($processResult->isErr()) {
                 $this->cleanupProcesses($processes);
 
-                /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
+                /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
                 return Result::err($processResult->unwrapErr());
             }
 
@@ -345,19 +346,12 @@ final readonly class Command
         $this->cleanupProcesses($processes);
 
         if ($outputResult->isErr()) {
-            /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
+            /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
             return Result::err($outputResult->unwrapErr());
         }
 
-        $output = $outputResult->unwrap();
-
-        if ($output->isSuccess()) {
-            /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
-            return Result::ok($output);
-        }
-
-        /** @var Result<Output, Output|InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
-        return Result::err($output);
+        /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
+        return Result::ok($outputResult->unwrap());
     }
 
     /**
@@ -367,7 +361,7 @@ final readonly class Command
      */
     private function cleanupProcesses(Sequence $processes): void
     {
-        foreach ($processes->iter() as $process) {
+        foreach ($processes as $process) {
             if ($process->isRunning()) {
                 $process->kill(\SIGKILL);
             }

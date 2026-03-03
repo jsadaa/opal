@@ -77,7 +77,7 @@ final readonly class Directory
             ->filter(static fn(Option $ancestor) => $ancestor->isSome() && ($ancestor->unwrap()->isDir() === false || $ancestor->unwrap()->exists() === false))
             ->map(static fn(Option $ancestor) => self::create($ancestor->unwrap()));
 
-        foreach ($results->iter() as $created) {
+        foreach ($results as $created) {
             if ($created->isErr()) {
                 /** @var Result<Unit, CreateFailed> */
                 return $created;

@@ -1,6 +1,6 @@
 # Map
 
-Map is an immutable, homogeneous collection of key-value pairs where keys are unique. All values must be of the same type `V`. It provides O(1) lookups for both scalar and object keys through a dual-storage architecture. Type safety is enforced via static analysis only (no runtime type checking).
+Map is an immutable, homogeneous collection of key-value pairs where keys are unique. All values must be of the same type `V`. It provides O(1) lookups for both scalar and object keys through a dual-storage architecture. Type safety is enforced via static analysis only (no runtime type checking). Map implements `Countable` and `IteratorAggregate`, allowing use with `count()` and `foreach`.
 
 Maps are particularly useful when you need to:
 - Associate values with unique keys
@@ -42,6 +42,18 @@ Creates a new Map from a list of keys, assigning the same value to each.
 ```php
 $keys = ['read', 'write', 'execute'];
 $permissions = Map::ofKeys($keys, false); // All permissions disabled
+```
+
+### From Pairs
+
+Creates a new Map from a list of `Pair` instances.
+
+```php
+$map = Map::ofPairs(
+    Pair::of('host', 'localhost'),
+    Pair::of('port', 5432),
+    Pair::of('db', 'myapp'),
+);
 ```
 
 ### Empty Map
@@ -298,6 +310,22 @@ $scores->forEach(fn($name, $score) => echo "$name: $score\n");
 // Outputs:
 // Alice: 95
 // Bob: 78
+```
+
+### PHP Language Integration
+
+Map implements `Countable` and `IteratorAggregate`, so it works with PHP's native constructs:
+
+```php
+$map = Map::of('a', 1)->add('b', 2)->add('c', 3);
+
+// count() works directly
+count($map); // 3
+
+// foreach yields [key, value] pairs
+foreach ($map as [$key, $value]) {
+    echo "$key: $value\n";
+}
 ```
 
 ## Aggregation

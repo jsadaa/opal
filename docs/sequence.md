@@ -1,6 +1,6 @@
 # Sequence
 
-Sequence is an ordered, immutable collection of elements of the same type that provides a rich set of functional operations. Type safety is enforced via static analysis only (no runtime type checking).
+Sequence is an ordered, immutable collection of elements of the same type that provides a rich set of functional operations. Type safety is enforced via static analysis only (no runtime type checking). Sequence implements `Countable` and `IteratorAggregate`, allowing use with `count()` and `foreach`.
 
 Sequences are particularly useful when you need to:
 - Maintain an ordered collection of items
@@ -250,7 +250,7 @@ $sortedByAge = $people->sortBy(fn($person) => $person["age"]);
 
 ### unique (Remove Duplicates)
 
-Returns a new Sequence with duplicate elements removed. For scalar types (integer, float, string, boolean), this uses a hash map approach. For objects, objects are compared by reference, so only identical object instances are considered duplicates.
+Returns a new Sequence with duplicate elements removed. For scalar types (integer, float, string, boolean), this uses a type-prefixed hash map approach that correctly distinguishes between values of different types (e.g., `true`, `1`, and `"1"` are treated as distinct). For objects, objects are compared by reference, so only identical object instances are considered duplicates.
 
 ```php
 $seq = Sequence::of(1, 2, 2, 3, 3, 3, 4);
@@ -397,13 +397,18 @@ $seq->forEach(fn($n) => echo "$n, "); // Outputs: 1, 2, 3,
 
 **Note:** Unlike most Sequence methods, this method doesn't return a new Sequence as it's intended for side effects only. This is one of the few non-pure functions in the Sequence API.
 
-### Iterator
+### PHP Language Integration
 
-Returns an iterable for the collection, allowing you to use the Sequence in foreach loops.
+Sequence implements `Countable` and `IteratorAggregate`, so it works with PHP's native constructs:
 
 ```php
 $seq = Sequence::of(1, 2, 3);
-foreach ($seq->iter() as $item) {
+
+// count() works directly
+count($seq); // 3
+
+// foreach works directly
+foreach ($seq as $item) {
     echo "$item, "; // Outputs: 1, 2, 3,
 }
 ```
@@ -469,6 +474,27 @@ $withTwo = $seq->insertAt(1, 2); // Sequence [1, 2, 3, 4]
 ```
 
 ## Advanced Operations
+
+### Chunk
+
+Splits the sequence into chunks of the given size. The last chunk may be smaller if the sequence length is not evenly divisible.
+
+```php
+$seq = Sequence::of(1, 2, 3, 4, 5);
+$chunks = $seq->chunk(2);
+// Sequence [Sequence [1, 2], Sequence [3, 4], Sequence [5]]
+```
+
+### Partition
+
+Partitions the sequence into two sequences based on a predicate. Returns a `Pair` where `first()` contains elements matching the predicate and `second()` contains elements that do not.
+
+```php
+$seq = Sequence::of(1, 2, 3, 4, 5, 6);
+$pair = $seq->partition(fn($n) => $n % 2 === 0);
+$pair->first();  // Sequence [2, 4, 6]
+$pair->second(); // Sequence [1, 3, 5]
+```
 
 ### Windows
 

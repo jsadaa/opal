@@ -11,8 +11,9 @@ use Opal\Option\Option;
  *
  * @template T
  * @psalm-immutable
+ * @template-implements \IteratorAggregate<int, T>
  */
-final readonly class Set
+final readonly class Set implements \Countable, \IteratorAggregate
 {
     /** @var Map<T, bool> */
     private Map $map;
@@ -23,6 +24,21 @@ final readonly class Set
     private function __construct(Map $map)
     {
         $this->map = $map;
+    }
+
+    /**
+     * @return array<string, mixed>
+     * @psalm-suppress ImpureMethodCall
+     */
+    public function __debugInfo(): array
+    {
+        $items = [];
+
+        foreach ($this->map as $pair) {
+            $items[] = $pair[0];
+        }
+
+        return ['Set' => $items];
     }
 
     /**
@@ -152,6 +168,29 @@ final readonly class Set
     public function size(): int
     {
         return $this->map->size();
+    }
+
+    /**
+     * Returns the number of elements (implements Countable).
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return $this->size();
+    }
+
+    /**
+     * Returns an iterator over the elements (implements IteratorAggregate).
+     *
+     * @return \Generator<int, T>
+     * @psalm-suppress ImpureMethodCall
+     */
+    #[\Override]
+    public function getIterator(): \Generator
+    {
+        foreach ($this->map as $pair) {
+            yield $pair[0];
+        }
     }
 
     /**

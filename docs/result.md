@@ -55,6 +55,24 @@ $exceptionError = Result::err(new NotFoundException("User not found"));
 $validationError = Result::err(new ValidationError(["name" => "Name is required"]));
 ```
 
+### From Callable
+
+Creates a Result from a callable that may throw. Returns `Ok` with the callable's return value on success, or `Err` with the caught `Throwable` on failure. This is the primary bridge between PHP's exception-based error handling and Result.
+
+```php
+// Wrap a throwing function
+$result = Result::from(fn() => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+// Result<array, \JsonException>
+
+// Wrap a PDO call
+$result = Result::from(fn() => $pdo->query('SELECT * FROM users'));
+// Result<PDOStatement, \PDOException>
+
+// Chain with other Result operations
+$decoded = Result::from(fn() => json_decode($input, true, 512, JSON_THROW_ON_ERROR))
+    ->map(fn(array $data) => $data['name'] ?? 'unknown');
+```
+
 ## Basic Operations
 
 ### Is Ok

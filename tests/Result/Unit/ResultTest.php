@@ -565,4 +565,44 @@ final class ResultTest extends TestCase
 
         $this->assertSame(['success:42', 'error:fail'], $log);
     }
+
+    // --- from ---
+
+    public function testFromWithSuccessfulCallableReturnsOk(): void
+    {
+        $result = Result::from(static fn(): int => 42);
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame(42, $result->unwrap());
+    }
+
+    public function testFromWithThrowingCallableReturnsErr(): void
+    {
+        $exception = new \RuntimeException('boom');
+        $result = Result::from(static function() use ($exception): never {
+            throw $exception;
+        });
+
+        $this->assertTrue($result->isErr());
+        $this->assertSame($exception, $result->unwrapErr());
+    }
+
+    public function testFromCatchesError(): void
+    {
+        $result = Result::from(static function(): never {
+            throw new \Error('type error');
+        });
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(\Error::class, $result->unwrapErr());
+        $this->assertSame('type error', $result->unwrapErr()->getMessage());
+    }
+
+    public function testFromWithNullReturnReturnsOk(): void
+    {
+        $result = Result::from(static fn(): null => null);
+
+        $this->assertTrue($result->isOk());
+        $this->assertNull($result->unwrap());
+    }
 }

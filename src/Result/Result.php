@@ -31,6 +31,19 @@ final readonly class Result
     }
 
     /**
+     * @return array<string, mixed>
+     * @psalm-suppress ImpureMethodCall
+     */
+    public function __debugInfo(): array
+    {
+        if ($this->value instanceof Ok) {
+            return ['Ok' => $this->value->unwrap()];
+        }
+
+        return ['Err' => $this->value->unwrap()];
+    }
+
+    /**
      * Checks if the result is an error.
      *
      */
@@ -227,6 +240,31 @@ final readonly class Result
     public static function ok(mixed $value): self
     {
         return new self(Ok::of($value));
+    }
+
+    /**
+     * Creates a Result from a callable that may throw.
+     *
+     * Returns Ok with the callable's return value on success,
+     * or Err with the caught Throwable on failure.
+     * This is the primary bridge between PHP's exception-based error handling and Result.
+     *
+     * @template U
+     * @param callable(): U $callback
+     * @return Result<U, \Throwable>
+     */
+    public static function from(callable $callback): self
+    {
+        try {
+            /** @psalm-suppress ImpureFunctionCall */
+            $value = $callback();
+
+            /** @var Result<U, \Throwable> */
+            return self::ok($value);
+        } catch (\Throwable $e) {
+            /** @var Result<U, \Throwable> */
+            return self::err($e);
+        }
     }
 
     /**

@@ -62,7 +62,28 @@ Fmt::str('Path: {}', Path::of('/tmp'));
 // Str('Path: /tmp')
 ```
 
+## Result-Based Formatting
+
+### Fmt::tryStr()
+
+Same behavior as `Fmt::str()` but returns `Result<Str, FormatError>` instead of throwing. Use this when the format template or arguments may be invalid at runtime (e.g., user-provided templates).
+
+```php
+// Safe formatting — returns Result
+$result = Fmt::tryStr('Hello, {}!', 'Alice');
+// Result::ok(Str('Hello, Alice!'))
+
+$result = Fmt::tryStr('{} and {}', 'only one');
+// Result::err(FormatError)
+
+// Useful for user-provided templates
+$output = Fmt::tryStr($userTemplate, ...$args)
+    ->unwrapOr(Str::of('Invalid format'));
+```
+
 ## Error Cases
+
+`Fmt::str()` throws `FormatError` for convenience when templates are known at compile time. Use `Fmt::tryStr()` when errors should be handled as values.
 
 ```php
 // Not enough positional arguments
@@ -76,11 +97,11 @@ Fmt::str('{}', new \stdClass());
 
 ## Integration with IO
 
-The `IO` module uses `Fmt::str()` internally when format arguments are provided:
+The `IO` module uses `Fmt::tryStr()` internally when format arguments are provided, converting format errors into `WriteFailed` errors in the returned `Result`:
 
 ```php
 IO::println('Hello, {}!', 'world');
-// Equivalent to: IO::println(Fmt::str('Hello, {}!', 'world'))
+// Result::ok(Unit) — equivalent to IO::println(Fmt::str('Hello, {}!', 'world'))
 ```
 
 See [IO Documentation](./io.md) for details.

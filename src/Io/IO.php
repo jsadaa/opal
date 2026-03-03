@@ -124,7 +124,14 @@ final readonly class IO
         $output = $message instanceof Str ? $message->toString() : $message;
 
         if (\count($args) > 0) {
-            $output = Fmt::str($output, ...$args)->toString();
+            $formatResult = Fmt::tryStr($output, ...$args);
+
+            if ($formatResult->isErr()) {
+                /** @var Result<Unit, WriteFailed> */
+                return Result::err(new WriteFailed($formatResult->unwrapErr()->getMessage()));
+            }
+
+            $output = $formatResult->unwrap()->toString();
         }
 
         $text = $newline ? $output . \PHP_EOL : $output;

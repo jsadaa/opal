@@ -28,6 +28,9 @@
     <testsuite name="Json">
       <directory>tests/Json</directory>
     </testsuite>
+    <testsuite name="Fmt">
+      <directory>tests/Fmt</directory>
+    </testsuite>
   </testsuites>
   <source restrictNotices="true" restrictWarnings="true" ignoreIndirectDeprecations="true">
     <include>

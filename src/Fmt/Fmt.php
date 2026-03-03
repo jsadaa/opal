@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Fmt;
 
 use Opal\Fmt\Exception\FormatError;
+use Opal\Result\Result;
 use Opal\Type\Str;
 
 /**
@@ -31,6 +32,27 @@ final readonly class Fmt
      */
     public static function str(string $template, mixed ...$args): Str
     {
+        /** @var Result<Str, FormatError> $result */
+        $result = self::tryStr($template, ...$args);
+
+        if ($result->isErr()) {
+            throw $result->unwrapErr();
+        }
+
+        return $result->unwrap();
+    }
+
+    /**
+     * Formats a string template with positional or named arguments, returning a Result.
+     *
+     * Same behavior as str() but returns Err(FormatError) instead of throwing.
+     *
+     * @param string $template The format template
+     * @param mixed ...$args The values to interpolate (positional and/or named)
+     * @return Result<Str, FormatError>
+     */
+    public static function tryStr(string $template, mixed ...$args): Result
+    {
         // Protect escaped braces with sentinel values (multi-null-byte sequences to avoid collision)
         $sentinelOpen = "\x00\x00\x01";
         $sentinelClose = "\x00\x00\x02";
@@ -43,7 +65,16 @@ final readonly class Fmt
                 $placeholder = '{' . $key . '}';
 
                 if (\str_contains($result, $placeholder)) {
-                    $result = \str_replace($placeholder, self::resolveArg($value), $result);
+                    $resolved = self::tryResolveArg($value);
+
+                    if ($resolved === null) {
+                        /** @var Result<Str, FormatError> */
+                        return Result::err(new FormatError(
+                            \sprintf('Cannot format value of type %s: must be scalar or implement \\Stringable', \get_debug_type($value)),
+                        ));
+                    }
+
+                    $result = \str_replace($placeholder, $resolved, $result);
                 }
             }
         }
@@ -52,43 +83,68 @@ final readonly class Fmt
         /** @var list<mixed> $positionalArgs */
         $positionalArgs = \array_values(\array_filter($args, static fn(mixed $_, int | string $key): bool => \is_int($key), \ARRAY_FILTER_USE_BOTH));
         $positionalIndex = 0;
+        $formatError = null;
 
         /** @psalm-suppress ImpureFunctionCall */
-        $result = \preg_replace_callback('/\{\}/', static function() use ($positionalArgs, &$positionalIndex): string {
+        $result = \preg_replace_callback('/\{\}/', static function() use ($positionalArgs, &$positionalIndex, &$formatError): string {
             /** @var int $positionalIndex */
+            /** @var FormatError|null $formatError */
+            if ($formatError !== null) {
+                return '';
+            }
+
             if ($positionalIndex >= \count($positionalArgs)) {
-                throw new FormatError(
+                $formatError = new FormatError(
                     \sprintf('Not enough positional arguments: placeholder at index %d has no matching argument', $positionalIndex),
                 );
+
+                return '';
             }
 
             /** @psalm-suppress MixedAssignment */
             $value = $positionalArgs[$positionalIndex];
             $positionalIndex++;
 
-            return self::resolveArg($value);
+            $resolved = self::tryResolveArg($value);
+
+            if ($resolved === null) {
+                $formatError = new FormatError(
+                    \sprintf('Cannot format value of type %s: must be scalar or implement \\Stringable', \get_debug_type($value)),
+                );
+
+                return '';
+            }
+
+            return $resolved;
         }, $result);
 
+        /** @var FormatError|null $formatError */
+        if ($formatError !== null) {
+            /** @var Result<Str, FormatError> */
+            return Result::err($formatError);
+        }
+
         if ($result === null) {
-            return Str::of($template);
+            /** @var Result<Str, FormatError> */
+            return Result::ok(Str::of($template));
         }
 
         // Restore escaped braces
         $result = \str_replace([$sentinelOpen, $sentinelClose], ['{', '}'], $result);
 
-        return Str::of($result);
+        /** @var Result<Str, FormatError> */
+        return Result::ok(Str::of($result));
     }
 
     /**
-     * Resolves a format argument to its string representation.
+     * Resolves a format argument to its string representation, or null on failure.
      *
      * @param mixed $value The value to resolve
-     * @throws FormatError If the value cannot be converted to string
-     * @return string The string representation
+     * @return string|null The string representation, or null if the value cannot be converted
      *
      * @psalm-pure
      */
-    private static function resolveArg(mixed $value): string
+    private static function tryResolveArg(mixed $value): ?string
     {
         if ($value instanceof \Stringable) {
             /** @psalm-suppress ImpureMethodCall */
@@ -107,8 +163,6 @@ final readonly class Fmt
             return (string) $value;
         }
 
-        throw new FormatError(
-            \sprintf('Cannot format value of type %s: must be scalar or implement \\Stringable', \get_debug_type($value)),
-        );
+        return null;
     }
 }

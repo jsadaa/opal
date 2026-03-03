@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Tests\Fmt\Unit;
 
 use Opal\Filesystem\Path;
+use Opal\Fmt\Exception\FormatError;
 use Opal\Fmt\Fmt;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
@@ -178,5 +179,57 @@ final class FmtTest extends TestCase
         $result = Fmt::str('Hello {}', 'world');
 
         $this->assertSame('Hello world', $result->toString());
+    }
+
+    // --- tryStr ---
+
+    public function testTryStrWithValidArgsReturnsOk(): void
+    {
+        $result = Fmt::tryStr('Hello, {}!', 'world');
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('Hello, world!', $result->unwrap()->toString());
+    }
+
+    public function testTryStrWithNamedArgsReturnsOk(): void
+    {
+        $result = Fmt::tryStr('{greeting}, {name}!', greeting: 'Hi', name: 'Alice');
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('Hi, Alice!', $result->unwrap()->toString());
+    }
+
+    public function testTryStrWithTooFewArgsReturnsErr(): void
+    {
+        $result = Fmt::tryStr('{} and {}', 'only one');
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(FormatError::class, $result->unwrapErr());
+        $this->assertStringContainsString('Not enough positional arguments', $result->unwrapErr()->getMessage());
+    }
+
+    public function testTryStrWithNonStringableObjectReturnsErr(): void
+    {
+        $result = Fmt::tryStr('Value: {}', new \stdClass());
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(FormatError::class, $result->unwrapErr());
+        $this->assertStringContainsString('Cannot format value of type', $result->unwrapErr()->getMessage());
+    }
+
+    public function testTryStrWithNonStringableNamedArgReturnsErr(): void
+    {
+        $result = Fmt::tryStr('Value: {val}', val: new \stdClass());
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(FormatError::class, $result->unwrapErr());
+    }
+
+    public function testTryStrWithEscapedBracesReturnsOk(): void
+    {
+        $result = Fmt::tryStr('{{literal}} and {}', 'value');
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('{literal} and value', $result->unwrap()->toString());
     }
 }

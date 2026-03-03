@@ -94,7 +94,7 @@ final readonly class Permissions {
      * @param int $mode The new file mode
      * @return self A new Permissions instance with the modified file mode
      */
-    public function setMode(int $mode): self
+    public function withMode(int $mode): self
     {
         return new self($mode);
     }

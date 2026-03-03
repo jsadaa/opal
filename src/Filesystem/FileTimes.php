@@ -75,7 +75,7 @@ final readonly class FileTimes
      * @param SystemTime $time The new access time
      * @return self A new FileTimes with the access time set
      */
-    public function setAccessed(SystemTime $time): self
+    public function withAccessed(SystemTime $time): self
     {
         return new self(Option::some($time), $this->modified, $this->created);
     }
@@ -89,7 +89,7 @@ final readonly class FileTimes
      * @param SystemTime $time The new modified time
      * @return self A new FileTimes with the modified time set
      */
-    public function setModified(SystemTime $time): self
+    public function withModified(SystemTime $time): self
     {
         return new self($this->accessed, Option::some($time), $this->created);
     }
@@ -107,7 +107,7 @@ final readonly class FileTimes
      * @param SystemTime $time The new creation time
      * @return self A new FileTimes with the creation time set
      */
-    public function setCreated(SystemTime $time): self
+    public function withCreated(SystemTime $time): self
     {
         return new self($this->accessed, $this->modified, Option::some($time));
     }

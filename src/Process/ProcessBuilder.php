@@ -64,7 +64,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function arg(string | Str $arg): self
+    public function withArg(string | Str $arg): self
     {
         return new self(
             $this->command,
@@ -79,7 +79,7 @@ final readonly class ProcessBuilder
     /**
      * @param array<string>|Sequence<Str> $args
      */
-    public function args($args): self
+    public function withArgs($args): self
     {
         /** @psalm-suppress ImpureFunctionCall */
         $sequence = $args instanceof Sequence
@@ -96,7 +96,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function workingDirectory(string | Path $path): self
+    public function withWorkingDirectory(string | Path $path): self
     {
         return new self(
             $this->command,
@@ -108,7 +108,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function env(string | Str $key, string | Str $value): self
+    public function withEnv(string | Str $key, string | Str $value): self
     {
         return new self(
             $this->command,
@@ -123,7 +123,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function inheritEnv(bool $inherit = true): self
+    public function withInheritEnv(): self
     {
         return new self(
             $this->command,
@@ -131,7 +131,19 @@ final readonly class ProcessBuilder
             $this->workingDirectory,
             $this->environment,
             $this->streams,
-            $inherit,
+            true,
+        );
+    }
+
+    public function withoutInheritEnv(): self
+    {
+        return new self(
+            $this->command,
+            $this->args,
+            $this->workingDirectory,
+            $this->environment,
+            $this->streams,
+            false,
         );
     }
 
@@ -147,7 +159,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function stdin(StreamDescriptor $descriptor): self
+    public function withStdin(StreamDescriptor $descriptor): self
     {
         return new self(
             $this->command,
@@ -159,7 +171,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function stdout(StreamDescriptor $descriptor): self
+    public function withStdout(StreamDescriptor $descriptor): self
     {
         return new self(
             $this->command,
@@ -171,7 +183,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function stderr(StreamDescriptor $descriptor): self
+    public function withStderr(StreamDescriptor $descriptor): self
     {
         return new self(
             $this->command,
@@ -183,7 +195,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function streams(ProcessStreams $streams): self
+    public function withStreams(ProcessStreams $streams): self
     {
         return new self(
             $this->command,
@@ -195,7 +207,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    public function getStreams(): ProcessStreams
+    public function streams(): ProcessStreams
     {
         return $this->streams;
     }

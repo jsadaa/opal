@@ -22,7 +22,7 @@ class ProcessTest extends TestCase
     public function testProcessBuilderSpawn(): void
     {
         $process = ProcessBuilder::command('echo')
-            ->arg('hello')
+            ->withArg('hello')
             ->spawn();
 
         $this->assertTrue($process->isOk());
@@ -44,7 +44,7 @@ class ProcessTest extends TestCase
     public function testProcessBuilderInvalidWorkingDirectoryReturnsError(): void
     {
         $result = ProcessBuilder::command('echo')
-            ->workingDirectory('/nonexistent/path/that/does/not/exist')
+            ->withWorkingDirectory('/nonexistent/path/that/does/not/exist')
             ->spawn();
 
         $this->assertTrue($result->isErr());
@@ -54,7 +54,7 @@ class ProcessTest extends TestCase
     public function testProcessBuilderWithMultipleArgs(): void
     {
         $result = ProcessBuilder::command('echo')
-            ->args(['-n', 'hello world'])
+            ->withArgs(['-n', 'hello world'])
             ->spawn();
 
         $this->assertTrue($result->isOk());
@@ -67,7 +67,7 @@ class ProcessTest extends TestCase
     public function testProcessBuilderWithWorkingDirectory(): void
     {
         $result = ProcessBuilder::command('pwd')
-            ->workingDirectory('/tmp')
+            ->withWorkingDirectory('/tmp')
             ->spawn();
 
         $this->assertTrue($result->isOk());
@@ -82,8 +82,8 @@ class ProcessTest extends TestCase
     public function testProcessBuilderWithEnvironmentVariable(): void
     {
         $result = ProcessBuilder::command('sh')
-            ->args(['-c', 'echo $MY_TEST_VAR'])
-            ->env('MY_TEST_VAR', 'test_value')
+            ->withArgs(['-c', 'echo $MY_TEST_VAR'])
+            ->withEnv('MY_TEST_VAR', 'test_value')
             ->spawn();
 
         $this->assertTrue($result->isOk());
@@ -97,7 +97,7 @@ class ProcessTest extends TestCase
     {
         $result = ProcessBuilder::command('env')
             ->clearEnv()
-            ->env('ONLY_THIS', 'var')
+            ->withEnv('ONLY_THIS', 'var')
             ->spawn();
 
         $this->assertTrue($result->isOk());
@@ -110,9 +110,9 @@ class ProcessTest extends TestCase
     public function testProcessBuilderInheritEnvFalse(): void
     {
         $result = ProcessBuilder::command('env')
-            ->inheritEnv(false)
-            ->env('A', '1')
-            ->env('B', '2')
+            ->withoutInheritEnv()
+            ->withEnv('A', '1')
+            ->withEnv('B', '2')
             ->spawn();
 
         $this->assertTrue($result->isOk());
@@ -130,7 +130,7 @@ class ProcessTest extends TestCase
     public function testProcessStatus(): void
     {
         $process = ProcessBuilder::command('sleep')
-            ->arg('10')
+            ->withArg('10')
             ->spawn()
             ->unwrap();
 
@@ -145,7 +145,7 @@ class ProcessTest extends TestCase
     public function testProcessPid(): void
     {
         $process = ProcessBuilder::command('echo')
-            ->arg('test')
+            ->withArg('test')
             ->spawn()
             ->unwrap();
 
@@ -158,7 +158,7 @@ class ProcessTest extends TestCase
     public function testProcessWaitWithTimeout(): void
     {
         $process = ProcessBuilder::command('echo')
-            ->arg('fast')
+            ->withArg('fast')
             ->spawn()
             ->unwrap();
 
@@ -171,7 +171,7 @@ class ProcessTest extends TestCase
     public function testProcessWaitTimeoutExceeded(): void
     {
         $process = ProcessBuilder::command('sleep')
-            ->arg('60')
+            ->withArg('60')
             ->spawn()
             ->unwrap();
 
@@ -186,7 +186,7 @@ class ProcessTest extends TestCase
     public function testProcessKill(): void
     {
         $process = ProcessBuilder::command('sleep')
-            ->arg('60')
+            ->withArg('60')
             ->spawn()
             ->unwrap();
 
@@ -203,7 +203,7 @@ class ProcessTest extends TestCase
     public function testProcessReadStdout(): void
     {
         $process = ProcessBuilder::command('echo')
-            ->arg('hello stdout')
+            ->withArg('hello stdout')
             ->spawn()
             ->unwrap();
 
@@ -218,7 +218,7 @@ class ProcessTest extends TestCase
     public function testProcessReadStderr(): void
     {
         $process = ProcessBuilder::command('sh')
-            ->args(['-c', 'echo error >&2'])
+            ->withArgs(['-c', 'echo error >&2'])
             ->spawn()
             ->unwrap();
 
@@ -233,7 +233,7 @@ class ProcessTest extends TestCase
     public function testProcessOutput(): void
     {
         $process = ProcessBuilder::command('echo')
-            ->arg('output test')
+            ->withArg('output test')
             ->spawn()
             ->unwrap();
 
@@ -248,7 +248,7 @@ class ProcessTest extends TestCase
     public function testProcessOutputTimeout(): void
     {
         $process = ProcessBuilder::command('sleep')
-            ->arg('60')
+            ->withArg('60')
             ->spawn()
             ->unwrap();
 
@@ -261,7 +261,7 @@ class ProcessTest extends TestCase
     public function testProcessOutputWithStderr(): void
     {
         $process = ProcessBuilder::command('sh')
-            ->args(['-c', 'echo out && echo err >&2'])
+            ->withArgs(['-c', 'echo out && echo err >&2'])
             ->spawn()
             ->unwrap();
 
@@ -300,7 +300,7 @@ class ProcessTest extends TestCase
     public function testProcessExitCode(): void
     {
         $process = ProcessBuilder::command('sh')
-            ->args(['-c', 'exit 42'])
+            ->withArgs(['-c', 'exit 42'])
             ->spawn()
             ->unwrap();
 
@@ -316,7 +316,7 @@ class ProcessTest extends TestCase
     public function testCommandRun(): void
     {
         $result = Command::of('echo')
-            ->arg('world')
+            ->withArg('world')
             ->run();
 
         $this->assertTrue($result->isOk());
@@ -327,7 +327,7 @@ class ProcessTest extends TestCase
     public function testCommandOutput(): void
     {
         $result = Command::of('echo')
-            ->arg('world')
+            ->withArg('world')
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -337,8 +337,8 @@ class ProcessTest extends TestCase
     public function testCommandTimeout(): void
     {
         $result = Command::of('sleep')
-            ->arg('60')
-            ->timeout(Duration::ofMillis(100))
+            ->withArg('60')
+            ->withTimeout(Duration::ofMillis(100))
             ->run();
 
         $this->assertTrue($result->isErr());
@@ -347,8 +347,8 @@ class ProcessTest extends TestCase
     public function testCommandTimeoutInt(): void
     {
         $result = Command::of('echo')
-            ->arg('fast')
-            ->timeout(5)
+            ->withArg('fast')
+            ->withTimeout(5)
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -358,7 +358,7 @@ class ProcessTest extends TestCase
     public function testCommandWorkingDirectory(): void
     {
         $result = Command::of('pwd')
-            ->workingDirectory('/tmp')
+            ->withWorkingDirectory('/tmp')
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -370,9 +370,9 @@ class ProcessTest extends TestCase
     public function testCommandEnv(): void
     {
         $result = Command::of('sh')
-            ->arg('-c')
-            ->arg('echo $MY_VAR')
-            ->env('MY_VAR', 'hello_env')
+            ->withArg('-c')
+            ->withArg('echo $MY_VAR')
+            ->withEnv('MY_VAR', 'hello_env')
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -382,7 +382,7 @@ class ProcessTest extends TestCase
     public function testCommandWithStrArg(): void
     {
         $result = Command::of(Str::of('echo'))
-            ->arg(Str::of('typed'))
+            ->withArg(Str::of('typed'))
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -392,8 +392,8 @@ class ProcessTest extends TestCase
     public function testCommandFailedExitCode(): void
     {
         $result = Command::of('sh')
-            ->arg('-c')
-            ->arg('exit 1')
+            ->withArg('-c')
+            ->withArg('exit 1')
             ->run();
 
         $this->assertTrue($result->isErr());
@@ -402,7 +402,7 @@ class ProcessTest extends TestCase
     public function testCommandSpawn(): void
     {
         $result = Command::of('echo')
-            ->arg('spawned')
+            ->withArg('spawned')
             ->spawn();
 
         $this->assertTrue($result->isOk());
@@ -417,7 +417,7 @@ class ProcessTest extends TestCase
     public function testCommandSpawnPipelineReturnsError(): void
     {
         $result = Command::of('echo')
-            ->arg('test')
+            ->withArg('test')
             ->pipe(Command::of('cat'))
             ->spawn();
 
@@ -430,8 +430,8 @@ class ProcessTest extends TestCase
     public function testPipelineTwoCommands(): void
     {
         $result = Command::of('echo')
-            ->arg('hello world')
-            ->pipe(Command::of('grep')->arg('world'))
+            ->withArg('hello world')
+            ->pipe(Command::of('grep')->withArg('world'))
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -441,9 +441,9 @@ class ProcessTest extends TestCase
     public function testPipelineThreeCommands(): void
     {
         $result = Command::of('echo')
-            ->arg('hello world foo')
-            ->pipe(Command::of('tr')->arg(' ')->arg("\n"))
-            ->pipe(Command::of('grep')->arg('world'))
+            ->withArg('hello world foo')
+            ->pipe(Command::of('tr')->withArg(' ')->withArg("\n"))
+            ->pipe(Command::of('grep')->withArg('world'))
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -453,8 +453,8 @@ class ProcessTest extends TestCase
     public function testPipelineNoMatch(): void
     {
         $result = Command::of('echo')
-            ->arg('hello')
-            ->pipe(Command::of('grep')->arg('notfound'))
+            ->withArg('hello')
+            ->pipe(Command::of('grep')->withArg('notfound'))
             ->run();
 
         $this->assertTrue($result->isErr());
@@ -482,7 +482,7 @@ class ProcessTest extends TestCase
     public function testOutputToString(): void
     {
         $result = Command::of('echo')
-            ->arg('to_string')
+            ->withArg('to_string')
             ->run();
 
         $this->assertTrue($result->isOk());
@@ -494,7 +494,7 @@ class ProcessTest extends TestCase
     public function testCommandQuiet(): void
     {
         $result = Command::of('echo')
-            ->arg('should be silent')
+            ->withArg('should be silent')
             ->quiet()
             ->run();
 
@@ -508,7 +508,7 @@ class ProcessTest extends TestCase
 
         try {
             $result = Command::of('echo')
-                ->arg('file_output')
+                ->withArg('file_output')
                 ->toFile($tmpFile)
                 ->run();
 
@@ -542,8 +542,8 @@ class ProcessTest extends TestCase
 
         try {
             $result = Command::of('sh')
-                ->arg('-c')
-                ->arg('echo err_output >&2')
+                ->withArg('-c')
+                ->withArg('echo err_output >&2')
                 ->errorToFile($tmpFile)
                 ->run();
 
@@ -557,7 +557,7 @@ class ProcessTest extends TestCase
     public function testCommandBuilder(): void
     {
         $builder = Command::of('echo')
-            ->arg('builder_test')
+            ->withArg('builder_test')
             ->builder();
 
         $this->assertInstanceOf(ProcessBuilder::class, $builder);

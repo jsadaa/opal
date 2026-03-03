@@ -45,7 +45,7 @@ final class TimeFunctionalTest extends TestCase
             Duration::zero(),
             Duration::ofMillis(10),
             Duration::ofSeconds(1),
-            Duration::ofMins(5),
+            Duration::ofMinutes(5),
         );
 
         $scheduledTimes = $delays->map(
@@ -64,7 +64,7 @@ final class TimeFunctionalTest extends TestCase
                 fn(array $bounds) => $bounds['last']
                     ->durationSince($bounds['first'])
                     ->inspect(function(Duration $totalDelay) {
-                        $expectedDelay = Duration::ofMins(5);
+                        $expectedDelay = Duration::ofMinutes(5);
                         $diff = $totalDelay->absDiff($expectedDelay);
                         $this->assertLessThan(1000, $diff->toNanos());
                     }),
@@ -193,9 +193,9 @@ final class TimeFunctionalTest extends TestCase
         $workDayStart = SystemTime::ofTimestamp(\mktime(9, 0, 0, 6, 15, 2023)); // 9 AM
 
         $breakDurations = Sequence::of(
-            Duration::ofMins(15),
+            Duration::ofMinutes(15),
             Duration::ofHours(1),
-            Duration::ofMins(15),
+            Duration::ofMinutes(15),
         );
 
         $totalBreakTime = $breakDurations->fold(

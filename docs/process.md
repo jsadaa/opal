@@ -41,14 +41,14 @@ $cmd = Command::of(Str::of('grep'));
 ```php
 // Single argument
 $cmd = Command::of('grep')
-    ->arg('-r')
-    ->arg('pattern');
+    ->withArg('-r')
+    ->withArg('pattern');
 
 // Fluent chaining
 $result = Command::of('find')
-    ->arg('/var/log')
-    ->arg('-name')
-    ->arg('*.log')
+    ->withArg('/var/log')
+    ->withArg('-name')
+    ->withArg('*.log')
     ->output();
 ```
 
@@ -56,17 +56,17 @@ $result = Command::of('find')
 
 ```php
 // Set working directory
-$cmd = Command::of('ls')->workingDirectory('/var/www');
+$cmd = Command::of('ls')->withWorkingDirectory('/var/www');
 
 // Set environment variables
 $cmd = Command::of('node')
-    ->env('NODE_ENV', 'production')
-    ->env('PORT', '3000');
+    ->withEnv('NODE_ENV', 'production')
+    ->withEnv('PORT', '3000');
 
 // Set timeout (int seconds, Integer, or Duration)
 $cmd = Command::of('make')
-    ->timeout(60)
-    ->timeout(Duration::ofMinutes(2));
+    ->withTimeout(60)
+    ->withTimeout(Duration::ofMinutes(2));
 ```
 
 ### Execution
@@ -80,7 +80,7 @@ Executes the command and returns the full `Output` on success, or an error on fa
 
 ```php
 $result = Command::of('echo')
-    ->arg('hello')
+    ->withArg('hello')
     ->run();
 
 $result->match(
@@ -97,12 +97,12 @@ Monadic composition on the result:
 
 ```php
 // Chain on success: extract and transform output
-$lines = Command::of('ls')->arg('-la')->run()
+$lines = Command::of('ls')->withArg('-la')->run()
     ->map(fn(Output $o) => $o->stdout())
     ->map(fn(Str $s) => $s->lines());
 
 // flatMap: run command then decode its output
-$config = Command::of('cat')->arg('config.json')->output()
+$config = Command::of('cat')->withArg('config.json')->output()
     ->flatMap(fn(Str $content) => Json::decode($content->toString()));
 ```
 
@@ -122,13 +122,13 @@ Monadic composition:
 
 ```php
 // Transform output
-$version = Command::of('php')->arg('--version')->output()
+$version = Command::of('php')->withArg('--version')->output()
     ->map(fn(Str $s) => $s->lines()->first())
     ->flatMap(fn(Option $first) => $first->toResult(new \RuntimeException('No output')));
 
 // Fallback with orElse
-$content = Command::of('cat')->arg('/etc/app.conf')->output()
-    ->orElse(fn() => Command::of('cat')->arg('/etc/app.conf.default')->output());
+$content = Command::of('cat')->withArg('/etc/app.conf')->output()
+    ->orElse(fn() => Command::of('cat')->withArg('/etc/app.conf.default')->output());
 ```
 
 #### spawn()
@@ -137,7 +137,7 @@ Starts the process without waiting for completion. Returns a `Process` handle. P
 
 ```php
 $result = Command::of('sleep')
-    ->arg('10')
+    ->withArg('10')
     ->spawn();
 
 if ($result->isOk()) {
@@ -151,7 +151,7 @@ if ($result->isOk()) {
 Monadic composition with spawn and output collection:
 
 ```php
-$result = Command::of('grep')->arg('-r')->arg('TODO')->arg('src/')
+$result = Command::of('grep')->withArg('-r')->withArg('TODO')->withArg('src/')
     ->spawn()
     ->flatMap(fn(Process $p) => $p->output(Duration::ofSeconds(10)))
     ->map(fn(Output $o) => $o->stdout()->lines()->size());
@@ -173,7 +173,7 @@ $cmd = Command::of('make')->errorToFile('/tmp/errors.log');
 $cmd = Command::of('make')->quiet();
 
 // Custom stream configuration
-$cmd = Command::of('cat')->streams(ProcessStreams::defaults());
+$cmd = Command::of('cat')->withStreams(ProcessStreams::defaults());
 ```
 
 ## ProcessBuilder
@@ -186,36 +186,36 @@ $cmd = Command::of('cat')->streams(ProcessStreams::defaults());
 use Opal\Process\ProcessBuilder;
 
 $builder = ProcessBuilder::command('gcc')
-    ->arg('-o')
-    ->arg('output')
-    ->arg('main.c')
-    ->workingDirectory('/home/user/project')
-    ->env('CC', 'gcc-13');
+    ->withArg('-o')
+    ->withArg('output')
+    ->withArg('main.c')
+    ->withWorkingDirectory('/home/user/project')
+    ->withEnv('CC', 'gcc-13');
 
 // Add multiple arguments at once
 $builder = ProcessBuilder::command('docker')
-    ->args(['build', '-t', 'myapp', '.']);
+    ->withArgs(['build', '-t', 'myapp', '.']);
 ```
 
 ### Environment Control
 
 > [!IMPORTANT]
-> By default, the child process inherits the parent's environment variables. Custom variables set with `env()` are merged on top. Use `clearEnv()` or `inheritEnv(false)` to start with a clean environment.
+> By default, the child process inherits the parent's environment variables. Custom variables set with `withEnv()` are merged on top. Use `clearEnv()` or `withoutInheritEnv()` to start with a clean environment.
 
 ```php
 // Inherit parent env + add custom vars (default)
 $builder = ProcessBuilder::command('node')
-    ->env('NODE_ENV', 'production');
+    ->withEnv('NODE_ENV', 'production');
 
 // Only custom vars, no inheritance
 $builder = ProcessBuilder::command('env')
-    ->inheritEnv(false)
-    ->env('ONLY_THIS', 'value');
+    ->withoutInheritEnv()
+    ->withEnv('ONLY_THIS', 'value');
 
 // Clear everything and start fresh
 $builder = ProcessBuilder::command('env')
     ->clearEnv()
-    ->env('CLEAN', 'slate');
+    ->withEnv('CLEAN', 'slate');
 ```
 
 ### Spawning
@@ -246,7 +246,7 @@ The `Process` class represents a running or finished OS process. It holds mutabl
 
 ```php
 $process = ProcessBuilder::command('sleep')
-    ->arg('5')
+    ->withArg('5')
     ->spawn()
     ->unwrap();
 
@@ -273,7 +273,7 @@ The `output()` method closes stdin, reads stdout and stderr simultaneously using
 
 ```php
 $process = ProcessBuilder::command('echo')
-    ->arg('hello')
+    ->withArg('hello')
     ->spawn()
     ->unwrap();
 
@@ -328,16 +328,16 @@ Pipelines connect the stdout of one command to the stdin of the next, similar to
 ```php
 // Simple pipeline: echo | grep
 $result = Command::of('echo')
-    ->arg('hello world')
-    ->pipe(Command::of('grep')->arg('world'))
+    ->withArg('hello world')
+    ->pipe(Command::of('grep')->withArg('world'))
     ->output();
 
 echo $result->unwrap()->toString(); // "hello world\n"
 
 // Multi-stage pipeline: echo | tr | sort | uniq
 $result = Command::of('echo')
-    ->arg('banana apple cherry apple banana')
-    ->pipe(Command::of('tr')->arg(' ')->arg("\n"))
+    ->withArg('banana apple cherry apple banana')
+    ->pipe(Command::of('tr')->withArg(' ')->withArg("\n"))
     ->pipe(Command::of('sort'))
     ->pipe(Command::of('uniq'))
     ->output();
@@ -349,8 +349,8 @@ Monadic composition on pipeline results:
 
 ```php
 // Chain pipeline result: count PHP files
-$count = Command::of('find')->arg('.')->arg('-name')->arg('*.php')
-    ->pipe(Command::of('wc')->arg('-l'))
+$count = Command::of('find')->withArg('.')->withArg('-name')->withArg('*.php')
+    ->pipe(Command::of('wc')->withArg('-l'))
     ->output()
     ->map(fn(Str $s) => $s->trim())
     ->flatMap(fn(Str $s) => $s->parseInteger());
@@ -366,7 +366,7 @@ Non-blocking stream reader with timeout support using `stream_select()`.
 use Opal\Process\StreamReader;
 
 $process = ProcessBuilder::command('cat')
-    ->arg('/var/log/syslog')
+    ->withArg('/var/log/syslog')
     ->spawn()
     ->unwrap();
 
@@ -415,7 +415,7 @@ $writer->writeChunked($largeData);
 
 // Configure the writer
 $writer = $writer
-    ->withAutoFlush(true)
+    ->withAutoFlush()
     ->withBufferSize(4096)
     ->withLineEnding(Str::of("\r\n"));
 
@@ -518,7 +518,7 @@ $fd->eq(FileDescriptor::stdin()); // bool
 Immutable value object holding the result of a process execution.
 
 ```php
-$output = Command::of('ls')->arg('-la')->run()->unwrap();
+$output = Command::of('ls')->withArg('-la')->run()->unwrap();
 
 $output->stdout();    // Str - standard output content
 $output->stderr();    // Str - standard error content
@@ -539,7 +539,7 @@ Immutable snapshot of process state from `proc_get_status`.
 
 ```php
 $process = ProcessBuilder::command('sleep')
-    ->arg('1')
+    ->withArg('1')
     ->spawn()
     ->unwrap();
 
@@ -602,6 +602,6 @@ $output = Command::of('make')->run()
     });
 
 // orElse for retry/fallback
-$result = Command::of('npm')->arg('ci')->run()
-    ->orElse(fn() => Command::of('npm')->arg('install')->run());
+$result = Command::of('npm')->withArg('ci')->run()
+    ->orElse(fn() => Command::of('npm')->withArg('install')->run());
 ```

@@ -66,31 +66,31 @@ final class PermissionsTest extends TestCase
         $this->assertFalse($nonExecutablePerms2->isExecutable());
     }
 
-    public function testSetMode(): void
+    public function testWithMode(): void
     {
         $permissions = Permissions::of(0644);
         $this->assertEquals(0644, $permissions->mode());
 
-        $newPermissions = $permissions->setMode(0755);
+        $newPermissions = $permissions->withMode(0755);
         $this->assertEquals(0755, $newPermissions->mode());
 
-        $readOnlyPermissions = $permissions->setMode(0444);
+        $readOnlyPermissions = $permissions->withMode(0444);
         $this->assertEquals(0444, $readOnlyPermissions->mode());
     }
 
-    public function testSetModeAffectsPermissionChecks(): void
+    public function testWithModeAffectsPermissionChecks(): void
     {
         $permissions = Permissions::of(0644);
         $this->assertTrue($permissions->isReadable());
         $this->assertTrue($permissions->isWritable());
         $this->assertFalse($permissions->isExecutable());
 
-        $executablePermissions = $permissions->setMode(0755);
+        $executablePermissions = $permissions->withMode(0755);
         $this->assertTrue($executablePermissions->isReadable());
         $this->assertTrue($executablePermissions->isWritable());
         $this->assertTrue($executablePermissions->isExecutable());
 
-        $readOnlyPermissions = $permissions->setMode(0444);
+        $readOnlyPermissions = $permissions->withMode(0444);
         $this->assertTrue($readOnlyPermissions->isReadable());
         $this->assertFalse($readOnlyPermissions->isWritable());
         $this->assertFalse($readOnlyPermissions->isExecutable());

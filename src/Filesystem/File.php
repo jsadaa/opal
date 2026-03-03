@@ -594,7 +594,7 @@ final class File
      */
     public function setModified(SystemTime $time): Result
     {
-        return $this->setTimes(FileTimes::new()->setModified($time));
+        return $this->setTimes(FileTimes::new()->withModified($time));
     }
 
     /**

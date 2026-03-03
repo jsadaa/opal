@@ -47,9 +47,9 @@ final class DurationTest extends TestCase
         $this->assertEquals(500_000_000, $duration->subsecNanos());
     }
 
-    public function testOfMins(): void
+    public function testOfMinutes(): void
     {
-        $duration = Duration::ofMins(2);
+        $duration = Duration::ofMinutes(2);
         $this->assertEquals(120, $duration->toSeconds());
         $this->assertEquals(0, $duration->subsecNanos());
     }

@@ -379,7 +379,7 @@ final class SystemTimeTest extends TestCase
         $baseTime = SystemTime::ofTimestamp(1640995200);
 
         $oneSecond = Duration::ofSeconds(1);
-        $oneMinute = Duration::ofMins(1);
+        $oneMinute = Duration::ofMinutes(1);
         $oneHour = Duration::ofHours(1);
         $oneDay = Duration::ofDays(1);
 

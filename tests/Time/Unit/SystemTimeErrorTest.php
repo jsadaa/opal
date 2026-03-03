@@ -148,7 +148,7 @@ final class SystemTimeErrorTest extends TestCase
     public function testTimeReversalWithMixedUnits(): void
     {
         $baseTime = SystemTime::ofTimestamp(1640995200);
-        $futureTime = $baseTime->add(Duration::ofMins(30))->unwrap();
+        $futureTime = $baseTime->add(Duration::ofMinutes(30))->unwrap();
 
         $reversalTests = [
             $baseTime->durationSince($futureTime),

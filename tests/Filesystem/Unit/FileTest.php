@@ -487,8 +487,8 @@ final class FileTest extends TestCase
         )->unwrap();
 
         $times = FileTimes::new()
-            ->setModified($modTime)
-            ->setAccessed($accessTime);
+            ->withModified($modTime)
+            ->withAccessed($accessTime);
 
         $result = $file->setTimes($times);
         $this->assertTrue($result->isOk());

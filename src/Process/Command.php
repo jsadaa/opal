@@ -57,34 +57,34 @@ final readonly class Command
         );
     }
 
-    public function arg(string | Str $arg): self
+    public function withArg(string | Str $arg): self
     {
         return new self(
-            $this->builder->arg($arg),
+            $this->builder->withArg($arg),
             $this->pipeline,
             $this->timeout,
         );
     }
 
-    public function workingDirectory(string | Path $path): self
+    public function withWorkingDirectory(string | Path $path): self
     {
         return new self(
-            $this->builder->workingDirectory($path),
+            $this->builder->withWorkingDirectory($path),
             $this->pipeline,
             $this->timeout,
         );
     }
 
-    public function env(string | Str $var, string | Str $value): self
+    public function withEnv(string | Str $var, string | Str $value): self
     {
         return new self(
-            $this->builder->env($var, $value),
+            $this->builder->withEnv($var, $value),
             $this->pipeline,
             $this->timeout,
         );
     }
 
-    public function timeout(int | Duration $timeout): self
+    public function withTimeout(int | Duration $timeout): self
     {
         $duration = match (true) {
             $timeout instanceof Duration => $timeout,
@@ -101,10 +101,10 @@ final readonly class Command
     /**
      * Configures input/output streams.
      */
-    public function streams(ProcessStreams $streams): self
+    public function withStreams(ProcessStreams $streams): self
     {
         return new self(
-            $this->builder->streams($streams),
+            $this->builder->withStreams($streams),
             $this->pipeline,
             $this->timeout,
         );
@@ -116,7 +116,7 @@ final readonly class Command
     public function fromFile(string | Path $path): self
     {
         return new self(
-            $this->builder->stdin(StreamDescriptor::file($path, 'r')),
+            $this->builder->withStdin(StreamDescriptor::file($path, 'r')),
             $this->pipeline,
             $this->timeout,
         );
@@ -128,7 +128,7 @@ final readonly class Command
     public function toFile(string | Path $path): self
     {
         return new self(
-            $this->builder->stdout(StreamDescriptor::file($path, 'w')),
+            $this->builder->withStdout(StreamDescriptor::file($path, 'w')),
             $this->pipeline,
             $this->timeout,
         );
@@ -140,7 +140,7 @@ final readonly class Command
     public function errorToFile(string | Path $path): self
     {
         return new self(
-            $this->builder->stderr(StreamDescriptor::file($path, 'w')),
+            $this->builder->withStderr(StreamDescriptor::file($path, 'w')),
             $this->pipeline,
             $this->timeout,
         );
@@ -153,8 +153,8 @@ final readonly class Command
     {
         return new self(
             $this->builder
-                ->stdout(StreamDescriptor::null())
-                ->stderr(StreamDescriptor::null()),
+                ->withStdout(StreamDescriptor::null())
+                ->withStderr(StreamDescriptor::null()),
             $this->pipeline,
             $this->timeout,
         );
@@ -303,18 +303,18 @@ final readonly class Command
                 $stdoutResult = $prevProcess->stdout();
 
                 if ($stdoutResult->isSome()) {
-                    $builder = $builder->stdin(
+                    $builder = $builder->withStdin(
                         StreamDescriptor::resource($stdoutResult->unwrap()),
                     );
                 }
             }
 
             if ($index < $builders->size() - 1) {
-                $currentStreams = $builder->getStreams();
+                $currentStreams = $builder->streams();
                 $stdoutDesc = $currentStreams->get(FileDescriptor::stdout());
 
                 if ($stdoutDesc->isNone() || $stdoutDesc->unwrap()->isPipe()) {
-                    $builder = $builder->stdout(StreamDescriptor::pipe('w'));
+                    $builder = $builder->withStdout(StreamDescriptor::pipe('w'));
                 }
             }
 

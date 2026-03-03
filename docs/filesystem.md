@@ -329,15 +329,15 @@ $file->close();
 #### Set Times
 
 > [!WARNING]
-> Creation time (`setCreated`) only takes effect on Windows and macOS. On Linux, this timestamp is silently ignored.
+> Creation time (`withCreated`) only takes effect on Windows and macOS. On Linux, this timestamp is silently ignored.
 
 Sets multiple timestamps at once. `FileTimes` uses an immutable builder pattern where each setter returns a new instance.
 
 ```php
 $now = SystemTime::now();
 $times = FileTimes::new()
-    ->setAccessed($now)
-    ->setModified($now);
+    ->withAccessed($now)
+    ->withModified($now);
 
 $file = File::open('/path/to/document.txt')->unwrap();
 $file->setTimes($times)->unwrap();
@@ -525,9 +525,9 @@ $times = FileTimes::new(); // No timestamps set
 $now = SystemTime::now();
 
 $times = FileTimes::new()
-    ->setAccessed($now)
-    ->setModified($now)
-    ->setCreated($now); // Only effective on Windows/macOS
+    ->withAccessed($now)
+    ->withModified($now)
+    ->withCreated($now); // Only effective on Windows/macOS
 ```
 
 ### Getting Times
@@ -535,7 +535,7 @@ $times = FileTimes::new()
 Each getter returns `Option<SystemTime>`.
 
 ```php
-$times = FileTimes::new()->setModified(SystemTime::now());
+$times = FileTimes::new()->withModified(SystemTime::now());
 
 $times->modified()->isSome(); // true
 $times->accessed()->isSome(); // false
@@ -687,7 +687,7 @@ $perms->mode(); // int (raw mode value)
 
 ```php
 $perms = Permissions::of(0644);
-$execPerms = $perms->setMode(0755); // Returns new Permissions
+$execPerms = $perms->withMode(0755); // Returns new Permissions
 ```
 
 ### Application

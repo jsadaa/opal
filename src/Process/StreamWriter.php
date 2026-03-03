@@ -84,12 +84,22 @@ final class StreamWriter
         );
     }
 
-    public function withAutoFlush(bool $enabled = true): self
+    public function withAutoFlush(): self
     {
         return new self(
             $this->stream,
             $this->bufferSize,
-            $enabled,
+            true,
+            $this->lineEnding,
+        );
+    }
+
+    public function withoutAutoFlush(): self
+    {
+        return new self(
+            $this->stream,
+            $this->bufferSize,
+            false,
             $this->lineEnding,
         );
     }

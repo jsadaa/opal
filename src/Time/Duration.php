@@ -160,7 +160,7 @@ final readonly class Duration
      * @return self A new Duration instance
      * @psalm-pure
      */
-    public static function ofMins(int $minutes): self
+    public static function ofMinutes(int $minutes): self
     {
         return new self($minutes * self::SECONDS_PER_MINUTE, 0);
     }

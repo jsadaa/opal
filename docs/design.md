@@ -203,7 +203,7 @@ The library addresses this with a **two-tier architecture**:
 | **Process** | `Command` / `ProcessBuilder` | `Process` |
 | **Filesystem** | `Directory`, `Link` (static ops) | `File` (handle-based) |
 
-**Immutable tier** — `Command` builds process configurations immutably (each `arg()` returns a new instance). `Directory` and `Link` provide stateless static methods for directory and link operations. `Permissions` is a pure value object for mode bits.
+**Immutable tier** — `Command` builds process configurations immutably (each `withArg()` returns a new instance). `Directory` and `Link` provide stateless static methods for directory and link operations. `Permissions` is a pure value object for mode bits.
 
 **Mutable tier** — `Process` wraps a running process with its stdin/stdout/stderr streams. `File` wraps an open file descriptor with seek, read, and write operations. Both follow the pattern: explicit `close()` with a `__destruct` safety net.
 

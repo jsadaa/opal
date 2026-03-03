@@ -218,8 +218,9 @@ $duration = Duration::ofHours(2); // 7200 seconds
 #### From Minutes
 
 ```php
-$duration = Duration::ofMins(30); // 1800 seconds
+$duration = Duration::ofMinutes(30); // 1800 seconds
 ```
+
 
 #### From Days
 
@@ -240,7 +241,7 @@ These methods return the total duration expressed in the target unit.
 #### To Seconds
 
 ```php
-$duration = Duration::ofMins(2);
+$duration = Duration::ofMinutes(2);
 $duration->toSeconds(); // 120
 ```
 

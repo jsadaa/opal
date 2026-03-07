@@ -565,7 +565,7 @@ final readonly class Double implements \Stringable
      * Returns the integer part of this Double by truncating
      *
      */
-    public function trunc(): Integer
+    public function truncate(): Integer
     {
         return Integer::of((int) $this->value);
     }
@@ -574,7 +574,7 @@ final readonly class Double implements \Stringable
      * Returns the fractional part of this Double
      *
      */
-    public function fract(): self
+    public function fractional(): self
     {
         return new self($this->value - \floor($this->value));
     }

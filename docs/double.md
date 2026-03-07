@@ -563,10 +563,10 @@ Returns the integer part of this Double by removing the fractional digits.
 
 ```php
 $double = Double::of(3.7);
-$truncated = $double->trunc(); // Double::of(3.0)
+$truncated = $double->truncate(); // Double::of(3.0)
 
 $negative = Double::of(-3.7);
-$truncated = $negative->trunc(); // Double::of(-3.0)
+$truncated = $negative->truncate(); // Double::of(-3.0)
 ```
 
 #### Fractional Part
@@ -575,7 +575,7 @@ Returns the fractional part of this Double.
 
 ```php
 $double = Double::of(3.75);
-$fractional = $double->fract(); // Double::of(0.75)
+$fractional = $double->fractional(); // Double::of(0.75)
 ```
 
 ## Constants

@@ -239,26 +239,26 @@ final class DoubleBasicOperationsTest extends TestCase
         $this->assertSame(-3, $d->ceil()->toInt());
     }
 
-    public function testTrunc(): void
+    public function testTruncate(): void
     {
         $a = Double::of(3.2);
         $b = Double::of(3.8);
         $c = Double::of(-3.2);
         $d = Double::of(-3.8);
 
-        $this->assertSame(3, $a->trunc()->toInt());
-        $this->assertSame(3, $b->trunc()->toInt());
-        $this->assertSame(-3, $c->trunc()->toInt());
-        $this->assertSame(-3, $d->trunc()->toInt());
+        $this->assertSame(3, $a->truncate()->toInt());
+        $this->assertSame(3, $b->truncate()->toInt());
+        $this->assertSame(-3, $c->truncate()->toInt());
+        $this->assertSame(-3, $d->truncate()->toInt());
     }
 
-    public function testFract(): void
+    public function testFractional(): void
     {
         $a = Double::of(3.25);
         $b = Double::of(-3.25);
 
-        $this->assertSame(0.25, $a->fract()->toFloat());
-        $this->assertSame(0.75, $b->fract()->toFloat());
+        $this->assertSame(0.25, $a->fractional()->toFloat());
+        $this->assertSame(0.75, $b->fractional()->toFloat());
     }
 
     public function testMap(): void

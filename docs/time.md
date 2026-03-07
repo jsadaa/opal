@@ -1,12 +1,6 @@
 # Time
 
-The Time module provides two immutable types for working with time: `SystemTime` and `Duration`. SystemTime represents a specific moment in time (seconds since the Unix epoch with nanosecond precision), while Duration represents a span of time. Both types offer safe arithmetic with overflow checks, returning Result types when operations can fail. Type safety is enforced via static analysis only (no runtime type checking).
-
-The Time module is particularly useful when you need to:
-- Capture timestamps and measure elapsed time
-- Perform safe time arithmetic without risking silent overflow
-- Convert between time units with high precision
-- Interoperate with PHP's DateTimeImmutable
+Two immutable types: `SystemTime` (instant since Unix epoch, nanosecond precision) and `Duration` (time span). Arithmetic operations return `Result` to handle overflow safely.
 
 ## Table of Contents
 
@@ -469,5 +463,3 @@ $d->isZero(); // true
 $d = Duration::ofSeconds(1);
 $d->isZero(); // false
 ```
-
-Remember that both SystemTime and Duration are immutable: every operation returns a new instance rather than modifying the original. Operations that can overflow or fail always return a Result, ensuring that error cases are explicitly handled by the caller.

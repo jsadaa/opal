@@ -1,6 +1,8 @@
-# Str (String)
+# Str
 
-The `Str` class is an immutable string type that provides a rich set of operations for safely handling text and offers strong UTF-8 support.
+Immutable UTF-8 string type. `Str` is the primary wrapper type in Opal — used throughout the library for text (file content, command output, formatted messages).
+
+**When to use `Str` vs native `string`:** Module APIs that produce text (`File::readAll()`, `Command::output()`, `Fmt::str()`) return `Str`. For simple string constants or interop with PHP functions, native `string` works fine — call `->toString()` to exit the `Str` world, or `Str::of()` to enter it.
 
 ## Table of Contents
 
@@ -24,10 +26,7 @@ The `Str` class is an immutable string type that provides a rich set of operatio
 
 ### From String
 
-Creates a new Str instance from a string value.
-
 ```php
-// Create from a plain string
 $str = Str::of('Hello world');
 ```
 
@@ -39,20 +38,11 @@ $str = Str::of('Hello world');
 
 ### Empty String
 
-Creates a new empty Str instance.
-
 ```php
-// Create an empty string
 $emptyStr = Str::new();
-```
 
-### Clear
-
-Returns a new empty Str instance.
-
-```php
-$str = Str::of('Hello');
-$emptyStr = $str->clear(); // Creates a new empty string
+// Or clear an existing one
+$emptyStr = Str::of('Hello')->clear();
 ```
 
 ## Basic Operations
@@ -795,13 +785,7 @@ $str->eq('World'); // false
 
 ## Error Handling
 
-The Str class uses the Option and Result types for error handling:
-
-- Methods that might return no value (like `get()` and `find()`) return an `Option<T>` type
-- Parsing methods (like `parseInteger()`) return a `Result<T, E>` type
-- Methods that modify the string return a new `Str` instance
-
-This enables monadic chaining across operations:
+Methods that might return no value (`get()`, `find()`) return `Option`. Parsing methods return `Result`. Methods that transform text return a new `Str`.
 
 ```php
 // Cross-module pipeline: read file, find a key, parse its value
@@ -810,5 +794,5 @@ $port = File::withOpen('/etc/config', fn(File $f): Result => $f->readAll())
     ->map(fn(Sequence $lines) => $lines->find(fn(Str $l) => $l->startsWith('port=')))
     ->flatMap(fn(Option $line) => $line->toResult(new \RuntimeException('Key not found')))
     ->map(fn(Str $line) => $line->skip(5))
-    ->flatMap(fn(Str $val) => $val->parseInteger());
+    ->flatMap(fn(Str $val) => $val->parseInt());
 ```

@@ -1,12 +1,6 @@
 # Set
 
-Set is an immutable collection of unique values that provides mathematical set operations and functional programming methods. It is backed by a `Map<T, bool>` internally, inheriting its O(1) lookup performance. Type safety is enforced via static analysis only (no runtime type checking). Set implements `Countable` and `IteratorAggregate`, allowing use with `count()` and `foreach`.
-
-Sets are particularly useful when you need to:
-- Maintain a collection of unique elements
-- Perform set operations (union, intersection, difference)
-- Check membership efficiently
-- Apply functional transformations while preserving uniqueness
+`Set<T>` is an immutable collection of unique values with O(1) membership testing. Backed by `Map<T, bool>` internally. Supports mathematical set operations (union via `append()`, intersection, difference). Implements `Countable` and `IteratorAggregate`.
 
 ## Table of Contents
 
@@ -30,6 +24,9 @@ Creates a new Set from individual elements. Duplicates are automatically removed
 ```php
 $set = Set::of(1, 2, 3, 4, 5);
 $set = Set::of('apple', 'banana', 'cherry');
+
+// Variadic
+$set = Set::of(...$records);
 
 // Duplicates are ignored
 $set = Set::of(1, 2, 2, 3, 3, 3);
@@ -346,5 +343,3 @@ $numbers = Set::of(1, 2, 3);
 // Psalm infers Set<string>
 $tags = Set::of('php', 'rust');
 ```
-
-Remember that Set is immutable: every operation returns a new Set instance rather than modifying the original.

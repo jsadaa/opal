@@ -1,8 +1,6 @@
 # IO Module
 
-The IO module provides static methods for reading from stdin and writing to stdout/stderr. All operations return `Result` types for type-safe error handling. When format arguments are provided, messages are formatted via `Fmt::str()`.
-
-This module handles the **current process's standard streams** — it is distinct from the Filesystem module (`File`, `Directory`, `Link`) and `Process` (external process management).
+Static methods for reading from stdin and writing to stdout/stderr. All operations return `Result`. When format arguments are provided, messages are formatted via [`Fmt::str()`](./fmt.md). Distinct from [Filesystem](./filesystem.md) (file I/O) and [Process](./process.md) (external process streams).
 
 ## Table of Contents
 
@@ -193,15 +191,11 @@ IO::println('Ratio: {}', Double::of(3.14));
 // Escaped braces
 IO::println('Use {{}} for placeholders');
 // stdout: "Use {} for placeholders\n"
-
-// Integer and Double are Stringable — pass directly
-IO::println('Count: {}', Integer::of(42));
-IO::println('Ratio: {}', Double::of(3.14));
 ```
 
 ## Error Handling
 
-All IO operations return `Result` types with dedicated error classes in the `Opal\Io\Error` namespace.
+All IO operations return `Result` types with dedicated error classes in the `Opal\Io\Exception` namespace.
 
 ### Error types
 

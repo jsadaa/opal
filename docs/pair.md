@@ -1,11 +1,6 @@
 # Pair
 
-Pair is an immutable, generic container that holds exactly two values of potentially different types. It is the simplest composite type in Opal's collection module, useful for associating two related values without defining a dedicated class. Type safety is enforced via static analysis only (no runtime type checking).
-
-Pairs are particularly useful when you need to:
-- Return two values from a function
-- Associate a key with a value
-- Work with zipped Sequences or Map entries
+`Pair<A, B>` holds exactly two values of potentially different types. It is the element type produced by `Sequence::zip()` and `Map` iteration. Use it to associate two related values without defining a dedicated class.
 
 ## Table of Contents
 
@@ -54,17 +49,28 @@ $names = Sequence::of('Alice', 'Bob', 'Charlie');
 $scores = Sequence::of(95, 78, 92);
 $zipped = $names->zip($scores); // Sequence<Pair<string, int>>
 
-$zipped->forEach(function (Pair $entry) {
-    echo $entry->first() . ': ' . $entry->second();
-});
+$zipped->forEach(
+    function (Pair $entry) {
+        echo $entry->first() . ': ' . $entry->second();
+    });
+    
 // Alice: 95
 // Bob: 78
 // Charlie: 92
 ```
 
-Pair can also be used to build key-value structures manually before inserting them into a Map or any other associative collection.
+Pair can also be used to build key-value structures manually before inserting them into a Map (or any associative collection).
 
 ```php
+$entries = Map::ofPairs(
+    Pair::of('x', 1),
+    Pair::of('y', 2),
+    Pair::of('z', 3),
+);
+
+$entry = $entries->find(fn(string $key, int $value) => $value === 2);
+// Option::some(Pair::of('y', 2))
+
 $entries = Sequence::of(
     Pair::of('x', 1),
     Pair::of('y', 2),
@@ -74,5 +80,3 @@ $entries = Sequence::of(
 $entry = $entries->find(fn(Pair $p) => $p->first() === 'y');
 // Option::some(Pair::of('y', 2))
 ```
-
-Remember that Pair is immutable: the values it holds cannot be changed after creation.

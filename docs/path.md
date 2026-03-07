@@ -1,12 +1,6 @@
 # Path
 
-Path is an immutable representation of a filesystem path that provides safe, expressive methods for inspecting and manipulating Unix paths. Rather than working with raw strings, Path encapsulates path logic and returns Option or Result types where operations can fail. Type safety is enforced via static analysis only (no runtime type checking).
-
-Path is particularly useful when you need to:
-- Inspect or decompose filesystem paths without string manipulation
-- Build paths by joining components safely
-- Query the filesystem for existence, type, or canonicalized form
-- Ensure consistent, readable path handling across your application
+Immutable Unix path type. Wraps path logic and returns `Option` or `Result` where operations can fail, instead of raw string manipulation. Used throughout the [Filesystem](./filesystem.md) and [Process](./process.md) modules.
 
 ## Table of Contents
 
@@ -256,19 +250,17 @@ $path = Path::of('/home/user/project');
 $str = $path->toStr(); // Str::of('/home/user/project')
 ```
 
-## Type Safety
-
-Path is immutable: every manipulation method returns a new Path instance rather than modifying the original. Operations that can fail (canonicalization, prefix stripping) return a `Result`, and operations that may produce no value (parent, extension, file name) return an `Option`. This ensures that path handling is explicit and that error cases are always addressed by the caller.
+## Composition
 
 ```php
-// Safe chaining with Option
+// Option chaining: extract and transform
 $ext = Path::of('/home/user/file.txt')
     ->extension()
     ->map(fn(Str $e) => $e->toString()); // Option::some('txt')
 
-// Safe chaining with Result
+// Result chaining: canonicalize then join
 $canonical = Path::of('/tmp')
     ->canonicalize()
-    ->map(fn(Path $p) => $p->join(Path::of('data')));
+    ->map(fn(Path $path) => $path->join(Path::of('data')));
 // Result::ok(Path::of('/private/tmp/data')) on macOS
 ```

@@ -1,6 +1,6 @@
 # Fmt (Formatting)
 
-The `Fmt` class provides string formatting with positional and named placeholders, inspired by Rust's `format!` macro. It returns `Str` instances for seamless integration with the rest of the library.
+String formatting with positional and named placeholders, inspired by Rust's `format!` macro. Returns `Str` instances. Used internally by [`IO::println`](./io.md) and friends.
 
 ## Table of Contents
 

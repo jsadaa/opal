@@ -1,12 +1,6 @@
 # Map
 
-Map is an immutable, homogeneous collection of key-value pairs where keys are unique. All values must be of the same type `V`. It provides O(1) lookups for both scalar and object keys through a dual-storage architecture. Type safety is enforced via static analysis only (no runtime type checking). Map implements `Countable` and `IteratorAggregate`, allowing use with `count()` and `foreach`.
-
-Maps are particularly useful when you need to:
-- Associate values with unique keys
-- Perform fast lookups by key
-- Maintain a dictionary-like structure with functional operations
-- Use objects as keys with identity-based comparison
+`Map<K, V>` is an immutable key-value collection with O(1) lookups. Supports both scalar and object keys (object keys use identity comparison via `spl_object_id()`). Implements `Countable` and `IteratorAggregate`.
 
 > [!NOTE]
 > Object keys are compared by identity using `spl_object_id()`. The Map holds strong references to object keys, preventing garbage collection and ensuring ID stability.
@@ -384,17 +378,12 @@ $roles->containsKey($user3);   // false (different instance)
 
 ## Type Safety
 
-Type safety in Map is enforced through static analysis tools like Psalm. Both key and value types are tracked via generics.
+Types are enforced by Psalm, not at runtime:
 
 ```php
 // Psalm infers Map<string, int>
 $map = Map::of('a', 1)->add('b', 2);
 
-// This will fail static analysis: wrong value type
+// This will fail static analysis — wrong value type
 // $map->add('c', 'three');
-
-// Psalm infers Map<string, string>
-$config = Map::of('host', 'localhost')->add('port', '8080');
 ```
-
-Remember that Map is immutable: every operation returns a new Map instance rather than modifying the original.

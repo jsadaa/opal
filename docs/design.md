@@ -11,10 +11,12 @@
 
 ## Principles
 
+This document explains the "why" behind the library's design choices. For API details, see the individual module docs.
+
 - **Type safety through static analysis** (no runtime type checking)
 - **Immutable data structures** with method chaining
 - **Functional programming patterns** (map, filter, fold, flatMap)
-- **Explicit error handling** with `Option` and `Result` types instead of exceptions or nulls
+- **Explicit error handling** with [`Option`](./option.md) and [`Result`](./result.md) types instead of exceptions or nulls
 
 ## When to Throw vs When to Return `Result`
 
@@ -39,9 +41,9 @@ This means `Fmt::str()` deliberately throws rather than returning `Result`. Form
 
 The library distinguishes between **wrapper types** used as rich toolboxes and **native types** used for simple values:
 
-- **`Str`** is the primary wrapper type — used everywhere for UTF-8 safety, 50+ chainable methods, and immutability guarantees. `size()` and `byteSize()` return native `int`.
-- **`Integer` / `Double`** are **opt-in math toolboxes** — use them when you need advanced chaining (overflow checking, logarithms, trigonometry, bitwise operations, etc.). They are not imposed by module APIs.
-- **Module APIs** (`Sequence`, `Map`, `Set`, `Duration`, `SystemTime`, `File`, `Metadata`, `Permissions`, `Process`) return **native `int` / `float`** for simple values like sizes, counts, timestamps, and PIDs.
+- **[`Str`](./str.md)** is the primary wrapper type — used everywhere for UTF-8 safety, 50+ chainable methods, and immutability guarantees. `size()` and `byteSize()` return native `int`.
+- **[`Integer`](./integer.md) / [`Double`](./double.md)** are **opt-in math toolboxes** — use them when you need advanced chaining (overflow checking, logarithms, trigonometry, bitwise operations, etc.). They are not imposed by module APIs.
+- **Module APIs** ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`Duration`](./time.md), `SystemTime`, [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return **native `int` / `float`** for simple values like sizes, counts, timestamps, and PIDs.
 - **Bridges**: `Integer::of($value)` enters the math world, `->toInt()` exits. `Str::parseInt()` / `Str::parseFloat()` return native types; `Str::parseInteger()` / `Str::parseDouble()` return wrapper types.
 
 ```php
@@ -117,8 +119,8 @@ $port = $config
 
 // Result -> Option with toOption() (drop the error)
 $content = File::withOpen(
-    '/optional.txt', 
-    fn(File $file): Result => $f->readAll(),
+    '/optional.txt',
+    fn(File $file): Result => $file->readAll(),
 )->toOption(); // Some(Str) or None — error discarded
 ```
 
@@ -129,9 +131,9 @@ The real power emerges when chaining across modules — each step can fail indep
 ```php
 // File -> JSON -> Validation -> Domain object
 $settings = File::withOpen(
-    '/app/config.json', 
+    '/app/config.json',
     fn(File $file): Result => $file
-        ->readAll(), // Result<Str, FileNotFound|...>
+        ->readAll() // Result<Str, ReadFailed>
         ->map(fn(Str $s) => $s->toString())
         ->flatMap(fn(string $json) => Json::decode($json)) // Result<array, JsonDecodingError>
 )
@@ -178,28 +180,6 @@ let result: Vec<_> = vec.iter().map(|x| x * 2).filter(...).collect();
 
 Immutability introduces a memory cost (more frequent copies). In PHP, clarity and safety generally outweigh micro-optimizations, but this is worth considering for performance-critical paths with large collections.
 
-### Adapting to PHP Idioms
-
-- **Immutable method chaining** is favored over in-place mutation
-- **Fluent interfaces** inspired by the Builder pattern rather than Rust traits
-
-For example:
-
-```php
-// Instead of mutating a String as in Rust:
-let mut s = String::of("Hello");
-s.push_str(", World");
-
-// Opal uses immutability:
-$s = Str::of("Hello");
-$s = $s->append(Str::of(", World"));
-
-// Or
-$s = Str::of("Hello")->append(", World"); // Each method that potentially mutates the underlying resource returns a new instance
-```
-
-This approach reflects a hybrid between Rust's conceptual strengths and PHP's practical realities.
-
 ## The Exception: Mutable Handles for OS Resources
 
 While immutability is the default for all value types, some objects wrap **mutable OS resources** (file descriptors, process handles) that are inherently stateful. Forcing immutability on these would introduce real costs:
@@ -212,10 +192,10 @@ The library addresses this with a **two-tier architecture**:
 
 | | Configuration (immutable) | OS Resource (mutable) |
 |---|---|---|
-| **Process** | `Command` / `ProcessBuilder` | `Process` |
-| **Filesystem** | `Directory`, `Link` (static ops) | `File` (handle-based) |
+| **[Process](./process.md)** | `Command` / `ProcessBuilder` | `Process` |
+| **[Filesystem](./filesystem.md)** | `Directory`, `Link` (static ops) | `File` (handle-based) |
 
-**Immutable tier** — `Command` builds process configurations immutably (each `withArg()` returns a new instance). `Directory` and `Link` provide stateless static methods for directory and link operations. `Permissions` is a pure value object for mode bits.
+**Immutable tier** — `Command` builds process configurations immutably (each `withArg()` returns a new instance). `Directory` and `Link` provide stateless static methods. `Permissions` is a pure value object for mode bits.
 
 **Mutable tier** — `Process` wraps a running process with its stdin/stdout/stderr streams. `File` wraps an open file descriptor with seek, read, and write operations. Both follow the pattern: explicit `close()` with a `__destruct` safety net.
 

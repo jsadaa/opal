@@ -1,6 +1,6 @@
 # Integer
 
-The `Integer` class is an immutable wrapper around PHP's native integers, providing safe operations with overflow handling and arithmetic functionality.
+Immutable wrapper for overflow-safe integer arithmetic. `Integer` is an **opt-in toolbox** — module APIs return native `int` for simple values (sizes, counts, timestamps). Use `Integer` when you need checked/saturating arithmetic or want to chain math operations through `Result`. See [Design: Type Strategy](./design.md#type-strategy--native-types-vs-wrapper-types) for the rationale.
 
 ## Table of Contents
 

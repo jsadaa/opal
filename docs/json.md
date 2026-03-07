@@ -1,9 +1,6 @@
 # Json Module
 
-> [!NOTE]
-> **Design Philosophy**: This module is a thin, safe wrapper around PHP's native `json_encode`, `json_decode`, and `json_validate` functions. Instead of throwing exceptions or returning `false`, all operations return `Result` types with dedicated error classes, consistent with the rest of the library.
-
-The Json module provides immutable, type-safe JSON encoding, decoding, and validation.
+Thin, safe wrapper around PHP's `json_encode`, `json_decode`, and `json_validate`. Returns `Result` types instead of throwing or returning `false`.
 
 ## Table of Contents
 

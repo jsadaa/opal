@@ -1,6 +1,6 @@
 # Double
 
-The `Double` class is an immutable wrapper around PHP's floating-point numbers, providing safe operations with  mathematical functionality and proper error handling.
+Immutable wrapper for floating-point arithmetic with mathematical functions. Like `Integer`, `Double` is an **opt-in toolbox** — use it when you need chaining, trigonometry, logarithms, or explicit rounding control. Module APIs return native `float` for simple values. See [Design: Type Strategy](./design.md#type-strategy--native-types-vs-wrapper-types) for the rationale.
 
 ## Table of Contents
 

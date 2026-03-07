@@ -1,12 +1,6 @@
 # Sequence
 
-Sequence is an ordered, immutable collection of elements of the same type that provides a rich set of functional operations. Type safety is enforced via static analysis only (no runtime type checking). Sequence implements `Countable` and `IteratorAggregate`, allowing use with `count()` and `foreach`.
-
-Sequences are particularly useful when you need to:
-- Maintain an ordered collection of items
-- Perform a series of transformations on a collection
-- Ensure your collection's data remains consistent throughout your application
-- Apply functional programming patterns
+`Sequence<T>` is an ordered, immutable collection with functional operations. It replaces PHP arrays for typed, predictable data pipelines. Every operation returns a new Sequence — the original is never modified. Implements `Countable` and `IteratorAggregate` for PHP interop.
 
 ## Table of Contents
 
@@ -24,32 +18,17 @@ Sequences are particularly useful when you need to:
 
 ## Creation
 
-### From Elements
-
-Creates a new collection from the given individual elements.
-
 ```php
-// Create a Sequence from individual elements
 $seq = Sequence::of(1, 2, 3, 4, 5);
-```
 
-### From Array
+// From an existing array (optimized for large datasets)
+$seq = Sequence::ofArray($records);
 
-Creates a new collection from the given array. This is a helper method to avoid performance issues with variadic arguments in the `Sequence::of` method when working with large arrays.
+// Empty
+$empty = Sequence::new();
 
-```php
-// Create a Sequence from an existing array
-$array = [1, 2, 3, 4, 5];
-$seq = Sequence::ofArray($array);
-```
-
-### Empty Sequence
-
-Creates a new empty collection.
-
-```php
-// Create an empty Sequence
-$emptySequence = Sequence::new();
+// Variadic
+$seq = Sequence::of(...$records);
 ```
 
 ## Basic Operations
@@ -319,7 +298,8 @@ $found = $seq->find(fn(Integer $n) => $n->gt(3)); // Option::some(Integer::of(4)
 $notFound = $seq->find(fn(Integer $n) => $n->gt(10)); // Option::none()
 
 // Chaining: find and transform
-$doubled = $seq->find(fn(Integer $n) => $n->gt(3))
+$doubled = $seq
+    ->find(fn(Integer $n) => $n->gt(3))
     ->map(fn(Integer $n) => $n->mul(2)); // Option::some(Integer::of(8))
 
 // Chaining: find or error
@@ -566,15 +546,12 @@ $empty = $seq->clear(); // Sequence []
 
 ## Type Safety
 
-Type safety in Sequence is enforced through static analysis tools like Psalm. When working with Sequence, it's recommended to maintain consistent types within a collection to ensure all operations behave as expected.
+Types are enforced by Psalm, not at runtime. Keep collections homogeneous:
 
 ```php
-// This will work at runtime but will fail static analysis
-$mixedSequence = Sequence::of(1, "two", 3.0);
+// Psalm infers Sequence<int>
+$numbers = Sequence::of(1, 2, 3);
 
-// This is the recommended approach
-$intSequence = Sequence::of(1, 2, 3);
-$strSequence = Sequence::of("one", "two", "three");
+// This will fail static analysis — mixed types
+// $mixed = Sequence::of(1, "two", 3.0);
 ```
-
-Remember that Sequence is immutable, so every operation returns a new Sequence instance rather than modifying the original. This ensures that your data remains consistent and predictable throughout your application.

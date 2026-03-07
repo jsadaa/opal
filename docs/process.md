@@ -1,6 +1,6 @@
 # Process Module
 
-The Process module provides a safe, immutable-where-possible API for spawning and managing OS processes. Commands are built immutably, shell interpretation is bypassed by default for security, and all I/O is wrapped in `Result` types. Classes that hold mutable OS resources (`Process`, `StreamReader`, `StreamWriter`) are intentionally not marked `@psalm-immutable`. The module covers child process spawning, I/O stream configuration, command pipelines, and output collection with timeout support. All operations use typed error classes instead of raw strings.
+Safe, immutable-builder API for spawning OS processes. Commands are built immutably; shell interpretation is bypassed for security; all I/O is wrapped in `Result`. Classes holding mutable OS resources (`Process`, `StreamReader`, `StreamWriter`) are intentionally not `@psalm-immutable`. See [Design: Mutable Resource Handles](./design.md#the-exception-mutable-handles-for-os-resources) for the rationale.
 
 ## Table of Contents
 
@@ -63,10 +63,9 @@ $cmd = Command::of('node')
     ->withEnv('NODE_ENV', 'production')
     ->withEnv('PORT', '3000');
 
-// Set timeout (int seconds, Integer, or Duration)
+// Set timeout
 $cmd = Command::of('make')
-    ->withTimeout(60)
-    ->withTimeout(Duration::ofMinutes(2));
+    ->withTimeout(60);
 ```
 
 ### Execution
@@ -76,33 +75,38 @@ $cmd = Command::of('make')
 Executes the command and returns the full `Output` on success, or an error on failure.
 
 > [!IMPORTANT]
-> `run()` returns `Result<Output, Output|...>`. When the process exits with a non-zero code, the error variant contains the `Output` object itself (with stdout and stderr), allowing inspection of output even on failure.
+> `run()` always returns `Ok(Output)` when the process executes, regardless of exit code. A non-zero exit code is not an error — check `Output::isSuccess()` instead. `Err` is only returned for spawn or I/O failures (invalid command, spawn failed, timeout, stream read error).
 
 ```php
 $result = Command::of('echo')
     ->withArg('hello')
-    ->run();
-
-$result->match(
-    fn(Output $output) => $output->stdout()->toString(), // "hello\n"
-    fn($error) => match (true) {
-        $error instanceof Output => $error->stderr()->toString(),
-        $error instanceof ProcessTimeout => 'Timed out',
-        default => $error->getMessage(),
-    },
-);
+    ->run()
+    ->match(
+        fn(Output $output) => $output->isSuccess()
+            ? $output->stdout()->toString() // "hello\n"
+            : 'Failed: ' . $output->stderr()->toString(),
+        fn($error) => match (true) {
+            $error instanceof ProcessTimeout => 'Timed out',
+            $error instanceof ProcessSpawnFailed => 'Could not start',
+            default => $error->getMessage(),
+        },
+    );
 ```
 
 Monadic composition on the result:
 
 ```php
 // Chain on success: extract and transform output
-$lines = Command::of('ls')->withArg('-la')->run()
-    ->map(fn(Output $o) => $o->stdout())
-    ->map(fn(Str $s) => $s->lines());
+$lines = Command::of('ls')
+    ->withArg('-la')
+    ->run()
+    ->map(fn(Output $output) => $output->stdout())
+    ->map(fn(Str $content) => $content->lines());
 
 // flatMap: run command then decode its output
-$config = Command::of('cat')->withArg('config.json')->output()
+$config = Command::of('cat')
+    ->withArg('config.json')
+    ->output()
     ->flatMap(fn(Str $content) => Json::decode($content->toString()));
 ```
 
@@ -122,13 +126,20 @@ Monadic composition:
 
 ```php
 // Transform output
-$version = Command::of('php')->withArg('--version')->output()
-    ->map(fn(Str $s) => $s->lines()->first())
+$version = Command::of('php')
+    ->withArg('--version')
+    ->output()
+    ->map(fn(Str $content) => $content->lines()->first())
     ->flatMap(fn(Option $first) => $first->toResult(new \RuntimeException('No output')));
 
 // Fallback with orElse
-$content = Command::of('cat')->withArg('/etc/app.conf')->output()
-    ->orElse(fn() => Command::of('cat')->withArg('/etc/app.conf.default')->output());
+$content = Command::of('cat')
+    ->withArg('/etc/app.conf')
+    ->output()
+    ->orElse(fn() => Command::of('cat')
+        ->withArg('/etc/app.conf.default')
+        ->output()
+    );
 ```
 
 #### spawn()
@@ -151,10 +162,17 @@ if ($result->isOk()) {
 Monadic composition with spawn and output collection:
 
 ```php
-$result = Command::of('grep')->withArg('-r')->withArg('TODO')->withArg('src/')
+$result = Command::of('grep')
+    ->withArg('-r')
+    ->withArg('TODO')
+    ->withArg('src/')
     ->spawn()
-    ->flatMap(fn(Process $p) => $p->output(Duration::ofSeconds(10)))
-    ->map(fn(Output $o) => $o->stdout()->lines()->size());
+    ->flatMap(fn(Process $process) => $process->output(Duration::ofSeconds(10)))
+    ->map(fn(Output $output) => $output
+        ->stdout()
+        ->lines()
+        ->size()
+    );
 ```
 
 ### I/O Redirection
@@ -231,6 +249,7 @@ $result->match(
         $error instanceof InvalidCommand => 'Empty command',
         $error instanceof InvalidWorkingDirectory => $error->getMessage(),
         $error instanceof ProcessSpawnFailed => 'Failed to start process',
+        default => $error->getMessage(),
     },
 );
 ```
@@ -349,7 +368,10 @@ Monadic composition on pipeline results:
 
 ```php
 // Chain pipeline result: count PHP files
-$count = Command::of('find')->withArg('.')->withArg('-name')->withArg('*.php')
+$count = Command::of('find')
+    ->withArg('.')
+    ->withArg('-name')
+    ->withArg('*.php')
     ->pipe(Command::of('wc')->withArg('-l'))
     ->output()
     ->map(fn(Str $s) => $s->trim())
@@ -579,12 +601,14 @@ All error types can be pattern-matched in `Result` handlers:
 ```php
 $result = Command::of('nonexistent-command')->run();
 
-$result->match(
-    fn(Output $output) => 'Success: ' . $output->stdout()->toString(),
+echo $result->match(
+    fn(Output $output) => $output->isSuccess()
+        ? 'OK: ' . $output->stdout()->toString()
+        : 'Exited with code ' . $output->exitCode() . ': ' . $output->stderr()->toString(),
     fn($error) => match (true) {
-        $error instanceof Output => 'Process failed: ' . $error->stderr()->toString(),
         $error instanceof ProcessSpawnFailed => 'Could not start process',
         $error instanceof ProcessTimeout => 'Process timed out',
+        $error instanceof StreamReadFailed => 'Could not read output',
         default => 'Error: ' . $error->getMessage(),
     },
 );
@@ -594,14 +618,17 @@ Monadic composition for error normalization and fallback:
 
 ```php
 // mapErr to normalize errors
-$output = Command::of('make')->run()
+$output = Command::of('make')
+    ->run()
     ->mapErr(fn($e) => match(true) {
-        $e instanceof Output => new \RuntimeException($e->stderr()->toString()),
         $e instanceof ProcessTimeout => new \RuntimeException('Build timed out'),
+        $e instanceof ProcessSpawnFailed => new \RuntimeException('Build command not found'),
         default => $e,
     });
 
 // orElse for retry/fallback
-$result = Command::of('npm')->withArg('ci')->run()
+$result = Command::of('npm')
+    ->withArg('ci')
+    ->run()
     ->orElse(fn() => Command::of('npm')->withArg('install')->run());
 ```

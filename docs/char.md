@@ -1,6 +1,6 @@
 # Char
 
-The `Char` class is an immutable Unicode character type representing a single Unicode codepoint. Classification methods use `IntlChar` for full Unicode support beyond ASCII.
+Immutable Unicode character representing a single codepoint. Classification methods use `IntlChar` (ICU) for full Unicode support. For grapheme clusters or multi-character strings, use `Str` instead.
 
 ## Table of Contents
 

@@ -2,8 +2,32 @@
 
 Safe, immutable-builder API for spawning OS processes. Commands are built immutably; shell interpretation is bypassed for security; all I/O is wrapped in `Result`. Classes holding mutable OS resources (`Process`, `StreamReader`, `StreamWriter`) are intentionally not `@psalm-immutable`. See [Design: Mutable Resource Handles](./design.md#the-exception-mutable-handles-for-os-resources) for the rationale.
 
+## Choosing between Command and ProcessBuilder
+
+The Process module provides two builder APIs. The fundamental difference is **lifecycle management**: `Command` manages the full process lifecycle (spawn, collect output, close), while `ProcessBuilder` returns a raw `Process` handle that you control entirely.
+
+Think of it like `file_get_contents()` vs `fopen()`/`fread()`/`fclose()` — one handles everything, the other gives you direct control.
+
+| | Command | ProcessBuilder |
+|---|---|---|
+| **Lifecycle** | Managed — `run()` handles spawn, output collection, and cleanup | Manual — `spawn()` returns a `Process` you must close yourself |
+| **Execution modes** | `run()`, `output()`, `spawn()` | `spawn()` only |
+| **Pipeline** | Built-in `pipe()` | Not available |
+| **Timeout** | Built-in (30s default) | Manual via `Process::wait()` / `Process::output()` |
+| **Environment isolation** | `withEnv()` only (always inherits parent) | `withEnv()`, `withoutInheritEnv()`, `clearEnv()` |
+| **Bulk arguments** | One at a time (`withArg()`) | `withArg()` and `withArgs(array)` |
+| **Stream config** | Named helpers (`fromFile`, `toFile`, `quiet`) | Per-stream (`withStdin`, `withStdout`, `withStderr`) |
+| **Real-time I/O** | Not available | Write to stdin, read stdout/stderr incrementally |
+
+**Use `Command` when** you want to execute a command and get its result — the most common case. It handles resource cleanup, enforces timeouts, and supports pipelines out of the box.
+
+**Use `ProcessBuilder` when** you need to interact with a process while it runs (write to stdin, read output incrementally), require full environment control (`clearEnv`, `withoutInheritEnv`), or are building a wrapper that manages its own process lifecycle.
+
+`Command` exposes a `builder()` escape hatch to retrieve its inner `ProcessBuilder` when you need to cross over.
+
 ## Table of Contents
 
+- [Choosing between Command and ProcessBuilder](#choosing-between-command-and-processbuilder)
 - [Command](#command)
 - [ProcessBuilder](#processbuilder)
 - [Process](#process)
@@ -22,7 +46,9 @@ Safe, immutable-builder API for spawning OS processes. Commands are built immuta
 
 ## Command
 
-`Command` is the recommended entry point for most use cases. It provides a high-level, immutable, fluent API that wraps `ProcessBuilder` with sensible defaults (30-second timeout, default pipes, current working directory).
+`Command` is the recommended entry point for most use cases. It wraps `ProcessBuilder` with an immutable, fluent API and manages the full process lifecycle: spawning, output collection, timeout enforcement, and resource cleanup are all handled internally.
+
+Sensible defaults: 30-second timeout, piped stdin/stdout/stderr, current working directory.
 
 ### Creation
 
@@ -194,9 +220,31 @@ $cmd = Command::of('make')->quiet();
 $cmd = Command::of('cat')->withStreams(ProcessStreams::defaults());
 ```
 
+### Escape to ProcessBuilder
+
+When you need capabilities that `Command` does not expose (environment isolation, bulk arguments, per-stream descriptors), retrieve the inner `ProcessBuilder` with `builder()`:
+
+```php
+// Start with Command's convenience, then switch to ProcessBuilder for env isolation
+$process = Command::of('node')
+    ->withArg('server.js')
+    ->withEnv('PORT', '3000')
+    ->builder()                // ProcessBuilder
+    ->withoutInheritEnv()      // not available on Command
+    ->withArgs(['--verbose', '--watch'])
+    ->spawn()
+    ->unwrap();
+
+// Then manage the process
+$output = $process->output(Duration::ofSeconds(30));
+$process->close();
+```
+
 ## ProcessBuilder
 
-`ProcessBuilder` is the lower-level API used internally by `Command`. Use it directly when you need fine-grained control over process configuration that `Command` does not expose.
+`ProcessBuilder` is the lower-level API used internally by `Command`. Unlike `Command`, it exposes only `spawn()` and returns a raw `Process` handle — you are responsible for reading output, managing timeouts, and calling `close()` to release OS resources.
+
+This is the right choice when you need to **interact with a running process** (write to stdin, read output incrementally, react to partial results) or require **full environment control** (`withoutInheritEnv()`, `clearEnv()`) that `Command` does not expose.
 
 ### Creation and Configuration
 

@@ -91,7 +91,7 @@ final class IOTest extends TestCase
             ]));
             EXPR,
             null,
-            function (string $stderr): void {
+            function(string $stderr): void {
                 $data = \json_decode($stderr, true);
                 $this->assertTrue($data['isOk']);
                 $this->assertSame(Unit::class, $data['unwrapClass']);
@@ -132,7 +132,7 @@ final class IOTest extends TestCase
             ]));
             EXPR,
             null,
-            function (string $stderr): void {
+            function(string $stderr): void {
                 $data = \json_decode($stderr, true);
                 $this->assertTrue($data['isOk']);
                 $this->assertSame(Unit::class, $data['unwrapClass']);
@@ -174,7 +174,7 @@ final class IOTest extends TestCase
                 'unwrapClass' => get_class($result->unwrap()),
             ]));
             EXPR,
-            function (string $stdout): void {
+            function(string $stdout): void {
                 $data = \json_decode($stdout, true);
                 $this->assertTrue($data['isOk']);
                 $this->assertSame(Unit::class, $data['unwrapClass']);
@@ -216,7 +216,7 @@ final class IOTest extends TestCase
                 'unwrapClass' => get_class($result->unwrap()),
             ]));
             EXPR,
-            function (string $stdout): void {
+            function(string $stdout): void {
                 $data = \json_decode($stdout, true);
                 $this->assertTrue($data['isOk']);
                 $this->assertSame(Unit::class, $data['unwrapClass']);

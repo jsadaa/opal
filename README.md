@@ -131,12 +131,6 @@ Opal makes four deliberate choices. See the full [Design Documentation](./docs/d
 - **Functional composition** — `map`, `flatMap`, `filter`, `fold` on Option, Result, and collections
 - **Explicit error handling** — `Result` for foreseeable failures, `throw` only for programming errors
 
-### Constructor conventions
-
-- `of(...)` — primary constructor for all types
-- `new()` — empty instance (collections: `Sequence::new()`, `Map::new()`)
-- `ofArray(...)` — from an existing array (collections, optimized for large datasets)
-
 ## Requirements
 
 - **Unix-like OS** (Linux, macOS). Windows is not supported.

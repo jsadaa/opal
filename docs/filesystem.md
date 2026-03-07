@@ -205,10 +205,7 @@ File::withOpen(
 ```php
 File::withOpen(
     '/path/to/config.json',
-    static fn(File $file) => $file->writeAtomic(
-        Json::encode($config)
-            ->unwrapOr($defaultConfig),
-    ),
+    static fn(File $file) => $file->writeAtomic(Json::encode($config)->unwrapOr($defaultConfig)),
 )
     ->match(
         static fn(int $bytesWritten) => IO::println($bytesWritten),
@@ -226,8 +223,9 @@ Flushes buffered data to the OS. Returns `Result<Unit, WriteFailed>`.
 ```php
 File::withCreate(
     '/path/to/output.txt',
-    static fn(File $file) => $file->write('important data')
-        ->flatMap(fn(int $_) => $file->flush()),
+    static fn(File $file) => $file
+        ->write('important data')
+        ->flatMap(fn() => $file->flush()),
 )
     ->match(
         static fn() => IO::println('Flushed'),
@@ -244,7 +242,8 @@ Seeks to a specific byte offset from the beginning. Returns `Result<Unit, ReadFa
 ```php
 File::withOpen(
     '/path/to/data.bin',
-    static fn(File $file) => $file->seek(100)
+    static fn(File $file) => $file
+        ->seek(100)
         ->flatMap(fn() => $file->readChunk(16)),
 )
     ->match(
@@ -299,8 +298,9 @@ Gets a metadata snapshot for this file. See the [Metadata](#metadata) section fo
 ```php
 $sizeInKb = File::withOpen(
     '/path/to/doc.txt',
-    static fn(File $file): Result => $file->metadata()
-        ->map(fn(Metadata $m) => $m->size() / 1024),
+    static fn(File $file): Result => $file
+        ->metadata()
+        ->map(fn(Metadata $metadata) => $metadata->size() / 1024),
 )
     ->unwrapOr(0.0);
 ```
@@ -491,29 +491,31 @@ Directory::rename(Path::of('/old/dir'), Path::of('/new/dir'))->unwrap();
 Reads directory contents as a `Sequence<Path>`, automatically excluding `.` and `..` entries.
 
 ```php
-$entries = Directory::read('/var/log')->unwrap();
-
-$entries->forEach(
-    static function (Path $entry) {
-        $name = $entry->fileName()->unwrapOr(Str::of('[No Name]'));
-
-        if ($entry->isFile()) {
-            IO::println("File: {}", $name);
-        } elseif ($entry->isDir()) {
-            IO::println("Directory: {}", $name);
+Directory::read('/var/log')
+    ->unwrap()
+    ->forEach(
+        static function (Path $entry) {
+            $name = $entry->fileName()->unwrapOr(Str::of('[No Name]'));
+    
+            if ($entry->isFile()) {
+                IO::println("File: {}", $name);
+            } elseif ($entry->isDir()) {
+                IO::println("Directory: {}", $name);
+            }
         }
-    }
-});
+    );
 
 // Filter for .log files
-$logFiles = $entries->filter(
-    static fn(Path $entry) => $entry->isFile() && $entry
-        ->extension()
-        ->match(
-            fn($ext) => $ext->eq('log'),
-            fn() => false,
-        ),
-);
+$logFiles = Directory::read('/var/log')
+    ->unwrap()
+    ->filter(
+        static fn(Path $entry) => $entry->isFile() && $entry
+            ->extension()
+            ->match(
+                fn($ext) => $ext->eq('log'),
+                fn() => false,
+            ),
+    );
 ```
 
 ### Chmod
@@ -621,7 +623,7 @@ $type = FileType::ofMode($stat['mode']);
 $type = FileType::of('/path');
 
 $type->isFile(); // true for regular files
-$type->isDir();  // true for directories
+$type->isDir(); // true for directories
 $type->isSymLink(); // true for symbolic links
 ```
 
@@ -682,9 +684,9 @@ $metadata->size(); // int
 $metadata->permissions(); // Permissions
 
 // Timestamps
-$metadata->modified();  // SystemTime
-$metadata->accessed();  // SystemTime
-$metadata->created();   // SystemTime (ctime on Unix)
+$metadata->modified(); // SystemTime
+$metadata->accessed(); // SystemTime
+$metadata->created(); // SystemTime
 ```
 
 ### Reading Permissions from a Path
@@ -744,6 +746,7 @@ $file = File::open('/path/to/script.sh')->unwrap();
 $file->setPermissions(Permissions::of(0755))->unwrap();
 $file->close();
 
+// Scoped pattern
 File::withOpen(
     '/path/to/script.sh',
     static fn(File $file) => $file->setPermissions(Permissions::of(0755)),
@@ -783,7 +786,7 @@ All potentially failing operations return `Result` types. The error types reside
 ```php
 $result = File::withOpen(
     '/path/to/file.txt', 
-    static fn(File $f): Result => $f->readAll()
+    static fn(File $file): Result => $file->readAll(),
 );
 
 if ($result->isOk()) {
@@ -798,7 +801,7 @@ if ($result->isOk()) {
 ```php
 $content = File::withOpen(
     '/path/to/file.txt', 
-    static fn(File $f): Result => $f->readAll(),
+    static fn(File $file): Result => $file->readAll(),
 )
     ->match(
         static fn(Str $content) => $content->toString(),
@@ -927,11 +930,11 @@ $totalSize = Directory::read('/var/log')
                     ->map(fn(Metadata $metadata) => $metadata->size())
                     ->unwrapOr(0),
             )
-            ->fold(0, fn(int $acc, int $size) => $acc + $size)
+            ->fold(fn(int $acc, int $size) => $acc + $size, 0),
     )
     ->unwrapOr(0);
 
-IO::println("Recent logs: {} bytes", $totalSize);
+IO::println("Recent log: {} bytes", $totalSize);
 ```
 
 #### Atomic config update with backup
@@ -943,11 +946,11 @@ $updated = File::withOpen(
     '/etc/app/config.json', 
     static fn(File $file): Result => $file
         ->readAll()
-        ->map(fn(Str $s) => $s->toString())
+        ->map(fn(Str $content) => $content->toString())
         ->flatMap(fn(string $json) => Json::decode($json))
         ->map(fn(array $config) => array_merge($config, ['version' => 2]))
         ->flatMap(fn(array $config) => Json::encode($config))
-        ->flatMap(fn(string $json) => $file->writeAtomic($json, sync: true))
+        ->flatMap(fn(string $json) => $file->writeAtomic($json, sync: true)),
 );
 
 $updated->match(

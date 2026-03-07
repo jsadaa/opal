@@ -3,6 +3,7 @@
 ## Table of Contents
 
 - [Principles](#principles)
+- [Constructor conventions](#constructor-conventions)
 - [When to Throw vs When to Return `Result`](#when-to-throw-vs-when-to-return-result)
 - [Type Strategy — Native Types vs Wrapper Types](#type-strategy--native-types-vs-wrapper-types)
 - [Monadic Composition with `Option` and `Result`](#monadic-composition-with-option-and-result)
@@ -17,6 +18,12 @@ This document explains the "why" behind the library's design choices. For API de
 - **Immutable data structures** with method chaining
 - **Functional programming patterns** (map, filter, fold, flatMap)
 - **Explicit error handling** with [`Option`](./option.md) and [`Result`](./result.md) types instead of exceptions or nulls
+
+### Constructor conventions
+
+- `of(...)` — primary constructor for all types
+- `new()` — empty instance (collections: `Sequence::new()`, `Map::new()`)
+- `ofArray(...)` — from an existing array (collections, optimized for large datasets)
 
 ## When to Throw vs When to Return `Result`
 

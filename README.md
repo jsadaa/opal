@@ -131,11 +131,6 @@ Opal makes four deliberate choices. See the full [Design Documentation](./docs/d
 - **Functional composition** — `map`, `flatMap`, `filter`, `fold` on Option, Result, and collections
 - **Explicit error handling** — `Result` for foreseeable failures, `throw` only for programming errors
 
-| Operation | Rust (mutable) | Opal (immutable) |
-| :-- | :-- | :-- |
-| Add element | `vec.push(item)` (in-place) | `$seq->add($item)` (new Sequence) |
-| Concatenate | `s1.push_str(&s2)` | `$s1->append($s2)` (new Str) |
-
 ### Constructor conventions
 
 - `of(...)` — primary constructor for all types

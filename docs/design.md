@@ -19,7 +19,7 @@ This document explains the "why" behind the library's design choices. For API de
 - **Functional programming patterns** (map, filter, fold, flatMap)
 - **Explicit error handling** with [`Option`](./option.md) and [`Result`](./result.md) types instead of exceptions or nulls
 
-### Constructor conventions
+## Constructor conventions
 
 - `of(...)` — primary constructor for all types
 - `new()` — empty instance (collections: `Sequence::new()`, `Map::new()`)

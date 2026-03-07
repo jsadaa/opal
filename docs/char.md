@@ -25,7 +25,7 @@ $emoji = Char::of('🎉');
 Throws `InvalidArgumentException` if the string is empty or contains more than one character.
 
 ```php
-Char::of('');   // InvalidArgumentException
+Char::of(''); // InvalidArgumentException
 Char::of('AB'); // InvalidArgumentException
 Char::of('éà'); // InvalidArgumentException
 ```
@@ -35,7 +35,7 @@ Char::of('éà'); // InvalidArgumentException
 Creates a Char from an integer digit between 0 and 9. Accepts both `int` and `Integer`.
 
 ```php
-$five = Char::ofDigit(5);                // Char '5'
+$five = Char::ofDigit(5); // Char '5'
 $three = Char::ofDigit(Integer::of(3));  // Char '3'
 ```
 
@@ -55,11 +55,11 @@ All classification methods are Unicode-aware, powered by `IntlChar` (ICU library
 Checks if the character is a Unicode letter.
 
 ```php
-Char::of('A')->isAlphabetic();  // true
-Char::of('é')->isAlphabetic();  // true
+Char::of('A')->isAlphabetic(); // true
+Char::of('é')->isAlphabetic(); // true
 Char::of('中')->isAlphabetic(); // true
-Char::of('5')->isAlphabetic();  // false
-Char::of('!')->isAlphabetic();  // false
+Char::of('5')->isAlphabetic(); // false
+Char::of('!')->isAlphabetic(); // false
 ```
 
 ### Is Digit
@@ -67,10 +67,10 @@ Char::of('!')->isAlphabetic();  // false
 Checks if the character is a Unicode digit.
 
 ```php
-Char::of('5')->isDigit();       // true
-Char::of('0')->isDigit();       // true
+Char::of('5')->isDigit(); // true
+Char::of('0')->isDigit(); // true
 Char::of("\u{0663}")->isDigit(); // true (Arabic-Indic digit three)
-Char::of('A')->isDigit();       // false
+Char::of('A')->isDigit(); // false
 ```
 
 ### Is Alphanumeric
@@ -89,11 +89,11 @@ Char::of('!')->isAlphanumeric(); // false
 Checks if the character is a Unicode whitespace character (ICU definition).
 
 ```php
-Char::of(' ')->isWhitespace();       // true
-Char::of("\t")->isWhitespace();      // true
-Char::of("\n")->isWhitespace();      // true
+Char::of(' ')->isWhitespace(); // true
+Char::of("\t")->isWhitespace(); // true
+Char::of("\n")->isWhitespace(); // true
 Char::of("\u{2003}")->isWhitespace(); // true (em space)
-Char::of('A')->isWhitespace();       // false
+Char::of('A')->isWhitespace(); // false
 ```
 
 **Note:** `IntlChar::isWhitespace()` follows ICU/Java semantics, which excludes non-breaking space (U+00A0). See [Notes](#notes).
@@ -138,7 +138,7 @@ Checks if the character is a Unicode control character.
 ```php
 Char::of("\x00")->isControl(); // true (NUL)
 Char::of("\x1F")->isControl(); // true (US)
-Char::of('A')->isControl();    // false
+Char::of('A')->isControl(); // false
 ```
 
 ### Is Printable
@@ -146,9 +146,9 @@ Char::of('A')->isControl();    // false
 Checks if the character is printable.
 
 ```php
-Char::of('A')->isPrintable();    // true
-Char::of('é')->isPrintable();    // true
-Char::of(' ')->isPrintable();    // true
+Char::of('A')->isPrintable(); // true
+Char::of('é')->isPrintable(); // true
+Char::of(' ')->isPrintable(); // true
 Char::of("\x00")->isPrintable(); // false
 ```
 
@@ -169,10 +169,10 @@ Char::of('G')->isHexadecimal(); // false
 Checks if the character's codepoint is below 128.
 
 ```php
-Char::of('A')->isAscii();  // true
-Char::of('0')->isAscii();  // true
-Char::of(' ')->isAscii();  // true
-Char::of('é')->isAscii();  // false
+Char::of('A')->isAscii(); // true
+Char::of('0')->isAscii(); // true
+Char::of(' ')->isAscii(); // true
+Char::of('é')->isAscii(); // false
 Char::of('中')->isAscii(); // false
 ```
 
@@ -205,8 +205,8 @@ Returns the raw string value. Also usable via string interpolation.
 ```php
 $char = Char::of('X');
 $char->toString(); // 'X'
-(string) $char;    // 'X'
-echo "$char";      // 'X'
+(string) $char; // 'X'
+echo "$char"; // 'X'
 ```
 
 ## Notes

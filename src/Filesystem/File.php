@@ -453,7 +453,7 @@ final class File
     /**
      * Write data at the current position.
      *
-     * @return Result<int, WriteFailed>
+     * @return Result<int, WriteFailed> The number of bytes written.
      */
     public function write(string | Str $data): Result
     {
@@ -474,7 +474,7 @@ final class File
      *
      * Seeks to end, writes, then stays at the new position.
      *
-     * @return Result<int, WriteFailed>
+     * @return Result<int, WriteFailed> The number of bytes written.
      */
     public function append(string | Str $data): Result
     {

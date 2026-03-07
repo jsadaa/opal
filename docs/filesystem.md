@@ -26,15 +26,12 @@ All potentially failing operations return `Result` types, enabling monadic compo
 Opens an existing file for reading and writing. The file must exist and be a regular file.
 
 ```php
-// Imperative style
-$result = File::open('/etc/hosts');
-
-if ($result->isOk()) {
-    $file = $result->unwrap();
-    $content = $file->readAll()->unwrap();
-    echo $content->toString();
-    $file->close();
-}
+$result = File::open('/etc/hosts')
+    ->flatMap(fn(File $file) => $file->readAll())
+    ->match(
+        static fn(Str $content) => $content->toString(),
+        static fn($error) => $error->getMessage(),
+    );
 
 // Using a Path object
 $path = Path::of('/etc/hosts');
@@ -46,13 +43,12 @@ $file = File::open($path)->unwrap();
 Creates a new empty file for reading and writing. The parent directory must exist. Fails with `AlreadyExists` if the file already exists (exclusive create).
 
 ```php
-$result = File::create('/path/to/file.txt');
-
-if ($result->isOk()) {
-    $file = $result->unwrap();
-    $file->write('Hello, world!')->unwrap();
-    $file->close();
-}
+File::create('/path/to/file.txt')
+    ->flatMap(fn(File $file) => $file->write('Hello, world!'))
+    ->match(
+        static fn(File $file) => $file->close(),
+        static fn ($error) => IO::eprintln($error->getMessage()),
+    );
 ```
 
 ### Scoped Patterns
@@ -63,14 +59,23 @@ Opens a file, passes it to a callback, and closes it automatically. The callback
 
 ```php
 // Read and transform in one expression
-$upper = File::withOpen('/path/to/data.txt', fn(File $f): Result =>
-    $f->readAll()->map(fn(Str $c) => $c->toUppercase()->toString())
+$upper = File::withOpen(
+    '/path/to/data.txt', 
+    static fn(File $file): Result => $file
+        ->readAll()
+        ->map(
+            fn(Str $content) => $content
+                ->toUppercase()
+                ->toString(),
+        ),
 );
 
 // Open -> read -> parse JSON via flatMap
-$config = File::withOpen('/path/to/config.json', fn(File $f): Result =>
-    $f->readAll()
-        ->map(fn(Str $c) => $c->toString())
+$config = File::withOpen(
+    '/path/to/config.json', 
+    static fn(File $file): Result => $file
+        ->readAll()
+        ->map(fn(Str $content) => $content->toString())
         ->flatMap(fn(string $json) => Json::decode($json))
 );
 ```
@@ -80,8 +85,9 @@ $config = File::withOpen('/path/to/config.json', fn(File $f): Result =>
 Creates a file, passes it to a callback, and closes it automatically. The callback must return a `Result`. Fails if the file already exists.
 
 ```php
-$result = File::withCreate('/path/to/output.txt', fn(File $f): Result =>
-    $f->write('Hello, world!')
+$result = File::withCreate(
+    '/path/to/output.txt', 
+    static fn(File $file): Result => $file->write('Hello, world!')
 );
 ```
 
@@ -92,24 +98,30 @@ $result = File::withCreate('/path/to/output.txt', fn(File $f): Result =>
 Reads the entire file content from the beginning. Rewinds to the start, reads everything, then leaves the position at EOF.
 
 ```php
-$file = File::open('/path/to/data.txt')->unwrap();
-$content = $file->readAll()->unwrap();
-echo $content->toString();
-$file->close();
+$content = File::open('/path/to/data.txt')
+    ->flatMap(fn(File $file) => $file->readAll())
+    ->unwrapOr(Str::empty());
+    
+IO::println($content);
 ```
 
 Chaining open and read into a transformation:
 
 ```php
 // Open -> read -> transform content
-$lineCount = File::withOpen('/path/to/data.txt', fn(File $f): Result =>
-    $f->readAll()->map(fn(Str $c) => $c->lines()->size())
+$lineCount = File::withOpen(
+    '/path/to/data.txt', 
+    fn(File $file): Result => $file
+        ->readAll()
+        ->map(fn(Str $content) => $content->lines()->size())
 );
 
 // Open -> read -> parse JSON via flatMap
-$config = File::withOpen('/path/to/config.json', fn(File $f): Result =>
-    $f->readAll()
-        ->map(fn(Str $c) => $c->toString())
+$config = File::withOpen(
+    '/path/to/config.json', 
+    fn(File $file): Result => $file
+        ->readAll()
+        ->map(fn(Str $content) => $content->toString())
         ->flatMap(fn(string $json) => Json::decode($json))
 );
 ```
@@ -119,19 +131,19 @@ $config = File::withOpen('/path/to/config.json', fn(File $f): Result =>
 Reads a single line from the current position. Returns `Option::none()` when EOF is reached.
 
 ```php
-$file = File::open('/path/to/data.txt')->unwrap();
-
-while (true) {
-    $line = $file->readLine()->unwrap();
-
-    if ($line->isNone()) {
-        break; // EOF
-    }
-
-    echo $line->unwrap()->toString();
-}
-
-$file->close();
+File::open('/path/to/data.csv')
+    ->flatMap(fn (File $file) => $file->readLine())
+    ->map(
+        fn(Option $headers) => $headers->map(
+            fn(Str $headers) => $headers
+                ->trim()
+                ->toUpperCase(),
+        ),
+    )
+    ->match(
+        fn(Str $headers) => IO::println($headers),
+        fn(ReadFailed $error) => IO::eprintln("Failed to read file: {}", $error->getMessage()),
+    );
 ```
 
 #### Read Chunk
@@ -160,25 +172,30 @@ $file->close();
 Reads the entire file as a `Result<Sequence<int>, ReadFailed>`. Each element is a native `int` in the range 0--255. Rewinds to the start and reads all content. For large files, prefer `readChunk()` to avoid holding every byte in memory simultaneously.
 
 ```php
-$file = File::open('/path/to/image.jpg')->unwrap();
-$bytes = $file->bytes()->unwrap();
+File::withOpen(
+    '/path/to/image.jpg',
+    static fn (File $file) => $file->bytes(),
+)
+    ->match(
+        static fn (Sequence $bytes) => {
+            // Check JPEG file signature
+            $first = $bytes->get(0)->unwrapOr(0);
+            $second = $bytes->get(1)->unwrapOr(0);
 
-// Check JPEG file signature
-$first = $bytes->get(0)->unwrap();
-$second = $bytes->get(1)->unwrap();
-
-if ($first === 0xFF && $second === 0xD8) {
-    echo 'This is a JPEG image';
-}
-
-$file->close();
+            if ($first === 0xFF && $second === 0xD8) {
+                IO::println('This is a JPEG image');
+            }
+        },
+        static fn(ReadFailed $e) => IO::eprintln("Failed to read file: {}", $e->getMessage()),
+    );
 ```
 
 If you need `Integer` wrappers for interoperability with APIs expecting them, map over the sequence:
 
 ```php
-$integers = $file->bytes()
-    ->map(fn(Sequence $seq) => $seq->map(fn(int $b) => Integer::of($b)));
+$integers = $file
+    ->bytes()
+    ->map(static fn(Sequence $bytes) => $bytes->map(fn(int $b) => Integer::of($b)));
 ```
 
 ### Writing Operations
@@ -188,14 +205,14 @@ $integers = $file->bytes()
 Writes data at the current position. Accepts both `string` and `Str` values. Returns the number of bytes written as `Result<int, WriteFailed>`.
 
 ```php
-$file = File::create('/path/to/output.txt')->unwrap();
-$bytesWritten = $file->write('Hello, world!')->unwrap();
-echo $bytesWritten; // 13
-
-// Also accepts Str objects
-$file->write(Str::of('more data'))->unwrap();
-
-$file->close();
+File::withCreate(
+    '/path/to/output.txt',
+    static fn(File $file) => $file->write('Hello, world!'),
+)
+    ->match(
+        static fn(int $bytesWritten) => IO::println($bytesWritten), // 13
+        static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
+    );
 ```
 
 #### Append
@@ -203,9 +220,14 @@ $file->close();
 Seeks to end of file, then writes data. Returns the number of bytes written as `Result<int, WriteFailed>`.
 
 ```php
-$file = File::open('/var/log/app.log')->unwrap();
-$file->append(date('Y-m-d H:i:s') . " Application started\n")->unwrap();
-$file->close();
+File::withOpen(
+    '/var/log/app.log',
+    static fn(File $file) => $file->append(date('Y-m-d H:i:s') . " Application started\n"),
+)
+    ->match(
+        static fn(int $bytesWritten) => IO::println($bytesWritten), // 13
+        static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
+    );
 ```
 
 #### Write Atomic
@@ -214,14 +236,20 @@ $file->close();
 > Provides atomicity via temp-file + rename. Either the entire write succeeds or the original file remains unchanged. The handle is reopened after the rename.
 
 ```php
-$file = File::open('/path/to/config.json')->unwrap();
-
-$config = ['database' => ['host' => 'localhost']];
-$json = Json::encode($config, JSON_PRETTY_PRINT)->unwrap();
+File::withOpen(
+    '/path/to/config.json',
+    static fn(File $file) => $file->writeAtomic(
+        Json::encode($config)
+            ->unwrapOr($defaultConfig),
+    ),
+)
+    ->match(
+        static fn(int $bytesWritten) => IO::println($bytesWritten),
+        static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
+    );
 
 // Write atomically with fsync for durability
 $file->writeAtomic($json, sync: true)->unwrap();
-$file->close();
 ```
 
 #### Flush
@@ -229,10 +257,15 @@ $file->close();
 Flushes buffered data to the OS.
 
 ```php
-$file = File::create('/path/to/output.txt')->unwrap();
-$file->write('important data')->unwrap();
-$file->flush()->unwrap();
-$file->close();
+File::withCreate(
+    '/path/to/output.txt',
+    static fn(File $file) => $file->write('important data'),
+)
+    ->flatMap(static fn(File $file) => $file->flush())
+    ->match(
+        static fn() => IO::println('Flushed'),
+        static fn(WriteFailed $e) => IO::eprintln("Failed to flush: {}", $e->getMessage()),
+    );
 ```
 
 ### Navigation
@@ -242,10 +275,15 @@ $file->close();
 Seeks to a specific byte offset from the beginning.
 
 ```php
-$file = File::open('/path/to/data.bin')->unwrap();
-$file->seek(100)->unwrap(); // Jump to byte 100
-$chunk = $file->readChunk(16)->unwrap(); // Read 16 bytes from that position
-$file->close();
+File::withOpen(
+    '/path/to/data.bin',
+    static fn(File $file) => $file->seek(100),
+)
+    ->flatMap(static fn(File $file) => $file->readChunk(16))
+    ->match(
+        static fn(Str $chunk) => IO::println($chunk),
+        static fn(ReadFailed $e) => IO::eprintln("Failed to read chunk: {}", $e->getMessage()),
+    );
 ```
 
 #### Rewind
@@ -268,7 +306,7 @@ Gets the path of this file.
 
 ```php
 $file = File::open('/etc/hosts')->unwrap();
-echo $file->path()->toString(); // /etc/hosts
+IO::println($file->path()); // /etc/hosts
 $file->close();
 ```
 
@@ -277,10 +315,14 @@ $file->close();
 Gets the file size using the open handle (via `fstat`).
 
 ```php
-$file = File::open('/path/to/document.pdf')->unwrap();
-$size = $file->size()->unwrap();
-echo 'File size: ' . $size . ' bytes';
-$file->close();
+File::withOpen(
+    '/path/to/document.pdf', 
+    static fn(File $file) => $file->size(),
+)
+    ->match(
+        static fn(int $size) => IO::println('File size: ' . $size . ' bytes'),
+        static fn(ReadFailed $e) => IO::eprintln("Failed to get file size: {}", $e->getMessage()),
+    );
 ```
 
 #### Metadata
@@ -288,21 +330,15 @@ $file->close();
 Gets a metadata snapshot for this file. See the [Metadata](#metadata) section for details on the returned object.
 
 ```php
-$file = File::open('/path/to/document.txt')->unwrap();
-$metadata = $file->metadata()->unwrap();
-
-if ($metadata->isFile()) {
-    echo 'Size: ' . $metadata->size() . ' bytes';
-}
-
-$file->close();
-```
-
-Chaining metadata retrieval:
-
-```php
-$sizeInKb = File::withOpen('/path/to/doc.txt', fn(File $f): Result =>
-    $f->metadata()->map(fn(Metadata $m) => $m->size() / 1024)
+$sizeInKb = File::withOpen(
+    '/path/to/doc.txt', 
+    static fn(File $file): Result => $file,
+        ->metadata()
+        ->map(fn(Metadata $metadata) => $metadata->size() / 1024)
+        ->match(
+            static fn(float $size) => $size,
+            static fn(ReadFailed $e) => 0.0,
+        )
 );
 ```
 
@@ -311,9 +347,14 @@ $sizeInKb = File::withOpen('/path/to/doc.txt', fn(File $f): Result =>
 Applies permissions to this file.
 
 ```php
-$file = File::open('/path/to/script.sh')->unwrap();
-$file->setPermissions(Permissions::of(0755))->unwrap();
-$file->close();
+File::withOpen(
+    '/path/to/script.sh', 
+    static fn(File $file) => $file->setPermissions(Permissions::of(0755)),
+)
+    ->match(
+        static fn(File $_) => IO::println('Permissions set successfully'),
+        static fn(ReadFailed $e) => IO::eprintln("Failed to set permissions: {}", $e->getMessage()),
+    );
 ```
 
 #### Set Modified
@@ -321,9 +362,14 @@ $file->close();
 Sets the last modification time.
 
 ```php
-$file = File::open('/path/to/document.txt')->unwrap();
-$file->setModified(SystemTime::now())->unwrap();
-$file->close();
+File::withOpen(
+    '/path/to/document.txt', 
+    static fn(File $file) => $file->setModified(SystemTime::now()),
+)
+    ->match(
+        static fn(File $_) => IO::println('Modified time set successfully'),
+        static fn(ReadFailed $e) => IO::eprintln("Failed to set modified time: {}", $e->getMessage()),
+    );
 ```
 
 #### Set Times
@@ -339,9 +385,14 @@ $times = FileTimes::new()
     ->withAccessed($now)
     ->withModified($now);
 
-$file = File::open('/path/to/document.txt')->unwrap();
-$file->setTimes($times)->unwrap();
-$file->close();
+File::withOpen(
+    '/path/to/document.txt', 
+    static fn(File $file) => $file->setTimes($times),
+)
+    ->match(
+        static fn(File $_) => IO::println('Modified time set successfully'),
+        static fn(ReadFailed $e) => IO::eprintln("Failed to set modified time: {}", $e->getMessage()),
+    );
 ```
 
 ### Static File Operations
@@ -385,10 +436,9 @@ File::chmod('/path/to/file.txt', Permissions::of(0644))->unwrap();
 Reads the entire content of a file as a `Str`. Does not require an open file handle.
 
 ```php
-$content = File::readString('/path/to/file.txt');
-// Result<Str, FileNotFound|InvalidFileType|ReadFailed>
+$content = File::readString('/path/to/file.txt'); // Result<Str, FileNotFound|InvalidFileType|ReadFailed>
 
-$text = File::readString('/etc/hosts')->unwrapOr(Str::of(''));
+$text = File::readString('/etc/hosts')->unwrapOr('');
 ```
 
 #### Write String
@@ -397,9 +447,6 @@ Writes a string to a file, replacing any existing content. Does not require an o
 
 ```php
 File::writeString('/path/to/output.txt', 'Hello, world!')->unwrap();
-
-// Also accepts Str objects
-File::writeString('/path/to/output.txt', Str::of('Hello'))->unwrap();
 ```
 
 #### Append String
@@ -454,7 +501,7 @@ if ($result->isErr()) {
     $error = $result->unwrapErr();
 
     if ($error instanceof DirectoryNotEmpty) {
-        echo 'Directory is not empty';
+        IO::println('Directory is not empty');
     }
 }
 ```
@@ -483,22 +530,26 @@ Reads directory contents as a `Sequence<Path>`, automatically excluding `.` and 
 ```php
 $entries = Directory::read('/var/log')->unwrap();
 
-$entries->forEach(static function (Path $entry) {
-    $name = $entry->fileName()->unwrapOr(Str::of('[No Name]'));
+$entries->forEach(
+    static function (Path $entry) {
+        $name = $entry->fileName()->unwrapOr(Str::of('[No Name]'));
 
-    if ($entry->isFile()) {
-        echo "File: $name\n";
-    } elseif ($entry->isDir()) {
-        echo "Directory: $name\n";
+        if ($entry->isFile()) {
+            IO::println("File: {}", $name);
+        } elseif ($entry->isDir()) {
+            IO::println("Directory: {}", $name);
+        }
     }
 });
 
 // Filter for .log files
 $logFiles = $entries->filter(
-    static fn(Path $entry) => $entry->isFile() && $entry->extension()->match(
-        fn($ext) => $ext->toString() === 'log',
-        fn() => false,
-    ),
+    static fn(Path $entry) => $entry->isFile() && $entry
+        ->extension()
+        ->match(
+            fn($ext) => $ext->eq('log'),
+            fn() => false,
+        ),
 );
 ```
 
@@ -536,7 +587,7 @@ Reads the target path of a symlink.
 
 ```php
 $target = Link::read('/var/www/html')->unwrap();
-echo 'Points to: ' . $target->toString();
+IO::println("Points to: {}", $target);
 ```
 
 ## FileTimes
@@ -575,13 +626,13 @@ $times->created()->isSome();  // false
 Chaining with Option:
 
 ```php
-$modifiedEpoch = $times->modified()
-    ->map(fn(SystemTime $t) => $t->seconds());
-
-$modifiedEpoch->match(
-    fn(int $ts) => date('Y-m-d H:i:s', $ts),
-    fn() => 'No modification time set',
-);
+$modifiedEpoch = $times
+    ->modified()
+    ->map(fn(SystemTime $time) => $time->seconds());
+    ->match(
+        fn(int $ts) => date('Y-m-d H:i:s', $ts),
+        fn() => 'No modification time set',
+    );
 ```
 
 ## FileType
@@ -606,8 +657,8 @@ $type = FileType::ofMode($stat['mode']);
 ```php
 $type = FileType::of('/path');
 
-$type->isFile();    // true for regular files
-$type->isDir();     // true for directories
+$type->isFile(); // true for regular files
+$type->isDir();  // true for directories
 $type->isSymLink(); // true for symbolic links
 ```
 
@@ -633,19 +684,15 @@ $result = Metadata::of('/etc/hosts');
 
 if ($result->isOk()) {
     $metadata = $result->unwrap();
-    echo 'Type: ' . ($metadata->isFile() ? 'file' : 'directory');
+    IO::println("Type: {}", $metadata->isFile() ? 'file' : 'directory');
 }
-```
 
-Monadic style:
-
-```php
 $fileSize = Metadata::of('/etc/hosts')
-    ->map(fn(Metadata $m) => $m->size());
+    ->map(fn(Metadata $metadata) => $metadata->size());
 
 // Chain into further operations
 $isRecent = Metadata::of('/var/log/syslog')
-    ->map(fn(Metadata $m) => $m->modified()->seconds())
+    ->map(fn(Metadata $metadata) => $metadata->modified()->seconds())
     ->map(fn(int $ts) => $ts > time() - 3600);
 ```
 
@@ -683,11 +730,11 @@ Since `Permissions` is a pure value object, read permissions via `Metadata`:
 
 ```php
 $perms = Metadata::of('/path/to/file.txt')
-    ->map(fn(Metadata $m) => $m->permissions());
+    ->map(fn(Metadata $metadata) => $metadata->permissions());
 
 // With fallback
 $perms = Metadata::of('/path/to/file.txt')
-    ->map(fn(Metadata $m) => $m->permissions())
+    ->map(fn(Metadata $metadata) => $metadata->permissions())
     ->orElse(fn() => Result::ok(Permissions::of(0644)));
 ```
 
@@ -733,6 +780,15 @@ Directory::chmod('/path/to/dir', Permissions::of(0755))->unwrap();
 $file = File::open('/path/to/script.sh')->unwrap();
 $file->setPermissions(Permissions::of(0755))->unwrap();
 $file->close();
+
+File::withOpen(
+    '/path/to/script.sh',
+    static fn(File $file) => $file->setPermissions(Permissions::of(0755)),
+)
+    ->match(
+        static fn(File $_) => IO::println('Permissions set successfully'),
+        static fn(PermissionDenied $e) => IO::eprintln("Failed to set permissions: {}", $e->getMessage()),
+    );
 ```
 
 ## Error Handling
@@ -762,7 +818,10 @@ All potentially failing operations return `Result` types. The error types reside
 #### Imperative (if/else)
 
 ```php
-$result = File::withOpen('/path/to/file.txt', fn(File $f): Result => $f->readAll());
+$result = File::withOpen(
+    '/path/to/file.txt', 
+    static fn(File $f): Result => $f->readAll()
+);
 
 if ($result->isOk()) {
     echo $result->unwrap()->toString();
@@ -774,10 +833,13 @@ if ($result->isOk()) {
 #### Pattern Matching (match)
 
 ```php
-$content = File::withOpen('/path/to/file.txt', fn(File $f): Result => $f->readAll())
+$content = File::withOpen(
+    '/path/to/file.txt', 
+    static fn(File $f): Result => $f->readAll(),
+)
     ->match(
-        fn(Str $content) => $content->toString(),
-        fn(\Exception $error) => 'Error: ' . $error->getMessage(),
+        static fn(Str $content) => $content->toString(),
+        static fn(\Exception $error) => 'Error: ' . $error->getMessage(),
     );
 ```
 
@@ -787,15 +849,23 @@ $content = File::withOpen('/path/to/file.txt', fn(File $f): Result => $f->readAl
 
 ```php
 // map: transform the Ok value
-$lineCount = File::withOpen('/path/to/file.txt', fn(File $f): Result =>
-    $f->readAll()->map(fn(Str $content) => $content->lines()->size())
+$lineCount = File::withOpen(
+    '/path/to/file.txt', 
+    static fn(File $file): Result => $file
+        ->readAll()
+        ->map(
+            static fn(Str $content) => $content
+                ->lines()
+                ->size(),
+        ),
 );
 
 // flatMap: chain into another Result-returning operation
-$config = File::withOpen('/path/to/config.json', fn(File $f): Result =>
-    $f->readAll()
-        ->map(fn(Str $content) => $content->toString())
-        ->flatMap(fn(string $json) => Json::decode($json))
+$config = File::withOpen(
+    '/path/to/config.json', 
+    static fn(File $file): Result => $file
+        ->readAll()
+        ->flatMap(static fn(Str $json) => Json::decode($json)),
 );
 ```
 
@@ -805,8 +875,16 @@ $config = File::withOpen('/path/to/config.json', fn(File $f): Result =>
 
 ```php
 // Try primary path, fall back to secondary
-$content = File::withOpen('/etc/app/config.local.json', fn(File $f): Result => $f->readAll())
-    ->orElse(fn() => File::withOpen('/etc/app/config.json', fn(File $f): Result => $f->readAll()));
+$content = File::withOpen(
+    '/etc/app/config.local.json', 
+    static fn(File $file): Result => $file->readAll(),
+)
+    ->orElse(
+        static fn() => File::withOpen(
+            '/etc/app/config.json', 
+            static fn(File $file): Result => $file->readAll(),
+        ),
+    );
 ```
 
 #### Error Transformation (mapErr)
@@ -814,11 +892,16 @@ $content = File::withOpen('/etc/app/config.local.json', fn(File $f): Result => $
 `mapErr` transforms the error value while leaving Ok values untouched. This is useful for unifying error types or adding context.
 
 ```php
-$result = File::withOpen('/path/to/file.txt', fn(File $f): Result => $f->readAll())
-    ->mapErr(fn(\Exception $e) => new \RuntimeException(
-        'Configuration load failed: ' . $e->getMessage(),
-        previous: $e,
-    ));
+$result = File::withOpen(
+    '/path/to/file.txt', 
+    static fn(File $f): Result => $f->readAll(),
+)
+    ->mapErr(
+        static fn(\Exception $e) => new \RuntimeException(
+            'Configuration load failed: ' . $e->getMessage(),
+            previous: $e,
+        ),
+    );
 ```
 
 #### Combined Pipeline
@@ -826,20 +909,25 @@ $result = File::withOpen('/path/to/file.txt', fn(File $f): Result => $f->readAll
 A complete example combining multiple combinators:
 
 ```php
-$settings = File::withOpen('/etc/app/settings.json', fn(File $f): Result =>
-    $f->readAll()
-        ->map(fn(Str $content) => $content->toString())
-        ->flatMap(fn(string $json) => Json::decode($json))
+$settings = File::withOpen(
+    '/etc/app/settings.json', 
+    static fn(File $file): Result => $file
+        ->readAll()
+        ->flatMap(fn(Str $json) => Json::decode($json)),
 )
-    ->orElse(fn() => File::withOpen('/etc/app/settings.defaults.json', fn(File $f): Result =>
-        $f->readAll()
-            ->map(fn(Str $content) => $content->toString())
-            ->flatMap(fn(string $json) => Json::decode($json))
+    ->orElse(
+        static fn() => File::withOpen(
+            '/etc/app/settings.defaults.json', 
+            static fn(File $file): Result => $file
+                ->readAll()
+                ->flatMap(fn(Str $json) => Json::decode($json)),
     ))
-    ->mapErr(fn(\Exception $e) => new \RuntimeException(
-        'Failed to load settings: ' . $e->getMessage(),
-        previous: $e,
-    ))
+    ->mapErr(
+        static fn(\Exception $e) => new \RuntimeException(
+            'Failed to load settings: ' . $e->getMessage(),
+            previous: $e,
+        ),
+    )
     ->match(
         fn(array $config) => $config,
         fn(\RuntimeException $e) => throw $e,

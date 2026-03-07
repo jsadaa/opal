@@ -284,7 +284,7 @@ $isEqual = $double->eq(3.15); // false
 
 // Precision trap:
 $a = Double::of(0.1 + 0.2);
-$a->eq(0.3);        // false (precision loss)
+$a->eq(0.3); // false (precision loss)
 $a->approxEq(0.3);  // true (recommended)
 ```
 
@@ -650,9 +650,9 @@ $b = $a->add(5.5); // $b is 16.0, $a remains 10.5
 
 // Method chaining for complex calculations
 $result = Double::of(10.0)
-    ->mul(2.0)       // 20.0
-    ->add(5.0)       // 25.0
-    ->sqrt();        // 5.0
+    ->mul(2.0) // 20.0
+    ->add(5.0) // 25.0
+    ->sqrt(); // 5.0
 ```
 
 ## Error Handling
@@ -665,12 +665,14 @@ The Double class uses the Result type for operations that may fail:
 ```php
 // Using match
 $result = Double::of(10.0)->div(0.0);
+
 $quotient = $result->match(
     fn($value) => "Result: {$value->toFloat()}",
     fn($error) => "Error: {$error->getMessage()}"
 ); // "Error: Division by zero"
 
 // Fallback with orElse
-$ratio = Double::of(100.0)->div($divisor)
+$ratio = Double::of(100.0)
+    ->div($divisor)
     ->orElse(fn() => Result::ok(Double::of(0.0)));
 ```

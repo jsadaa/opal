@@ -46,18 +46,18 @@ The library distinguishes between **wrapper types** used as rich toolboxes and *
 
 ```php
 // Module APIs return native types
-$seq->size();              // int
-$duration->toSeconds();    // int
-$metadata->size();         // int
+$seq->size(); // int
+$duration->toSeconds(); // int
+$metadata->size(); // int
 
 // Integer/Double for advanced math chaining
 $result = Integer::of(100)
-    ->div(3)                              // Result::ok(Integer::of(33))
+    ->div(3) // Result::ok(Integer::of(33))
     ->flatMap(fn(Integer $n) => $n->div(2)); // Result::ok(Integer::of(16))
 
 // Parsing bridges
-Str::of('42')->parseInt();       // Result::ok(42)
-Str::of('42')->parseInteger();   // Result::ok(Integer::of(42))
+Str::of('42')->parseInt(); // Result::ok(42)
+Str::of('42')->parseInteger(); // Result::ok(Integer::of(42))
 ```
 
 ## Monadic Composition with `Option` and `Result`
@@ -88,14 +88,23 @@ A central pattern in this library is **monadic composition** — chaining operat
 
 ```php
 // map: transform the value (callback returns a plain value)
-$seq->get(0)->map(fn(int $n) => $n * 2);                // Option<int>
+$seq
+    ->get(0)
+    ->map(fn(int $n) => $n * 2); // Option<int>
 
 // flatMap: chain another Optional operation (callback returns an Option)
-$seq->get(0)->flatMap(fn(int $n) => $seq->get($n));     // Option<int> — not Option<Option<int>>
+$seq
+    ->get(0)
+    ->flatMap(fn(int $n) => $seq->get($n)); // Option<int> — not Option<Option<int>>
 
 // Same logic with Result
-Integer::of(10)->div(2)->map(fn(Integer $n) => $n->mul(3));         // Result<Integer, ...>
-Integer::of(10)->div(2)->flatMap(fn(Integer $n) => $n->div(0));     // Result<Integer, ...>
+Integer::of(10)
+    ->div(2)
+    ->map(fn(Integer $n) => $n->mul(3)); // Result<Integer, ...>
+    
+Integer::of(10)
+    ->div(2)
+    ->flatMap(fn(Integer $n) => $n->div(0)); // Result<Integer, ...>
 ```
 
 ### Bridging `Option` and `Result`
@@ -104,10 +113,13 @@ Integer::of(10)->div(2)->flatMap(fn(Integer $n) => $n->div(0));     // Result<In
 // Option -> Result with toResult (attach an error to None)
 $port = $config
     ->get('port')
-    ->toResult(new \RuntimeException('Missing port'));       // Result<string, RuntimeException>
+    ->toResult(new \RuntimeException('Missing port')); // Result<string, RuntimeException>
 
 // Result -> Option with toOption() (drop the error)
-$content = File::withOpen('/optional.txt', fn(File $file): Result => $f->readAll())->toOption(); // Some(Str) or None — error discarded
+$content = File::withOpen(
+    '/optional.txt', 
+    fn(File $file): Result => $f->readAll(),
+)->toOption(); // Some(Str) or None — error discarded
 ```
 
 ### Cross-module pipelines
@@ -119,7 +131,7 @@ The real power emerges when chaining across modules — each step can fail indep
 $settings = File::withOpen(
     '/app/config.json', 
     fn(File $file): Result => $file
-        ->readAll(),                                       // Result<Str, FileNotFound|...>
+        ->readAll(), // Result<Str, FileNotFound|...>
         ->map(fn(Str $s) => $s->toString())
         ->flatMap(fn(string $json) => Json::decode($json)) // Result<array, JsonDecodingError>
 )
@@ -127,14 +139,14 @@ $settings = File::withOpen(
         ? Result::ok($c)
         : Result::err(new \RuntimeException('Missing port'))
     )
-    ->map(fn(array $c) => AppConfig::of($c))               // Result<AppConfig, ...>
-    ->inspectErr(fn($e) => IO::eprintln($e->getMessage()); // Log error without breaking the chain
+    ->map(fn(array $c) => AppConfig::of($c)) // Result<AppConfig, ...>
+    ->inspectErr(fn($e) => IO::eprintln($e->getMessage())); // Log error without breaking the chain
 
 // Sequence -> Option -> Result (bridge between the two monads)
 $result = $users
-    ->find(fn(User $u) => $u->isAdmin())                 // Option<User>
-    ->toResult(new \RuntimeException('No admin found'))  // Result<User, RuntimeException>
-    ->flatMap(fn(User $u) => $u->loadProfile());         // Result<Profile, ...>
+    ->find(fn(User $u) => $u->isAdmin()) // Option<User>
+    ->toResult(new \RuntimeException('No admin found')) // Result<User, RuntimeException>
+    ->flatMap(fn(User $u) => $u->loadProfile()); // Result<Profile, ...>
 ```
 
 ## Why Immutability?
@@ -207,4 +219,4 @@ The library addresses this with a **two-tier architecture**:
 
 **Mutable tier** — `Process` wraps a running process with its stdin/stdout/stderr streams. `File` wraps an open file descriptor with seek, read, and write operations. Both follow the pattern: explicit `close()` with a `__destruct` safety net.
 
-Value types (`Str`, `Integer`, `Sequence`, `Metadata`, `Permissions`, `FileTimes`) remain `final readonly class` with `@psalm-immutable`. Resource wrappers (`File`, `Process`) are `final class` without immutability annotations, reflecting their true nature.
+Value types (`Str`, `Integer`, `Sequence`, `Metadata`, `Permissions`, `FileTimes`, etc.) remain `final readonly class` with `@psalm-immutable`. Resource wrappers (`File`, `Process`) are `final class` without immutability annotations, reflecting their true nature.

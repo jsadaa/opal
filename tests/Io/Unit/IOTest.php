@@ -82,10 +82,21 @@ final class IOTest extends TestCase
 
     public function testPrintlnResultIsOk(): void
     {
-        $result = IO::println('test');
-
-        $this->assertTrue($result->isOk());
-        $this->assertInstanceOf(Unit::class, $result->unwrap());
+        $this->runInSubprocess(
+            <<<'EXPR'
+            $result = IO::println('test');
+            fwrite(STDERR, json_encode([
+                'isOk' => $result->isOk(),
+                'unwrapClass' => get_class($result->unwrap()),
+            ]));
+            EXPR,
+            null,
+            function (string $stderr): void {
+                $data = \json_decode($stderr, true);
+                $this->assertTrue($data['isOk']);
+                $this->assertSame(Unit::class, $data['unwrapClass']);
+            },
+        );
     }
 
     // --- print ---
@@ -112,10 +123,21 @@ final class IOTest extends TestCase
 
     public function testPrintResultIsOk(): void
     {
-        $result = IO::print('test');
-
-        $this->assertTrue($result->isOk());
-        $this->assertInstanceOf(Unit::class, $result->unwrap());
+        $this->runInSubprocess(
+            <<<'EXPR'
+            $result = IO::print('test');
+            fwrite(STDERR, json_encode([
+                'isOk' => $result->isOk(),
+                'unwrapClass' => get_class($result->unwrap()),
+            ]));
+            EXPR,
+            null,
+            function (string $stderr): void {
+                $data = \json_decode($stderr, true);
+                $this->assertTrue($data['isOk']);
+                $this->assertSame(Unit::class, $data['unwrapClass']);
+            },
+        );
     }
 
     // --- eprintln ---
@@ -144,10 +166,20 @@ final class IOTest extends TestCase
 
     public function testEprintlnResultIsOk(): void
     {
-        $result = IO::eprintln('test');
-
-        $this->assertTrue($result->isOk());
-        $this->assertInstanceOf(Unit::class, $result->unwrap());
+        $this->runInSubprocess(
+            <<<'EXPR'
+            $result = IO::eprintln('test');
+            fwrite(STDOUT, json_encode([
+                'isOk' => $result->isOk(),
+                'unwrapClass' => get_class($result->unwrap()),
+            ]));
+            EXPR,
+            function (string $stdout): void {
+                $data = \json_decode($stdout, true);
+                $this->assertTrue($data['isOk']);
+                $this->assertSame(Unit::class, $data['unwrapClass']);
+            },
+        );
     }
 
     // --- eprint ---
@@ -176,10 +208,20 @@ final class IOTest extends TestCase
 
     public function testEprintResultIsOk(): void
     {
-        $result = IO::eprint('test');
-
-        $this->assertTrue($result->isOk());
-        $this->assertInstanceOf(Unit::class, $result->unwrap());
+        $this->runInSubprocess(
+            <<<'EXPR'
+            $result = IO::eprint('test');
+            fwrite(STDOUT, json_encode([
+                'isOk' => $result->isOk(),
+                'unwrapClass' => get_class($result->unwrap()),
+            ]));
+            EXPR,
+            function (string $stdout): void {
+                $data = \json_decode($stdout, true);
+                $this->assertTrue($data['isOk']);
+                $this->assertSame(Unit::class, $data['unwrapClass']);
+            },
+        );
     }
 
     // --- Error classes ---

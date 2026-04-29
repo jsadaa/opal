@@ -765,25 +765,27 @@ File::withOpen(
 
 ## Error Handling
 
-All potentially failing operations return `Result` types. The error types reside in the `Exception/` namespace:
+All error types extend standard PHP exception classes and follow the project's established pattern for typed errors. The Filesystem module uses dedicated error classes in `Filesystem\Exception\`:
 
-| Error | When |
-|---|---|
-| `AlreadyExists` | File/directory already exists |
-| `CreateFailed` | Failed to create file/directory |
-| `DirectoryNotEmpty` | Directory is not empty (for `Directory::remove`) |
-| `DirectoryNotFound` | Directory does not exist |
-| `FileNotFound` | File does not exist |
-| `InvalidFileType` | Path is not the expected type (e.g., directory when file expected) |
-| `InvalidMetadata` | `stat()` failed for reasons other than missing file |
-| `LinkFailed` | Hard link creation failed |
-| `PermissionDenied` | Insufficient permissions |
-| `ReadFailed` | Read operation failed |
-| `RemoveFailed` | File/directory removal failed |
-| `RenameFailed` | Rename operation failed |
-| `SymlinkFailed` | Symbolic link creation failed |
-| `TimestampFailed` | Timestamp modification failed |
-| `WriteFailed` | Write operation failed |
+| Error Class | Extends | Description |
+|---|---|---|
+| `AlreadyExists` | `RuntimeException` | File or directory already exists |
+| `CreateFailed` | `RuntimeException` | Failed to create file or directory |
+| `DirectoryNotEmpty` | `RuntimeException` | Directory is not empty (for `Directory::remove`) |
+| `DirectoryNotFound` | `RuntimeException` | Directory does not exist |
+| `FileNotFound` | `RuntimeException` | File does not exist |
+| `InvalidFileType` | `RuntimeException` | Path is not the expected type (e.g. directory when file expected) |
+| `InvalidMetadata` | `RuntimeException` | `stat()` failed for reasons other than a missing file |
+| `InvalidPath` | `InvalidArgumentException` | Path could not be canonicalized |
+| `LinkFailed` | `RuntimeException` | Hard link creation failed |
+| `PermissionDenied` | `RuntimeException` | Insufficient permissions |
+| `PrefixNotFound` | `InvalidArgumentException` | Prefix to strip is not present in the path |
+| `ReadFailed` | `RuntimeException` | Read operation failed |
+| `RemoveFailed` | `RuntimeException` | File or directory removal failed |
+| `RenameFailed` | `RuntimeException` | Rename operation failed |
+| `SymlinkFailed` | `RuntimeException` | Symbolic link creation failed |
+| `TimestampFailed` | `RuntimeException` | Timestamp modification failed |
+| `WriteFailed` | `RuntimeException` | Write operation failed |
 
 ### Patterns
 

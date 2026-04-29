@@ -353,17 +353,17 @@ $isApproxEqual = $double->approxEq(0.31, 0.001); // false (outside the epsilon r
 
 ### Signum
 
-Returns -1.0 if the Double is negative, 0.0 if zero, or 1.0 if positive.
+Returns the sign of this Double as an `Integer`: `-1` if negative, `0` if zero, `1` if positive.
 
 ```php
 $negative = Double::of(-3.14);
-$sign = $negative->signum(); // Double::of(-1.0)
+$sign = $negative->signum(); // Integer::of(-1)
 
 $zero = Double::of(0.0);
-$sign = $zero->signum(); // Double::of(0.0)
+$sign = $zero->signum(); // Integer::of(0)
 
 $positive = Double::of(3.14);
-$sign = $positive->signum(); // Double::of(1.0)
+$sign = $positive->signum(); // Integer::of(1)
 ```
 
 ## Mathematical Functions

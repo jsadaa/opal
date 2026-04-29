@@ -375,7 +375,7 @@ $sign = $positive->signum(); // Double::of(1.0)
 Returns the natural logarithm (base e) of this Double.
 
 ```php
-$double = Double::of(Math.E);
+$double = Double::e();
 $ln = $double->ln(); // Double::of(1.0)
 ```
 
@@ -440,7 +440,7 @@ $cbrt = $double->cbrt(); // Double::of(3.0)
 Returns the sine of this Double (in radians).
 
 ```php
-$double = Double::of(Math.PI / 2);
+$double = Double::pi()->mul(0.5);
 $sin = $double->sin(); // Double::of(1.0)
 ```
 
@@ -458,7 +458,7 @@ $cos = $double->cos(); // Double::of(1.0)
 Returns the tangent of this Double (in radians).
 
 ```php
-$double = Double::of(Math.PI / 4);
+$double = Double::pi()->mul(0.25);
 $tan = $double->tan(); // Double::of(1.0)
 ```
 
@@ -468,7 +468,7 @@ Returns the arcsine of this Double.
 
 ```php
 $double = Double::of(1.0);
-$asin = $double->asin(); // Double::of(Math.PI / 2)
+$asin = $double->asin(); // Double::pi()->mul(0.5)
 ```
 
 #### Arccosine
@@ -486,7 +486,7 @@ Returns the arctangent of this Double.
 
 ```php
 $double = Double::of(1.0);
-$atan = $double->atan(); // Double::of(Math.PI / 4)
+$atan = $double->atan(); // Double::pi()->mul(0.25)
 ```
 
 #### Arctangent2
@@ -496,7 +496,7 @@ Returns the angle component of the point (x,y) in polar coordinates.
 ```php
 $y = Double::of(1.0);
 $x = Double::of(1.0);
-$atan2 = $y->atan2($x); // Double::of(Math.PI / 4)
+$atan2 = $y->atan2($x); // Double::pi()->mul(0.25)
 ```
 
 ### Hyperbolic
@@ -628,7 +628,7 @@ Converts degrees to radians.
 
 ```php
 $degrees = Double::of(180.0);
-$radians = $degrees->toRadians(); // Double::of(Math.PI)
+$radians = $degrees->toRadians(); // Double::pi()
 ```
 
 ### To Degrees
@@ -636,7 +636,7 @@ $radians = $degrees->toRadians(); // Double::of(Math.PI)
 Converts radians to degrees.
 
 ```php
-$radians = Double::of(Math.PI);
+$radians = Double::pi();
 $degrees = $radians->toDegrees(); // Double::of(180.0)
 ```
 

@@ -49,9 +49,9 @@ final readonly class SystemTime {
     /**
      * Creates a new SystemTime instance representing the current system time.
      *
-     * Uses PHP's microtime() to get the current time with microsecond precision.
-     * Note that PHP only provides microsecond precision, so the last 3 digits
-     * of nanosecond precision will always be zero.
+     * Uses PHP's microtime() to get the current time. PHP only provides
+     * microsecond precision, so the last 3 digits of nanosecond precision
+     * are always zero.
      *
      * @return self The current system time
      * @psalm-pure

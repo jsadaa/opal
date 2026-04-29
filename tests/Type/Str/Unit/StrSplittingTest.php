@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Type\Str\Unit;
 
+use Opal\Collection\Pair;
 use Opal\Collection\Sequence;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
@@ -71,12 +72,12 @@ final class StrSplittingTest extends TestCase
         $str = Str::of('Hello world');
         $parts = $str->splitAt(5);
 
-        $this->assertInstanceOf(Sequence::class, $parts);
-        $this->assertSame(2, $parts->size());
+        $this->assertInstanceOf(Pair::class, $parts);
 
-        $this->assertInstanceOf(Str::class, $parts->get(0)->unwrapOr(null));
-        $this->assertSame('Hello', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame(' world', $parts->get(1)->unwrapOr(null)->toString());
+        $this->assertInstanceOf(Str::class, $parts->first());
+        $this->assertInstanceOf(Str::class, $parts->second());
+        $this->assertSame('Hello', $parts->first()->toString());
+        $this->assertSame(' world', $parts->second()->toString());
     }
 
     public function testSplitAtWithUtf8(): void
@@ -84,13 +85,9 @@ final class StrSplittingTest extends TestCase
         $str = Str::of('Hello 😀 world');
         $parts = $str->splitAt(6);
 
-        $this->assertSame(2, $parts->size());
-
-        $this->assertInstanceOf(Str::class, $parts->get(0)->unwrapOr(null));
-        $this->assertInstanceOf(Str::class, $parts->get(1)->unwrapOr(null));
-
-        $this->assertSame('Hello ', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('😀 world', $parts->get(1)->unwrapOr(null)->toString());
+        $this->assertInstanceOf(Pair::class, $parts);
+        $this->assertSame('Hello ', $parts->first()->toString());
+        $this->assertSame('😀 world', $parts->second()->toString());
     }
 
     public function testSplitAtWithOutOfBoundsIndex(): void
@@ -98,8 +95,8 @@ final class StrSplittingTest extends TestCase
         $str = Str::of('Hello');
         $parts = $str->splitAt(10);
 
-        $this->assertEquals('Hello', $parts->get(0)->unwrap());
-        $this->assertEquals('', $parts->get(1)->unwrap());
+        $this->assertSame('Hello', $parts->first()->toString());
+        $this->assertSame('', $parts->second()->toString());
     }
 
     public function testSplitAtWithNegativeIndex(): void
@@ -107,8 +104,8 @@ final class StrSplittingTest extends TestCase
         $str = Str::of('Hello');
         $parts = $str->splitAt(-1);
 
-        $this->assertEquals('Hell', $parts->get(0)->unwrap());
-        $this->assertEquals('o', $parts->get(1)->unwrap());
+        $this->assertSame('Hell', $parts->first()->toString());
+        $this->assertSame('o', $parts->second()->toString());
     }
 
     public function testSplitAtWithEmptyString(): void
@@ -116,7 +113,9 @@ final class StrSplittingTest extends TestCase
         $str = Str::new();
         $parts = $str->splitAt(0);
 
-        $this->assertTrue($parts->isEmpty());
+        $this->assertInstanceOf(Pair::class, $parts);
+        $this->assertSame('', $parts->first()->toString());
+        $this->assertSame('', $parts->second()->toString());
     }
 
     public function testSplitAtBeginning(): void
@@ -124,9 +123,8 @@ final class StrSplittingTest extends TestCase
         $str = Str::of('Hello');
         $parts = $str->splitAt(0);
 
-        $this->assertSame(2, $parts->size());
-        $this->assertSame('', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('Hello', $parts->get(1)->unwrapOr(null)->toString());
+        $this->assertSame('', $parts->first()->toString());
+        $this->assertSame('Hello', $parts->second()->toString());
     }
 
     public function testSplitAtEnd(): void
@@ -134,9 +132,8 @@ final class StrSplittingTest extends TestCase
         $str = Str::of('Hello');
         $parts = $str->splitAt(5);
 
-        $this->assertSame(2, $parts->size());
-        $this->assertSame('Hello', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('', $parts->get(1)->unwrapOr(null)->toString());
+        $this->assertSame('Hello', $parts->first()->toString());
+        $this->assertSame('', $parts->second()->toString());
     }
 
     public function testSplitWhitespace(): void

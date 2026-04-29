@@ -397,26 +397,23 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Splits the string into two substrings at the given index
+     * Splits the string into two substrings at the given index.
+     *
+     * Negative indices count from the end of the string. Indices beyond the
+     * length of the string clamp to the end (the second part is empty).
+     * Splitting an empty string yields a pair of empty strings.
      *
      * @param int|Integer $index The index at which to split the string
-     * @return Sequence<Str> A Sequence containing two substrings (before and after the index),
+     * @return Pair<Str, Str> The substring before and after the index
      */
-    public function splitAt(int | Integer $index): Sequence
+    public function splitAt(int | Integer $index): Pair
     {
         $index = $index instanceof Integer ? $index->toInt() : $index;
-
-        if ($this->isEmpty()) {
-            return Sequence::new();
-        }
 
         $before = \mb_substr($this->value, 0, $index, self::UTF8);
         $after = \mb_substr($this->value, $index, null, self::UTF8);
 
-        return Sequence::ofArray([
-            new self($before),
-            new self($after),
-        ]);
+        return Pair::of(new self($before), new self($after));
     }
 
     /**

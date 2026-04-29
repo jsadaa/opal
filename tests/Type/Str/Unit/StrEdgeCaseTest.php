@@ -70,14 +70,13 @@ final class StrEdgeCaseTest extends TestCase
     {
         $str = Str::of('Hello');
         $parts = $str->splitAt(1000);
-        $this->assertSame(2, $parts->size());
-        $this->assertSame('Hello', $parts->get(0)->unwrap()->toString());
-        $this->assertSame('', $parts->get(1)->unwrap()->toString());
+        $this->assertSame('Hello', $parts->first()->toString());
+        $this->assertSame('', $parts->second()->toString());
 
         $str = Str::of('こんにちは世界');
         $parts = $str->splitAt(4);
-        $this->assertSame('こんにち', $parts->get(0)->unwrap()->toString());
-        $this->assertSame('は世界', $parts->get(1)->unwrap()->toString());
+        $this->assertSame('こんにち', $parts->first()->toString());
+        $this->assertSame('は世界', $parts->second()->toString());
     }
 
     public function testPadStartEdgeCases(): void

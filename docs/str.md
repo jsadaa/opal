@@ -499,11 +499,12 @@ $chars = $str->split(''); // Sequence of Str with ['H', 'e', 'l', 'l', 'o']
 
 ### Split At
 
-Splits the string into two Str instances at the given index.
+Splits the string into two substrings at the given index. Returns a `Pair<Str, Str>` — the part before the index, and the part from the index onwards. Negative indices count from the end; out-of-range indices clamp to the boundaries.
 
 ```php
-$str = Str::of('Hello World');
-$parts = $str->splitAt(5); // Sequence of Str with ['Hello', ' World']
+$pair = Str::of('Hello World')->splitAt(5);
+$pair->first()->toString();  // 'Hello'
+$pair->second()->toString(); // ' World'
 ```
 
 ### Split Whitespace

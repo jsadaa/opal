@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **BREAKING**: `File::writeAtomic($data, bool $sync)` no longer accepts a `$sync` flag. Call `File::writeAtomicSync($data)` for the durable variant (fsync of the temp file + parent directory sync).
+- **BREAKING**: `Str::splitAt` now returns `Pair<Str, Str>` instead of `Sequence<Str>`. Splitting an empty string returns a pair of empty `Str` instances (was previously an empty `Sequence`).
 
 ## [0.1.0] - 2026-02-25
 

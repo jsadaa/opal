@@ -2,3 +2,5 @@ vendor
 .phpunit.result.cache
 package.xml
 .DS_Store
+.idea
+

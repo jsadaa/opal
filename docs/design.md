@@ -208,6 +208,10 @@ The library addresses this with a **two-tier architecture**:
 
 **Immutable tier** — `Command` builds process configurations immutably (each `withArg()` returns a new instance). `Directory` and `Link` provide stateless static methods. `Permissions` is a pure value object for mode bits.
 
-**Mutable tier** — `Process` wraps a running process with its stdin/stdout/stderr streams. `File` wraps an open file descriptor with seek, read, and write operations. Both follow the pattern: explicit `close()` with a `__destruct` safety net.
+**Mutable tier** — `Process` wraps a running process with its stdin/stdout/stderr streams. `File` wraps an open file descriptor with seek, read, and write operations.
+
+`File` follows the pattern: explicit `close()` with a `__destruct` safety net. `fclose()` is non-blocking, so a forgotten close is recovered transparently at GC time.
+
+`Process` deliberately omits the `__destruct` safety net. `proc_close()` blocks until the underlying process terminates; a destructor calling it would stall the GC on any spawned long-running process. Prefer `Command::run()` (which manages the lifecycle internally and returns an `Output`) over `Command::spawn()` whenever you do not need to interact with the process. When using `spawn()`, `Process::close()` must be called explicitly — typically in a `finally` block after `wait()`.
 
 Value types (`Str`, `Integer`, `Sequence`, `Metadata`, `Permissions`, `FileTimes`, etc.) remain `final readonly class` with `@psalm-immutable`. Resource wrappers (`File`, `Process`) are `final class` without immutability annotations, reflecting their true nature.

@@ -74,7 +74,7 @@ final readonly class Directory
             ->ancestors()
             ->insertAt(0, Option::some($path))
             ->reverse()
-            ->filter(static fn(Option $ancestor) => $ancestor->isSome() && ($ancestor->unwrap()->isDir() === false || $ancestor->unwrap()->exists() === false))
+            ->filter(static fn(Option $ancestor) => $ancestor->isSome() && !$ancestor->unwrap()->exists())
             ->map(static fn(Option $ancestor) => self::create($ancestor->unwrap()));
 
         foreach ($results as $created) {

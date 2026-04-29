@@ -21,9 +21,13 @@ This document explains the "why" behind the library's design choices. For API de
 
 ## Constructor conventions
 
-- `of(...)` — primary constructor for all types
+For value types (`Str`, `Integer`, `Sequence`, `Map`, `Set`, `Pair`, `Duration`, …):
+
+- `of(...)` — primary constructor
 - `new()` — empty instance (collections: `Sequence::new()`, `Map::new()`)
 - `ofArray(...)` — from an existing array (collections, optimized for large datasets)
+
+Resource wrappers (`File`, `Directory`, `Link`, `Process`, `Command`, …) do not follow this convention — they use operation-specific verbs (`File::open`, `File::create`, `File::withOpen`, `Directory::create`, `Process::ofHandle`, …) because instantiation involves I/O and may fail.
 
 ## When to Throw vs When to Return `Result`
 

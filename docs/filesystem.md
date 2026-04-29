@@ -100,7 +100,7 @@ Reads the entire file content from the beginning. Rewinds to the start, reads ev
 ```php
 $content = File::open('/path/to/data.txt')
     ->flatMap(fn(File $file) => $file->readAll())
-    ->unwrapOr(Str::empty());
+    ->unwrapOr(Str::new());
     
 IO::println($content);
 ```

@@ -199,7 +199,7 @@ final readonly class Integer implements \Stringable {
      * Divides this integer by another one and returns the result.
      * Returns an error if the divisor is zero.
      *
-     * @param positive-int|self $other The divisor
+     * @param int<1, max>|self $other The divisor
      * @return Result<self, DivisionByZero> A Result containing either the quotient or an error
      */
     public function div(int | self $other): Result
@@ -221,7 +221,7 @@ final readonly class Integer implements \Stringable {
      * Divides this integer by another one and returns the floor of the result.
      * Returns an error if the divisor is zero.
      *
-     * @param positive-int|self $other The divisor
+     * @param int<1, max>|self $other The divisor
      * @return Result<self, DivisionByZero> A Result containing either the floor quotient or an error
      */
     public function divFloor(int | self $other): Result
@@ -243,7 +243,7 @@ final readonly class Integer implements \Stringable {
      * Divides this integer by another one and returns the ceiling of the result.
      * Returns an error if the divisor is zero.
      *
-     * @param positive-int|self $other The divisor
+     * @param int<1, max>|self $other The divisor
      * @return Result<self, DivisionByZero> A Result containing either the ceiling quotient or an error
      */
     public function divCeil(int | self $other): Result
@@ -337,7 +337,7 @@ final readonly class Integer implements \Stringable {
      * Divides by another integer, checking for overflow.
      * Returns an error on overflow or if the divisor is zero.
      *
-     * @param positive-int|self $other The divisor
+     * @param int<1, max>|self $other The divisor
      * @return Result<self, IntegerOverflow|DivisionByZero> A Result containing either the quotient or an error
      */
     public function overflowingDiv(int | self $other): Result
@@ -441,7 +441,7 @@ final readonly class Integer implements \Stringable {
      * Divides by another integer, saturating at the integer bounds.
      * Returns an error if the divisor is zero.
      *
-     * @param positive-int|self $other The divisor
+     * @param int<1, max>|self $other The divisor
      * @return Result<self, DivisionByZero> A Result containing either the saturated quotient or an error
      */
     public function saturatingDiv(int | self $other): Result

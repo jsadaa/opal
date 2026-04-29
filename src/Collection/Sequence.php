@@ -355,18 +355,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      * For example, a Sequence with [1, 2, 3, 4] and a window size of 2 will produce
      * [[1, 2], [2, 3], [3, 4]].
      *
-     * If the size provided is a negative, it will be treated as zero and will return an empty Sequence.
-     *
-     * @param positive-int $size The size of the windows (must be positive)
+     * @param int<1, max> $size The size of the windows
      * @return self<Sequence<T>> A new collection containing the windows
      */
     public function windows(int $size): self
     {
-        /** @psalm-suppress DocblockTypeContradiction -- defensive guard for runtime safety */
-        if ($size <= 0) {
-            return self::new();
-        }
-
         $windows = [];
         $count = $this->size();
 
@@ -586,7 +579,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      *
      * The last chunk may be smaller than $size if the sequence length is not evenly divisible.
      *
-     * @param positive-int $size The maximum number of elements per chunk
+     * @param int<1, max> $size The maximum number of elements per chunk
      * @return self<self<T>> A sequence of sequences
      */
     public function chunk(int $size): self
@@ -629,16 +622,12 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Resize the collection to a given size, filling with a specified value if necessary.
      *
-     * If the provided size is negative, it will be treated as zero.
-     *
-     * @param positive-int $size The size to resize to.
+     * @param int<1, max> $size The size to resize to.
      * @param T $value The value to fill with if the collection is growing.
      * @return self<T> The resized collection.
      */
     public function resize(int $size, mixed $value): self
     {
-        $size = \max($size, 0);
-
         if ($this->isEmpty()) {
             return new self(\array_fill(0, $size, $value));
         }

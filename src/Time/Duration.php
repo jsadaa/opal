@@ -449,7 +449,7 @@ final readonly class Duration
      * Checked Duration division. Computes `self / rhs`, returning an error
      * if `rhs == 0` or if the operation would overflow.
      *
-     * @param positive-int $rhs The divisor
+     * @param int<1, max> $rhs The divisor
      * @return Result<self, ZeroDuration> The result of the division or an error
      */
     public function div(int $rhs): Result

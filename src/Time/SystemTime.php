@@ -36,8 +36,6 @@ final readonly class SystemTime {
      * Creates a new SystemTime instance from a Unix timestamp.
      *
      * The timestamp represents seconds since the Unix epoch (1970-01-01 00:00:00 UTC).
-     * Negative values are converted to their absolute value, which may not represent
-     * the intended time.
      *
      * @param int<0, max> $timestamp The Unix timestamp in seconds
      * @return self The SystemTime instance
@@ -45,7 +43,7 @@ final readonly class SystemTime {
      */
     public static function ofTimestamp(int $timestamp): self
     {
-        return new self(\abs($timestamp), 0);
+        return new self($timestamp, 0);
     }
 
     /**

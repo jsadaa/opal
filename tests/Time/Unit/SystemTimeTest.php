@@ -22,15 +22,6 @@ final class SystemTimeTest extends TestCase
         $this->assertEquals(0, $time->nanos());
     }
 
-    public function testFromTimestampWithNegative(): void
-    {
-        // Negative timestamps should be converted to absolute value
-        $time = SystemTime::ofTimestamp(-1640995200);
-
-        $this->assertEquals(1640995200, $time->seconds());
-        $this->assertEquals(0, $time->nanos());
-    }
-
     public function testNow(): void
     {
         $before = \time();

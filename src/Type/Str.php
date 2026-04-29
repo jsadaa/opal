@@ -1342,6 +1342,7 @@ final readonly class Str implements \Stringable
             return true;
         }
 
+        // Native byte scan; Char::isAscii uses mb_ord since it has a single codepoint.
         return !\preg_match('/[\x80-\xFF]/', $this->value);
     }
 

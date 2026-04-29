@@ -430,7 +430,7 @@ final readonly class Str implements \Stringable
 
         $pattern = '/' . self::UNICODE_WHITESPACE . '+/u';
         $parts = \preg_split($pattern, $this->value, -1, \PREG_SPLIT_NO_EMPTY);
-        $parts = \is_array($parts) ? $parts : [];
+        \assert(\is_array($parts));
 
         /** @var Sequence<Str> */
         return Sequence::ofArray($parts)->map(

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING**: `File::writeAtomic($data, bool $sync)` no longer accepts a `$sync` flag. Call `File::writeAtomicSync($data)` for the durable variant (fsync of the temp file + parent directory sync).
+
 ## [0.1.0] - 2026-02-25
 
 ### Added

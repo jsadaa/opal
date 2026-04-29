@@ -302,18 +302,35 @@ final class FileTest extends TestCase
         $file->close();
     }
 
-    public function testWriteAtomicWithSync(): void
+    public function testWriteAtomicSync(): void
     {
         $path = $this->workspace . '/atomicSyncTest.txt';
         $file = File::create($path)->unwrap();
 
         $content = 'Atomic write with sync';
-        $result = $file->writeAtomic($content, true);
+        $result = $file->writeAtomicSync($content);
+
+        $this->assertTrue($result->isOk());
+        $this->assertInstanceOf(Unit::class, $result->unwrap());
+
+        $readContent = $file->readAll()->unwrap();
+        $this->assertSame($content, $readContent->toString());
+
+        $file->close();
+    }
+
+    public function testWriteAtomicSyncWithStr(): void
+    {
+        $path = $this->workspace . '/atomicSyncStrTest.txt';
+        $file = File::create($path)->unwrap();
+
+        $content = Str::of('Atomic sync write from Str');
+        $result = $file->writeAtomicSync($content);
 
         $this->assertTrue($result->isOk());
 
         $readContent = $file->readAll()->unwrap();
-        $this->assertSame($content, $readContent->toString());
+        $this->assertSame($content->toString(), $readContent->toString());
 
         $file->close();
     }

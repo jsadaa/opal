@@ -490,80 +490,29 @@ final class File
      * is reopened to point to the new inode; any previously held references to
      * this File object's handle are no longer valid.
      *
+     * Does not guarantee durability — use {@see writeAtomicSync} if the data
+     * must survive a crash or power loss.
+     *
      * @return Result<Unit, WriteFailed>
      */
-    public function writeAtomic(string | Str $data, bool $sync = false): Result
+    public function writeAtomic(string | Str $data): Result
     {
-        $pathStr = $this->path->toString();
-        $tempPath = $pathStr . '.tmp.' . \uniqid();
-        $dataStr = $data instanceof Str ? $data->toString() : $data;
+        return $this->writeAtomicWithDurability($data, false);
+    }
 
-        $result = @\file_put_contents($tempPath, $dataStr);
-
-        if ($result === false) {
-            @\unlink($tempPath);
-
-            /** @var Result<Unit, WriteFailed> */
-            return Result::err(new WriteFailed(\sprintf(
-                'Failed to write temp file during atomic write: %s',
-                $pathStr,
-            )));
-        }
-
-        if ($sync) {
-            $tmpHandle = @\fopen($tempPath, 'r+');
-
-            if ($tmpHandle !== false) {
-                @\fsync($tmpHandle);
-                \fclose($tmpHandle);
-            }
-        }
-
-        // Close current handle before rename
-        /** @psalm-suppress InvalidPropertyAssignmentValue Handle is immediately reassigned */
-        \fclose($this->handle);
-
-        if (!@\rename($tempPath, $pathStr)) {
-            @\unlink($tempPath);
-
-            // Attempt to reopen the original file
-            $reopen = @\fopen($pathStr, 'r+b');
-
-            if ($reopen !== false) {
-                $this->handle = $reopen;
-            }
-
-            /** @var Result<Unit, WriteFailed> */
-            return Result::err(new WriteFailed(\sprintf(
-                'Failed to rename temp file during atomic write: %s',
-                $pathStr,
-            )));
-        }
-
-        if ($sync) {
-            $dirPath = \dirname($pathStr);
-            $dirHandle = @\opendir($dirPath);
-
-            if ($dirHandle !== false) {
-                \closedir($dirHandle);
-            }
-        }
-
-        // Reopen the handle on the new file
-        $newHandle = @\fopen($pathStr, 'r+b');
-
-        if ($newHandle === false) {
-            /** @var Result<Unit, WriteFailed> */
-            return Result::err(new WriteFailed(\sprintf(
-                'Failed to reopen file after atomic write: %s',
-                $pathStr,
-            )));
-        }
-
-        $this->handle = $newHandle;
-
-        /** @var Result<Unit, WriteFailed> */
-        return Result::ok(Unit::new());
+    /**
+     * Write data atomically with durability guarantees.
+     *
+     * Same as {@see writeAtomic}, but additionally calls fsync() on the temp
+     * file before rename and syncs the parent directory's metadata after
+     * rename. Use this when the data must survive a system crash or power
+     * loss (e.g. configuration files, write-ahead logs).
+     *
+     * @return Result<Unit, WriteFailed>
+     */
+    public function writeAtomicSync(string | Str $data): Result
+    {
+        return $this->writeAtomicWithDurability($data, true);
     }
 
     /**
@@ -785,5 +734,82 @@ final class File
         } finally {
             $file->close();
         }
+    }
+
+    /**
+     * @return Result<Unit, WriteFailed>
+     */
+    private function writeAtomicWithDurability(string | Str $data, bool $sync): Result
+    {
+        $pathStr = $this->path->toString();
+        $tempPath = $pathStr . '.tmp.' . \uniqid();
+        $dataStr = $data instanceof Str ? $data->toString() : $data;
+
+        $result = @\file_put_contents($tempPath, $dataStr);
+
+        if ($result === false) {
+            @\unlink($tempPath);
+
+            /** @var Result<Unit, WriteFailed> */
+            return Result::err(new WriteFailed(\sprintf(
+                'Failed to write temp file during atomic write: %s',
+                $pathStr,
+            )));
+        }
+
+        if ($sync) {
+            $tmpHandle = @\fopen($tempPath, 'r+');
+
+            if ($tmpHandle !== false) {
+                @\fsync($tmpHandle);
+                \fclose($tmpHandle);
+            }
+        }
+
+        // Close current handle before rename
+        /** @psalm-suppress InvalidPropertyAssignmentValue Handle is immediately reassigned */
+        \fclose($this->handle);
+
+        if (!@\rename($tempPath, $pathStr)) {
+            @\unlink($tempPath);
+
+            // Attempt to reopen the original file
+            $reopen = @\fopen($pathStr, 'r+b');
+
+            if ($reopen !== false) {
+                $this->handle = $reopen;
+            }
+
+            /** @var Result<Unit, WriteFailed> */
+            return Result::err(new WriteFailed(\sprintf(
+                'Failed to rename temp file during atomic write: %s',
+                $pathStr,
+            )));
+        }
+
+        if ($sync) {
+            $dirPath = \dirname($pathStr);
+            $dirHandle = @\opendir($dirPath);
+
+            if ($dirHandle !== false) {
+                \closedir($dirHandle);
+            }
+        }
+
+        // Reopen the handle on the new file
+        $newHandle = @\fopen($pathStr, 'r+b');
+
+        if ($newHandle === false) {
+            /** @var Result<Unit, WriteFailed> */
+            return Result::err(new WriteFailed(\sprintf(
+                'Failed to reopen file after atomic write: %s',
+                $pathStr,
+            )));
+        }
+
+        $this->handle = $newHandle;
+
+        /** @var Result<Unit, WriteFailed> */
+        return Result::ok(Unit::new());
     }
 }

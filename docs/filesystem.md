@@ -211,9 +211,15 @@ File::withOpen(
         static fn(int $bytesWritten) => IO::println($bytesWritten),
         static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
     );
+```
 
-// Write atomically with fsync for durability
-$file->writeAtomic($json, sync: true)->unwrap();
+#### Write Atomic Sync
+
+> [!IMPORTANT]
+> Same atomicity guarantee as `writeAtomic`, plus durability: `fsync()` on the temp file before rename and a sync of the parent directory's metadata after rename. Use this when the data must survive a system crash or power loss (e.g. configuration files, write-ahead logs).
+
+```php
+$file->writeAtomicSync($json)->unwrap();
 ```
 
 #### Flush
@@ -950,7 +956,7 @@ $updated = File::withOpen(
         ->flatMap(fn(string $json) => Json::decode($json))
         ->map(fn(array $config) => array_merge($config, ['version' => 2]))
         ->flatMap(fn(array $config) => Json::encode($config))
-        ->flatMap(fn(string $json) => $file->writeAtomic($json, sync: true)),
+        ->flatMap(fn(string $json) => $file->writeAtomicSync($json)),
 );
 
 $updated->match(

@@ -144,7 +144,7 @@ final class FileSystemFunctionalTest extends TestCase
 
         $configJson = Json::encode($initialConfig, \JSON_PRETTY_PRINT)->unwrap();
         $file = File::create($configFile)->unwrap();
-        $file->writeAtomic($configJson, true)->unwrap();
+        $file->writeAtomicSync($configJson)->unwrap();
         $file->close();
 
         $currentConfig = File::withOpen($configFile, static fn(File $f): Result => $f->readAll())->unwrap();
@@ -158,7 +158,7 @@ final class FileSystemFunctionalTest extends TestCase
 
         $updatedJson = Json::encode($config, \JSON_PRETTY_PRINT)->unwrap();
         $file = File::open($configFile)->unwrap();
-        $file->writeAtomic($updatedJson, true)->unwrap();
+        $file->writeAtomicSync($updatedJson)->unwrap();
         $file->close();
 
         $verifyContent = File::withOpen($configFile, static fn(File $f): Result => $f->readAll())->unwrap();
@@ -440,7 +440,7 @@ final class FileSystemFunctionalTest extends TestCase
         $file = File::create($configFile)->unwrap();
 
         $jsonContent = Json::encode($configData, \JSON_PRETTY_PRINT)->unwrap();
-        $file->writeAtomic($jsonContent, true)->unwrap();
+        $file->writeAtomicSync($jsonContent)->unwrap();
         $file->close();
 
         $readConfig = File::withOpen($configFile, static fn(File $f): Result => $f->readAll())->unwrap();

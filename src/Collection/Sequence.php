@@ -553,10 +553,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Return a new Sequence with duplicate elements removed
+     * Return a new Sequence with duplicate elements removed.
      *
-     * For scalar types (integer, float, string, boolean), this uses a hash map approach.
-     * For objects, objects are compared by reference, so only identical object instances are considered duplicates.
+     * Objects compare by reference (`spl_object_id`), arrays by structural
+     * value (`serialize`), scalars by their encoded value.
      *
      * @return self<T> A new Sequence with duplicate elements removed
      */
@@ -566,52 +566,15 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
             return new self();
         }
 
-        // Determine type checking strategy based on first element
-        $isObject = \is_object($this->collection[0]);
-        $isArray = \is_array($this->collection[0]);
-
         $uniqueElements = [];
         $seen = [];
 
-        if ($isObject) {
-            foreach ($this->collection as $item) {
-                if (!\is_object($item)) {
-                    $uniqueElements[] = $item;
+        foreach ($this->collection as $item) {
+            $key = self::dedupKey($item);
 
-                    continue;
-                }
-                $hash = \spl_object_id($item);
-
-                if (!isset($seen[$hash])) {
-                    $uniqueElements[] = $item;
-                    $seen[$hash] = true;
-                }
-            }
-        } elseif ($isArray) {
-            foreach ($this->collection as $item) {
-                if (!\is_array($item)) {
-                    $uniqueElements[] = $item;
-
-                    continue;
-                }
-                /** @psalm-suppress ImpureFunctionCall */
-                $key = \serialize($item);
-
-                if (!isset($seen[$key])) {
-                    $uniqueElements[] = $item;
-                    $seen[$key] = true;
-                }
-            }
-
-        } else {
-            foreach ($this->collection as $item) {
-                /** @psalm-suppress ImpureMethodCall */
-                $key = self::encodeScalarKey($item);
-
-                if (!isset($seen[$key])) {
-                    $uniqueElements[] = $item;
-                    $seen[$key] = true;
-                }
+            if (!isset($seen[$key])) {
+                $uniqueElements[] = $item;
+                $seen[$key] = true;
             }
         }
 
@@ -882,5 +845,25 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
             $value === null => 'n:',
             default => 'x:' . \serialize($value),
         };
+    }
+
+    /**
+     * Builds a type-prefixed dedup key for any element.
+     *
+     * @psalm-pure
+     * @psalm-suppress ImpureFunctionCall
+     * @psalm-suppress ImpureMethodCall
+     */
+    private static function dedupKey(mixed $item): string
+    {
+        if (\is_object($item)) {
+            return 'O:' . \spl_object_id($item);
+        }
+
+        if (\is_array($item)) {
+            return 'A:' . \serialize($item);
+        }
+
+        return self::encodeScalarKey($item);
     }
 }

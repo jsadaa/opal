@@ -55,6 +55,7 @@ make static
 - Separate `Unit/` and `Functional/` directories where applicable
 - Use PHPUnit 12 with `extends TestCase`
 - Test method naming: `testMethodNameBehavior`
+- IO tests run each call in a subprocess to capture STDOUT/STDERR; coverage tools may report 0% on `Opal\Io\IO` despite full functional coverage.
 
 ## Submitting changes
 

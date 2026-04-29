@@ -1193,7 +1193,7 @@ final readonly class Str implements \Stringable
      */
     public function isValidUtf8(): bool
     {
-        return \mb_check_encoding($this->value, self::UTF8);
+        return self::isUtf8($this->value);
     }
 
     /**
@@ -1691,6 +1691,14 @@ final readonly class Str implements \Stringable
     /**
      * @psalm-pure
      */
+    private static function isUtf8(string $value): bool
+    {
+        return \mb_check_encoding($value, self::UTF8);
+    }
+
+    /**
+     * @psalm-pure
+     */
     private static function ensureUtf8Pattern(string $pattern): string
     {
         if ($pattern === '') {
@@ -1785,7 +1793,7 @@ final readonly class Str implements \Stringable
 
         if (
             $sourceEncoding === null &&
-            \mb_check_encoding($value, self::UTF8)
+            self::isUtf8($value)
         ) {
             // Already valid UTF-8, strip BOM if present
             if (\strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
@@ -1866,7 +1874,7 @@ final readonly class Str implements \Stringable
         }
 
         // Validate UTF-8 -- if conversion produced invalid sequences, report error
-        if (!\mb_check_encoding($convertedString, self::UTF8)) {
+        if (!self::isUtf8($convertedString)) {
             /** @var Result<string, InvalidSourceCharacters|InvalidUTF8Sequences> */
             return Result::err(
                 new InvalidUTF8Sequences(

@@ -1,6 +1,11 @@
 vendor
 .phpunit.result.cache
+.phpunit.cache/
+.php-cs-fixer.cache
+.psalm/
 package.xml
 .DS_Store
 .idea
-
+.env
+.env.local
+*.local.php

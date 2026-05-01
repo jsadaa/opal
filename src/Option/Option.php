@@ -100,7 +100,7 @@ final readonly class Option
     public function unwrap(): mixed
     {
         if ($this->isNone()) {
-            throw new UnwrapError('Cannot unwrap None');
+            throw new UnwrapError('Cannot call unwrap() on None');
         }
 
         /** @var Some<T> $value */

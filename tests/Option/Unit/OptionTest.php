@@ -54,7 +54,7 @@ final class OptionTest extends TestCase
         $option = Option::none();
 
         $this->expectException(UnwrapError::class);
-        $this->expectExceptionMessage('Cannot unwrap None');
+        $this->expectExceptionMessage('Cannot call unwrap() on None');
 
         $option->unwrap();
     }

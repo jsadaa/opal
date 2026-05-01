@@ -86,7 +86,7 @@ final readonly class Result
             return $value;
         }
 
-        throw new UnwrapError('Cannot unwrap Err');
+        throw new UnwrapError('Cannot call unwrap() on an Err Result');
     }
 
     /**
@@ -104,7 +104,7 @@ final readonly class Result
             return $value;
         }
 
-        throw new UnwrapError('Cannot unwrap Ok');
+        throw new UnwrapError('Cannot call unwrapErr() on an Ok Result');
     }
 
     /**

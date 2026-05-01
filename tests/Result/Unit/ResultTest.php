@@ -81,7 +81,7 @@ final class ResultTest extends TestCase
     public function testUnwrapThrowsForErr(): void
     {
         $this->expectException(UnwrapError::class);
-        $this->expectExceptionMessage('Cannot unwrap Err');
+        $this->expectExceptionMessage('Cannot call unwrap() on an Err Result');
 
         Result::err('error')->unwrap();
     }
@@ -94,7 +94,7 @@ final class ResultTest extends TestCase
     public function testUnwrapErrThrowsForOk(): void
     {
         $this->expectException(UnwrapError::class);
-        $this->expectExceptionMessage('Cannot unwrap Ok');
+        $this->expectExceptionMessage('Cannot call unwrapErr() on an Ok Result');
 
         Result::ok(42)->unwrapErr();
     }

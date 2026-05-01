@@ -501,12 +501,11 @@ final class File
     }
 
     /**
-     * Write data atomically with durability guarantees.
+     * Write data atomically and fsync the content before rename.
      *
-     * Same as {@see writeAtomic}, but additionally calls fsync() on the temp
-     * file before rename and syncs the parent directory's metadata after
-     * rename. Use this when the data must survive a system crash or power
-     * loss (e.g. configuration files, write-ahead logs).
+     * Use for files whose content must survive a crash. PHP cannot fsync
+     * directories — the directory entry's durability relies on the filesystem's
+     * journaling.
      *
      * @return Result<Unit, WriteFailed>
      */
@@ -785,15 +784,6 @@ final class File
                 'Failed to rename temp file during atomic write: %s',
                 $pathStr,
             )));
-        }
-
-        if ($sync) {
-            $dirPath = \dirname($pathStr);
-            $dirHandle = @\opendir($dirPath);
-
-            if ($dirHandle !== false) {
-                \closedir($dirHandle);
-            }
         }
 
         // Reopen the handle on the new file

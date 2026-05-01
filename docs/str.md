@@ -260,10 +260,10 @@ Normalizes the string according to Unicode normalization forms.
 ```php
 // Composite character 'é' normalized to 'e' + combining accent
 $str = Str::of('café');
-$normalized = $str->normalize('NFD');
+$normalized = $str->normalize('NFD')->unwrap();
 
 // By default uses NFC (canonical composition)
-$normalized = $str->normalize(); // 'café' (with é as a single character)
+$normalized = $str->normalize()->unwrap(); // 'café' (with é as a single character)
 ```
 
 **Supported forms:**

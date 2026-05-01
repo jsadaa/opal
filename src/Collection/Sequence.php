@@ -212,7 +212,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Create a new collection from the given array
      *
-     * This is a helper constructor to avoid performances issues with variadic arguments in the Sequence::of method when you work with large arrays.
+     * This is a helper constructor to avoid performance issues with variadic arguments in the Sequence::of method when you work with large arrays.
      *
      * @template U
      * @param array<U> $elements The array to create the collection from

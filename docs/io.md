@@ -173,7 +173,7 @@ $data = IO::readLine()
 | `string`, `int`, `float` | Cast to string |
 | `bool` | `'true'` or `'false'` |
 | `null` | `'null'` |
-| Other | `\InvalidArgumentException` |
+| Other | `WriteFailed` (the internal `FormatError` is wrapped) |
 
 ```php
 // Positional

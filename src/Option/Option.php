@@ -65,7 +65,6 @@ final readonly class Option
 
     /**
      * Checks if this Option is Some.
-     *
      */
     public function isSome(): bool
     {
@@ -111,7 +110,6 @@ final readonly class Option
 
     /**
      * Checks if this Option is None.
-     *
      */
     public function isNone(): bool
     {

@@ -45,7 +45,6 @@ final readonly class Result
 
     /**
      * Checks if the result is an error.
-     *
      */
     public function isErr(): bool
     {
@@ -269,7 +268,6 @@ final readonly class Result
 
     /**
      * Checks if the result is successful.
-     *
      */
     public function isOk(): bool
     {

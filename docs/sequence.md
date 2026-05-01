@@ -223,7 +223,7 @@ $people = Sequence::of(
     ["name" => "Charlie", "age" => 35]
 );
 
-$sortedByAge = $people->sortBy(fn($person) => $person["age"]);
+$sortedByAge = $people->sortBy(fn($a, $b) => $a["age"] <=> $b["age"]);
 // Sequence [["name" => "Bob", "age" => 25], ["name" => "Alice", "age" => 30], ["name" => "Charlie", "age" => 35]]
 ```
 

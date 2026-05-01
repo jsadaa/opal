@@ -5,7 +5,11 @@ Thank you for your interest in contributing to Opal.
 ## Requirements
 
 - PHP 8.3+
-- Extensions: `mbstring`, `intl`, `iconv`, `posix`, `pcntl`
+- Required extensions: `mbstring`, `intl`
+- Optional extensions:
+  - `iconv` — required for `Str::forceUtf8()` encoding conversion
+  - `posix` — required for the Process module (signal handling)
+  - `pcntl` — required for the Process module (process control)
 - Composer
 
 ## Setup
@@ -46,6 +50,9 @@ make static
 - Use `Result<T, E>` for fallible operations instead of exceptions
 - Use `Option<T>` instead of nullable returns
 - All public methods must have Psalm-compatible PHPDoc annotations (`@template`, `@param`, `@return`)
+- Generic templates: `T`, `K`, `V`, `E` are reserved for class-level generics ; method-local templates use `U`, `R`, etc.
+- Exceptions live in a sibling `Exception/` folder per functional unit (one folder per multi-class module like `Filesystem/Exception/`, or per single-type module like `Result/Exception/`, `Type/Str/Exception/`).
+- Exception messages: short literal for programmer errors (`'Cannot call unwrap() on None'`), include the offending value for validation errors (`sprintf('File not found: %s', $path)`).
 - Psalm level 1 must pass with zero errors
 - PHP-CS-Fixer must pass
 

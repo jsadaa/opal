@@ -163,12 +163,15 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Returns an iterator over the elements (implements IteratorAggregate).
      *
-     * @return \ArrayIterator<int, T>
+     * @return \Generator<int, T>
+     * @psalm-suppress ImpureMethodCall
      */
     #[\Override]
-    public function getIterator(): \ArrayIterator
+    public function getIterator(): \Generator
     {
-        return new \ArrayIterator($this->collection);
+        foreach ($this->collection as $key => $value) {
+            yield $key => $value;
+        }
     }
 
     /**

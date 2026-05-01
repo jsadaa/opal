@@ -440,11 +440,10 @@ final readonly class Result
      * Returns the Ok value if it is Ok, or the value from the provided Result if it is Err.
      *
      * @template F
-
-     * @param callable(E): Result<T, F> $callback The callback to use if the current Result is Err
+     * @param callable(E): Result<T, F> $fallback The fallback to use if the current Result is Err
      * @return Result<T, F> The contained value if it is Ok, or the value from the provided Result if it is Err
      */
-    public function orElse(callable $callback): self
+    public function orElse(callable $fallback): self
     {
         if ($this->isOk()) {
             /** @var T $unwrapped */
@@ -457,24 +456,24 @@ final readonly class Result
         $unwrapped = $this->value->unwrap();
 
         /** @psalm-suppress ImpureFunctionCall */
-        return $callback($unwrapped);
+        return $fallback($unwrapped);
     }
 
     /**
-     * Applies a callback to the contained value if it is Ok, and returns the result.
+     * Applies a mapper to the contained value if it is Ok, and returns the result.
      *
      * @template U
-     * @param callable(T): Result<U, E> $callback The callback to apply if the Result is successful
+     * @param callable(T): Result<U, E> $mapper The mapper to apply if the Result is successful
      * @return Result<U, E> A new Result with the mapped value or the original error
      */
-    public function flatMap(callable $callback): self
+    public function flatMap(callable $mapper): self
     {
         if ($this->isOk()) {
             /** @var T $unwrapped */
             $unwrapped = $this->value->unwrap();
 
             /** @psalm-suppress ImpureFunctionCall */
-            return $callback($unwrapped);
+            return $mapper($unwrapped);
         }
 
         /** @var E $unwrapped */

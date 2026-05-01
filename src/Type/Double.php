@@ -160,12 +160,12 @@ final readonly class Double implements \Stringable
     /**
      * Returns a new Double with the value handled by the mapping function
      *
-     * @param callable(float): float $fn The mapping function
+     * @param callable(float): float $mapper The mapping function
      */
-    public function map(callable $fn): self
+    public function map(callable $mapper): self
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return new self($fn($this->value));
+        return new self($mapper($this->value));
     }
 
     /**

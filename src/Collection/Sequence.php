@@ -43,14 +43,14 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Check if all elements satisfy the given predicate
      *
-     * @param callable(T): bool $callback The predicate to check each element against
+     * @param callable(T): bool $predicate The predicate to check each element against
      * @return bool True if all elements satisfy the predicate, false otherwise
      */
-    public function all(callable $callback): bool
+    public function all(callable $predicate): bool
     {
         foreach ($this->collection as $value) {
             /** @psalm-suppress ImpureFunctionCall */
-            if (!$callback($value)) {
+            if (!$predicate($value)) {
                 return false;
             }
         }
@@ -61,14 +61,14 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Check if any element satisfies the given predicate
      *
-     * @param callable(T): bool $callback The predicate to check each element against
+     * @param callable(T): bool $predicate The predicate to check each element against
      * @return bool True if any element satisfies the predicate, false otherwise
      */
-    public function any(callable $callback): bool
+    public function any(callable $predicate): bool
     {
         foreach ($this->collection as $value) {
             /** @psalm-suppress ImpureFunctionCall */
-            if ($callback($value)) {
+            if ($predicate($value)) {
                 return true;
             }
         }
@@ -80,16 +80,16 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      * Map each element to an optional value and filter out the None values
      *
      * @template U
-     * @param callable(T): Option<U> $callback The function to map each element to an optional value
+     * @param callable(T): Option<U> $mapper The function to map each element to an optional value
      * @return self<U> The new collection with the mapped elements
      */
-    public function filterMap(callable $callback): self
+    public function filterMap(callable $mapper): self
     {
         $result = [];
 
         foreach ($this->collection as $value) {
             /** @psalm-suppress ImpureFunctionCall */
-            $mapped = $callback($value);
+            $mapped = $mapper($value);
 
             if ($mapped->isSome()) {
                 $result[] = $mapped->unwrap();
@@ -103,14 +103,14 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      * Map each element to an optional value and return the first Some value
      *
      * @template U
-     * @param callable(T): Option<U> $callback The function to map each element to an optional value
+     * @param callable(T): Option<U> $mapper The function to map each element to an optional value
      * @return Option<U> The first Some value or None if no element matches
      */
-    public function findMap(callable $callback): Option
+    public function findMap(callable $mapper): Option
     {
         foreach ($this->collection as $value) {
             /** @psalm-suppress ImpureFunctionCall */
-            $mapped = $callback($value);
+            $mapped = $mapper($value);
 
             if ($mapped->isSome()) {
                 return $mapped;
@@ -325,31 +325,31 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Filter the elements of the collection using the given callback
+     * Filter the elements of the collection using the given predicate
      *
      * Array keys are not preserved
      *
-     * @param callable(T): bool $callback The callback to apply to each element
+     * @param callable(T): bool $predicate The predicate to apply to each element
      * @return self<T> A new collection with the filtered elements
      */
-    public function filter(callable $callback): self
+    public function filter(callable $predicate): self
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return new self(\array_values(\array_filter($this->collection, $callback)));
+        return new self(\array_values(\array_filter($this->collection, $predicate)));
     }
 
     /**
-     * fold the collection to a single value using the given callback
+     * Fold the collection to a single value using the given reducer.
      *
      * @template U
-     * @param callable(U, T): U $callback The callback to apply to each element
-     * @param U $initialValue The initial value for the reduction
+     * @param callable(U, T): U $reducer The reducer to apply to each element
+     * @param U $initial The initial value for the reduction
      * @return U The result of the reduction
      */
-    public function fold(callable $callback, mixed $initialValue): mixed
+    public function fold(callable $reducer, mixed $initial): mixed
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return \array_reduce($this->collection, $callback, $initialValue);
+        return \array_reduce($this->collection, $reducer, $initial);
     }
 
     /**
@@ -389,12 +389,12 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      * This is equivalent to calling map() followed by flatten().
      *
      * @template U
-     * @param callable(T): iterable<U> $callback The callback to apply to each element
+     * @param callable(T): iterable<U> $mapper The mapper to apply to each element
      * @return self<U> A new collection with the mapped and flattened elements
      */
-    public function flatMap(callable $callback): self
+    public function flatMap(callable $mapper): self
     {
-        return $this->map($callback)->flatten();
+        return $this->map($mapper)->flatten();
     }
 
     /**
@@ -447,16 +447,16 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map the elements of the collection using the given callback
+     * Map the elements of the collection using the given mapper
      *
      * @template U
-     * @param callable(T): U $callback The callback to apply to each element
+     * @param callable(T): U $mapper The mapper to apply to each element
      * @return self<U> A new collection with the mapped elements
      */
-    public function map(callable $callback): self
+    public function map(callable $mapper): self
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return new self(\array_map($callback, $this->collection));
+        return new self(\array_map($mapper, $this->collection));
     }
 
     /**

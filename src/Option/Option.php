@@ -384,14 +384,14 @@ final readonly class Option
     /**
      * Returns the Option if it is Some, otherwise returns the result of the provided callable.
      *
-     * @param callable(): Option<T> $other Callable to return if this Option is None
+     * @param callable(): Option<T> $fallback Callable to return if this Option is None
      * @return Option<T> A new Option containing the unwrapped value if Option is Some, otherwise the result of the provided callable
      */
-    public function orElse(callable $other): self
+    public function orElse(callable $fallback): self
     {
         if ($this->isNone()) {
             /** @psalm-suppress ImpureFunctionCall */
-            return $other();
+            return $fallback();
         }
 
         /** @var Some<T> $value */
@@ -402,13 +402,13 @@ final readonly class Option
     }
 
     /**
-     * Calls the callback if the Option is Some, otherwise returns None.
+     * Calls the mapper if the Option is Some, otherwise returns None.
      *
      * @template U
-     * @param callable(T): Option<U> $callback Mapper function to apply if Option is Some
+     * @param callable(T): Option<U> $mapper Mapper function to apply if Option is Some
      * @return Option<U> A new Option containing the mapped value or None
      */
-    public function flatMap(callable $callback): self
+    public function flatMap(callable $mapper): self
     {
         if ($this->isNone()) {
             return self::none();
@@ -419,7 +419,7 @@ final readonly class Option
         $unwrapped = $value->unwrap();
 
         /** @psalm-suppress ImpureFunctionCall */
-        return $callback($unwrapped);
+        return $mapper($unwrapped);
     }
 
     /**

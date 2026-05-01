@@ -301,20 +301,20 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Fold the collection to a single value using the given callback.
+     * Fold the collection to a single value using the given reducer.
      *
      * @template U
-     * @param callable(U, K, V): U $callback The callback to apply to each entry
+     * @param callable(U, K, V): U $reducer The reducer to apply to each entry
      * @param U $initial The initial value for the reduction
      * @return U The result of the reduction
      */
-    public function fold(callable $callback, mixed $initial): mixed
+    public function fold(callable $reducer, mixed $initial): mixed
     {
         $carry = $initial;
 
         foreach ($this->scalars as $pair) {
             /** @psalm-suppress ImpureFunctionCall */
-            $carry = $callback($carry, $pair[0], $pair[1]);
+            $carry = $reducer($carry, $pair[0], $pair[1]);
         }
 
         foreach ($this->objects as $pair) {

@@ -219,10 +219,10 @@ final readonly class Set implements \Countable, \IteratorAggregate
      * Map each element of the set to a new value.
      *
      * @template U
-     * @param callable(T): U $fn
+     * @param callable(T): U $mapper
      * @return self<U>
      */
-    public function map(callable $fn): self
+    public function map(callable $mapper): self
     {
         /** @var self<U> $empty */
         $empty = new self(Map::new());
@@ -230,7 +230,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
         /** @psalm-suppress ImpureFunctionCall */
         return $this->fold(
             /** @param T $val */
-            static fn(self $acc, mixed $val) => $acc->add($fn($val)),
+            static fn(self $acc, mixed $val) => $acc->add($mapper($val)),
             $empty,
         );
     }
@@ -239,10 +239,10 @@ final readonly class Set implements \Countable, \IteratorAggregate
      * Map elements to iterables and then flatten the result into a single collection
      *
      * @template U
-     * @param callable(T): iterable<U> $fn
+     * @param callable(T): iterable<U> $mapper
      * @return self<U>
      */
-    public function flatMap(callable $fn): self
+    public function flatMap(callable $mapper): self
     {
         /** @var self<U> $empty */
         $empty = new self(Map::new());
@@ -254,8 +254,8 @@ final readonly class Set implements \Countable, \IteratorAggregate
              * @param T $val
              * @return self<U>
              */
-            static function(self $acc, mixed $val) use ($fn): self {
-                foreach ($fn($val) as $item) {
+            static function(self $acc, mixed $val) use ($mapper): self {
+                foreach ($mapper($val) as $item) {
                     $acc = $acc->add($item);
                 }
 
@@ -268,46 +268,46 @@ final readonly class Set implements \Countable, \IteratorAggregate
     /**
      * Filter elements based on a predicate function.
      *
-     * @param callable(T): bool $fn
+     * @param callable(T): bool $predicate
      * @return self<T>
      */
-    public function filter(callable $fn): self
+    public function filter(callable $predicate): self
     {
         return new self($this->map->filter(
             /**
              * @param T $key
              */
-            static fn(mixed $key, bool $_): bool => $fn($key),
+            static fn(mixed $key, bool $_): bool => $predicate($key),
         ));
     }
 
     /**
      * Check if any element in the set satisfies the given predicate.
      *
-     * @param callable(T): bool $fn
+     * @param callable(T): bool $predicate
      */
-    public function any(callable $fn): bool
+    public function any(callable $predicate): bool
     {
         return $this->map->find(
             /**
              * @param T $key
              */
-            static fn(mixed $key, bool $_): bool => $fn($key),
+            static fn(mixed $key, bool $_): bool => $predicate($key),
         )->isSome();
     }
 
     /**
      * Check if all elements in the set satisfy the given predicate.
      *
-     * @param callable(T): bool $fn
+     * @param callable(T): bool $predicate
      */
-    public function all(callable $fn): bool
+    public function all(callable $predicate): bool
     {
         $foundMismatch = $this
             ->map
             ->find(
                 /** @param T $key */
-                static fn(mixed $key, bool $_): bool => !$fn($key),
+                static fn(mixed $key, bool $_): bool => !$predicate($key),
             )
             ->isSome();
 
@@ -318,10 +318,10 @@ final readonly class Set implements \Countable, \IteratorAggregate
      * Map each element to an optional value and filter out the None values
      *
      * @template U
-     * @param callable(T): Option<U> $fn
+     * @param callable(T): Option<U> $mapper
      * @return self<U>
      */
-    public function filterMap(callable $fn): self
+    public function filterMap(callable $mapper): self
     {
         /** @var self<U> $empty */
         $empty = new self(Map::new());
@@ -333,8 +333,8 @@ final readonly class Set implements \Countable, \IteratorAggregate
              * @param T $val
              * @return self<U>
              */
-            static function(self $acc, mixed $val) use ($fn): self {
-                $opt = $fn($val);
+            static function(self $acc, mixed $val) use ($mapper): self {
+                $opt = $mapper($val);
 
                 return $opt->isSome() ? $acc->add($opt->unwrap()) : $acc;
             },
@@ -343,21 +343,21 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Fold the collection to a single value using the given callback
+     * Fold the collection to a single value using the given reducer.
      *
      * @template U
-     * @param callable(U, T): U $fn
+     * @param callable(U, T): U $reducer
      * @param U $initial
      * @return U
      */
-    public function fold(callable $fn, mixed $initial): mixed
+    public function fold(callable $reducer, mixed $initial): mixed
     {
         return $this->map->fold(
             /**
              * @param U $acc
              * @param T $key
              */
-            static fn(mixed $acc, mixed $key, bool $_): mixed => $fn($acc, $key),
+            static fn(mixed $acc, mixed $key, bool $_): mixed => $reducer($acc, $key),
             $initial,
         );
     }
@@ -382,16 +382,16 @@ final readonly class Set implements \Countable, \IteratorAggregate
     /**
      * Apply the given callback to each element of the collection
      *
-     * @param callable(T): void $fn
+     * @param callable(T): void $callback
      */
-    public function forEach(callable $fn): void
+    public function forEach(callable $callback): void
     {
         $this->map->forEach(
             /**
              * @param T $key
              */
-            static function(mixed $key, bool $_) use ($fn): void {
-                $fn($key);
+            static function(mixed $key, bool $_) use ($callback): void {
+                $callback($key);
             },
         );
     }

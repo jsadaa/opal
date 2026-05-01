@@ -1,6 +1,6 @@
 # Sequence
 
-`Sequence<T>` is an ordered, immutable collection with functional operations. It replaces PHP arrays for typed, predictable data pipelines. Every operation returns a new Sequence — the original is never modified. Implements `Countable` and `IteratorAggregate` for PHP interop.
+`Sequence<T>` is an ordered, immutable collection with functional operations. Every operation returns a new Sequence — the original is never modified. Implements `Countable` and `IteratorAggregate`.
 
 ## Table of Contents
 
@@ -310,7 +310,7 @@ $result = $seq
 
 ### Find Map
 
-Maps each element to an optional value and returns the first Some value. This is useful when you want to transform elements while searching for a specific condition. It combines the functionality of `find` and `map` in a single operation.
+Returns the first `Some` value produced by the callback, or `None` if the callback returns `None` for every element. Combines `find` and `map` in a single pass.
 
 ```php
 $seq = Sequence::of(1, -2, 3, -4, 5);
@@ -446,11 +446,14 @@ $withFour = $seq->add(4); // Sequence [1, 2, 3, 4]
 
 ### Insert At
 
-Inserts an element at the given index, returning a new Sequence with the inserted element.
+Inserts an element at the given index, returning a new Sequence with the inserted element. Valid indices are `0` to `size()` inclusive (`size()` appends at the end). If the index is out of bounds, the Sequence is returned unchanged. Use `add()` to append explicitly.
 
 ```php
 $seq = Sequence::of(1, 3, 4);
-$withTwo = $seq->insertAt(1, 2); // Sequence [1, 2, 3, 4]
+$withTwo = $seq->insertAt(1, 2);  // Sequence [1, 2, 3, 4]
+$atEnd   = $seq->insertAt(3, 5);  // Sequence [1, 3, 4, 5]
+$noop    = $seq->insertAt(-1, 0); // Sequence [1, 3, 4] (unchanged)
+$noop2   = $seq->insertAt(99, 0); // Sequence [1, 3, 4] (unchanged)
 ```
 
 ## Advanced Operations

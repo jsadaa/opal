@@ -233,17 +233,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Clear the collection
-     *
-     * @template U
-     * @return self<U> The cleared collection
-     */
-    public function clear(): self
-    {
-        return self::new();
-    }
-
-    /**
      * Create a new empty collection
      *
      * @template U
@@ -253,6 +242,17 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     public static function new(): self
     {
         return new self();
+    }
+
+    /**
+     * Clear the collection
+     *
+     * @template U
+     * @return self<U> The cleared collection
+     */
+    public function clear(): self
+    {
+        return self::new();
     }
 
     /**
@@ -268,7 +268,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Get an element from the collection at the given index
      *
-     * @param int $index The index of the element to get
+     * @param int<0, max> $index The index of the element to get
      * @return Option<T> The element at the given index, or None if the index is out of bounds
      */
     public function get(int $index): Option
@@ -471,14 +471,21 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Insert an element at the given index
+     * Insert an element at the given index.
      *
-     * @param int $index The index at which to insert the element
+     * If the index is out of bounds (`< 0` or `> size()`), the collection is returned
+     * unchanged. Use `add()` to append explicitly at the end.
+     *
+     * @param int<0, max> $index The index at which to insert the element
      * @param T $item The element to insert
-     * @return self<T> A new collection with the element inserted
+     * @return self<T> A new collection with the element inserted, or unchanged if out of bounds
      */
     public function insertAt(int $index, mixed $item): self
     {
+        if ($index < 0 || $index > $this->size()) {
+            return new self($this->collection);
+        }
+
         $newCollection = $this->collection;
         \array_splice($newCollection, $index, 0, [$item]);
 
@@ -507,7 +514,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function removeAt(int $index): self
     {
-        if ($index < 0 || $index >= $this->size() || $this->isEmpty()) {
+        if ($index < 0 || $index >= $this->size()) {
             return new self($this->collection);
         }
 
@@ -744,8 +751,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Swaps two elements in the Sequence and returns a new Sequence.
      *
-     * @param int $index1 The index of the first element to swap.
-     * @param int $index2 The index of the second element to swap.
+     * @param int<0, max> $index1 The index of the first element to swap.
+     * @param int<0, max> $index2 The index of the second element to swap.
      * @return Result<self<T>, IndexOutOfBounds> The result of the swap operation.
      */
     public function swap(int $index1, int $index2): Result

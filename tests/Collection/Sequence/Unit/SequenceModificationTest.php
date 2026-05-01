@@ -95,18 +95,26 @@ final class SequenceModificationTest extends TestCase
         $this->assertSame(['first'], $newSequence->toArray());
     }
 
-    public function testInsertAtNegativeIndex(): void
+    public function testInsertAtNegativeIndexReturnsUnchanged(): void
     {
         $seq = Sequence::of(1, 2, 3);
         $newSequence = $seq->insertAt(-1, 0);
 
-        $this->assertSame([1, 2, 0, 3], $newSequence->toArray());
+        $this->assertSame([1, 2, 3], $newSequence->toArray());
     }
 
-    public function testInsertAtIndexBeyondEnd(): void
+    public function testInsertAtIndexBeyondEndReturnsUnchanged(): void
     {
         $seq = Sequence::of(1, 2);
         $newSequence = $seq->insertAt(10, 3);
+
+        $this->assertSame([1, 2], $newSequence->toArray());
+    }
+
+    public function testInsertAtSizeAppendsAtEnd(): void
+    {
+        $seq = Sequence::of(1, 2);
+        $newSequence = $seq->insertAt(2, 3);
 
         $this->assertSame([1, 2, 3], $newSequence->toArray());
     }

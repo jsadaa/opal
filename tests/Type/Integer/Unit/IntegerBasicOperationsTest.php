@@ -163,10 +163,21 @@ final class IntegerBasicOperationsTest extends TestCase
         $b = Integer::of(15);
         $c = Integer::of(5);
 
-        $this->assertSame(5, $a->absDiff($b)->toInt());
-        $this->assertSame(5, $b->absDiff($a)->toInt());
-        $this->assertSame(5, $a->absDiff(5)->toInt());
-        $this->assertSame(5, $c->absDiff(10)->toInt());
+        $this->assertSame(5, $a->absDiff($b)->unwrap()->toInt());
+        $this->assertSame(5, $b->absDiff($a)->unwrap()->toInt());
+        $this->assertSame(5, $a->absDiff(5)->unwrap()->toInt());
+        $this->assertSame(5, $c->absDiff(10)->unwrap()->toInt());
+    }
+
+    public function testAbsDiffOverflow(): void
+    {
+        $max = Integer::of(\PHP_INT_MAX);
+        $min = Integer::of(\PHP_INT_MIN);
+        $zero = Integer::of(0);
+
+        $this->assertTrue($max->absDiff($min)->isErr(), 'PHP_INT_MAX - PHP_INT_MIN exceeds PHP_INT_MAX');
+        $this->assertTrue($min->absDiff($max)->isErr(), 'PHP_INT_MIN - PHP_INT_MAX exceeds PHP_INT_MAX');
+        $this->assertTrue($zero->absDiff(\PHP_INT_MIN)->isErr(), 'abs(PHP_INT_MIN) is not representable');
     }
 
     public function testPow(): void

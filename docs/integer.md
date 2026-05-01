@@ -214,12 +214,14 @@ $abs = $int->abs(); // Result::err(IntegerOverflow)
 
 ### Absolute Difference
 
-Returns the absolute difference between this integer and another value.
+Returns the absolute difference between this integer and another value. Returns `Err(IntegerOverflow)` when the result is not representable as a PHP int (e.g. `abs(PHP_INT_MIN)`, or differences exceeding `PHP_INT_MAX`).
 
 ```php
 $int = Integer::of(10);
-$diff = $int->absDiff(7); // Integer::of(3)
-$diff = $int->absDiff(Integer::of(15)); // Integer::of(5)
+$diff = $int->absDiff(7)->unwrap();              // Integer::of(3)
+$diff = $int->absDiff(Integer::of(15))->unwrap(); // Integer::of(5)
+
+Integer::of(\PHP_INT_MAX)->absDiff(\PHP_INT_MIN); // Result::err(IntegerOverflow)
 ```
 
 ### Power

@@ -72,22 +72,32 @@ final readonly class Integer implements \Stringable {
     /**
      * Returns the absolute difference between this integer and another value.
      *
+     * Returns Err(IntegerOverflow) when the result is not representable as a PHP int,
+     * including the abs(PHP_INT_MIN) edge case.
+     *
      * @param int|self $other The value to compute the absolute difference with
-     * @return self A new Integer with the absolute difference
+     * @return Result<self, IntegerOverflow> A Result containing the absolute difference or an overflow error
      */
-    public function absDiff(int | self $other): self
+    public function absDiff(int | self $other): Result
     {
         if ($other instanceof self) {
             $other = $other->value;
         }
 
-        $newValue = \abs($this->value - $other);
+        $diff = $this->value - $other;
 
-        if ($newValue >= \PHP_INT_MAX || $newValue <= \PHP_INT_MIN) {
-            return new self(\PHP_INT_MAX);
+        if (\is_float($diff)) {
+            /** @var Result<self, IntegerOverflow> */
+            return Result::err(new IntegerOverflow());
         }
 
-        return new self($newValue);
+        if ($diff === \PHP_INT_MIN) {
+            /** @var Result<self, IntegerOverflow> */
+            return Result::err(new IntegerOverflow());
+        }
+
+        /** @var Result<self, IntegerOverflow> */
+        return Result::ok(new self(\abs($diff)));
     }
 
     /**

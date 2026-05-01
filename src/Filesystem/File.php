@@ -58,7 +58,7 @@ final class File
      *
      * The file must exist and be a regular file.
      *
-     * @return Result<self, FileNotFound|InvalidFileType>
+     * @return Result<self, FileNotFound|InvalidFileType|PermissionDenied>
      */
     public static function open(string | Path $path): Result
     {
@@ -66,23 +66,38 @@ final class File
         $pathStr = $path->toString();
 
         if (!\file_exists($pathStr)) {
-            /** @var Result<self, FileNotFound|InvalidFileType> */
+            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
             return Result::err(new FileNotFound(\sprintf('File not found: %s', $pathStr)));
         }
 
         if (!\is_file($pathStr)) {
-            /** @var Result<self, FileNotFound|InvalidFileType> */
+            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
             return Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $pathStr)));
+        }
+
+        if (!\is_readable($pathStr) || !\is_writable($pathStr)) {
+            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
+            return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
         }
 
         $handle = @\fopen($pathStr, 'r+b');
 
         if ($handle === false) {
-            /** @var Result<self, FileNotFound|InvalidFileType> */
+            // stat said readable+writable but fopen still failed: ACL, locking,
+            // or TOCTOU race. Fall back on the underlying error message.
+            $error = \error_get_last();
+            $message = $error['message'] ?? '';
+
+            if (\stripos($message, 'permission denied') !== false) {
+                /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
+                return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
+            }
+
+            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
             return Result::err(new FileNotFound(\sprintf('Failed to open file: %s', $pathStr)));
         }
 
-        /** @var Result<self, FileNotFound|InvalidFileType> */
+        /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
         return Result::ok(new self($handle, $path));
     }
 

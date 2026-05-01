@@ -51,7 +51,7 @@ final readonly class Command
     public static function of(string | Str $name): self
     {
         return new self(
-            ProcessBuilder::command($name),
+            ProcessBuilder::of($name),
             Sequence::new(),
             Duration::ofSeconds(30),
         );

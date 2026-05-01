@@ -50,12 +50,12 @@ final class StrManipulationTest extends TestCase
         $this->assertTrue($taken->isEmpty());
     }
 
-    public function testTakeWithNegativeLength(): void
+    public function testTakeWithNegativeLengthReturnsUnchanged(): void
     {
         $str = Str::of('Hello World');
         $taken = $str->take(-5);
 
-        $this->assertTrue($taken->isEmpty());
+        $this->assertSame('Hello World', $taken->toString());
     }
 
     public function testTakeWithLengthGreaterThanString(): void
@@ -263,12 +263,12 @@ final class StrManipulationTest extends TestCase
         $this->assertSame('', $truncated->toString());
     }
 
-    public function testTruncateWithNegativeLength(): void
+    public function testTruncateWithNegativeLengthReturnsUnchanged(): void
     {
         $str = Str::of('Hello');
         $truncated = $str->truncate(-1);
 
-        $this->assertSame('', $truncated->toString());
+        $this->assertSame('Hello', $truncated->toString());
     }
 
     public function testReplace(): void

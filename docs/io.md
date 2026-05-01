@@ -131,14 +131,14 @@ $result->match(
 ```php
 // Read, parse, and validate — each step can fail independently
 $port = IO::readLine(Str::of('Port: '))
-    ->flatMap(fn(Str $s) => $s->trim()->parseInteger())
-    ->flatMap(fn(Integer $n) => $n->gt(0) && $n->lt(65536)
+    ->flatMap(fn(Str $s) => $s->trim()->parseInt())
+    ->flatMap(fn(int $n) => $n > 0 && $n < 65536
         ? Result::ok($n)
         : Result::err(new \InvalidArgumentException('Port must be 1-65535'))
     );
 
 $port->match(
-    fn(Integer $p) => IO::println('Starting server on port {}', $p),
+    fn(int $p) => IO::println('Starting server on port {}', $p),
     fn($e) => IO::eprintln('Invalid port: {}', $e->getMessage()),
 );
 

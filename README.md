@@ -104,7 +104,7 @@ $users->size(); // unchanged
 | `Sequence<T>` | Ordered, immutable collection with functional operations | [docs](./docs/sequence.md) |
 | `Map<K, V>` | Immutable key-value collection with O(1) lookups | [docs](./docs/map.md) |
 | `Set<T>` | Immutable collection of unique values with set operations | [docs](./docs/set.md) |
-| `Str` | Immutable UTF-8 string with 50+ chainable methods | [docs](./docs/str.md) |
+| `Str` | Immutable UTF-8 string with chainable operations | [docs](./docs/str.md) |
 | `Char` | Immutable Unicode character with classification | [docs](./docs/char.md) |
 | `Integer` | Overflow-safe integer arithmetic (opt-in toolbox) | [docs](./docs/integer.md) |
 | `Double` | Float with mathematical functions (opt-in toolbox) | [docs](./docs/double.md) |

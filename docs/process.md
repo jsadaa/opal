@@ -1,5 +1,8 @@
 # Process Module
 
+> [!WARNING]
+> Unix-only. Calls into the Process module fail with `\RuntimeException` on Windows.
+
 Safe, immutable-builder API for spawning OS processes. Commands are built immutably; shell interpretation is bypassed for security; all I/O is wrapped in `Result`. Classes holding mutable OS resources (`Process`, `StreamReader`, `StreamWriter`) are intentionally not `@psalm-immutable`. See [Design: Mutable Resource Handles](./design.md#the-exception-mutable-handles-for-os-resources) for the rationale.
 
 ## Choosing between Command and ProcessBuilder
@@ -251,7 +254,7 @@ This is the right choice when you need to **interact with a running process** (w
 ```php
 use Opal\Process\ProcessBuilder;
 
-$builder = ProcessBuilder::command('gcc')
+$builder = ProcessBuilder::of('gcc')
     ->withArg('-o')
     ->withArg('output')
     ->withArg('main.c')
@@ -259,7 +262,7 @@ $builder = ProcessBuilder::command('gcc')
     ->withEnv('CC', 'gcc-13');
 
 // Add multiple arguments at once
-$builder = ProcessBuilder::command('docker')
+$builder = ProcessBuilder::of('docker')
     ->withArgs(['build', '-t', 'myapp', '.']);
 ```
 
@@ -270,16 +273,16 @@ $builder = ProcessBuilder::command('docker')
 
 ```php
 // Inherit parent env + add custom vars (default)
-$builder = ProcessBuilder::command('node')
+$builder = ProcessBuilder::of('node')
     ->withEnv('NODE_ENV', 'production');
 
 // Only custom vars, no inheritance
-$builder = ProcessBuilder::command('env')
+$builder = ProcessBuilder::of('env')
     ->withoutInheritEnv()
     ->withEnv('ONLY_THIS', 'value');
 
 // Clear everything and start fresh
-$builder = ProcessBuilder::command('env')
+$builder = ProcessBuilder::of('env')
     ->clearEnv()
     ->withEnv('CLEAN', 'slate');
 ```
@@ -312,7 +315,7 @@ The `Process` class represents a running or finished OS process. It holds mutabl
 ### Lifecycle
 
 ```php
-$process = ProcessBuilder::command('sleep')
+$process = ProcessBuilder::of('sleep')
     ->withArg('5')
     ->spawn()
     ->unwrap();
@@ -339,7 +342,7 @@ $process->close();
 The `output()` method closes stdin, reads stdout and stderr simultaneously using `stream_select()` for non-blocking I/O multiplexing, and waits for the process to exit.
 
 ```php
-$process = ProcessBuilder::command('echo')
+$process = ProcessBuilder::of('echo')
     ->withArg('hello')
     ->spawn()
     ->unwrap();
@@ -359,7 +362,7 @@ $process->close();
 ### Writing to stdin
 
 ```php
-$process = ProcessBuilder::command('cat')
+$process = ProcessBuilder::of('cat')
     ->spawn()
     ->unwrap();
 
@@ -423,7 +426,7 @@ $count = Command::of('find')
     ->pipe(Command::of('wc')->withArg('-l'))
     ->output()
     ->map(fn(Str $s) => $s->trim())
-    ->flatMap(fn(Str $s) => $s->parseInteger());
+    ->flatMap(fn(Str $s) => $s->parseInt());
 ```
 
 ## Stream I/O
@@ -435,7 +438,7 @@ Non-blocking stream reader with timeout support using `stream_select()`.
 ```php
 use Opal\Process\StreamReader;
 
-$process = ProcessBuilder::command('cat')
+$process = ProcessBuilder::of('cat')
     ->withArg('/var/log/syslog')
     ->spawn()
     ->unwrap();
@@ -465,7 +468,7 @@ Stream writer with buffering, auto-flush, and chunked writing support. For inter
 ```php
 use Opal\Process\StreamWriter;
 
-$process = ProcessBuilder::command('cat')
+$process = ProcessBuilder::of('cat')
     ->spawn()
     ->unwrap();
 
@@ -608,7 +611,7 @@ Immutable snapshot of process state from `proc_get_status`.
 > `proc_get_status()` only returns the correct exit code on the **first** call after process termination. Subsequent calls return `-1`. The `Status` object captures this snapshot, so always use it from the first call.
 
 ```php
-$process = ProcessBuilder::command('sleep')
+$process = ProcessBuilder::of('sleep')
     ->withArg('1')
     ->spawn()
     ->unwrap();

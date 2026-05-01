@@ -102,7 +102,7 @@ $string = $str->toString(); // 'Hello'
 
 ### Insert At
 
-Inserts a string at the specified character position.
+Inserts a string at the specified character position. Valid offsets are `0` to `size()` inclusive (`size()` appends at the end). If the offset is out of bounds, the string is returned unchanged.
 
 ```php
 $str = Str::of('Hello World');
@@ -110,6 +110,9 @@ $newStr = $str->insertAt(5, Str::of(', beautiful')); // 'Hello, beautiful World'
 
 $str = Str::of('Hello World');
 $newStr = $str->insertAt(5, ', magic'); // 'Hello, magic World'
+
+$str->insertAt(-1, '!');   // 'Hello World' (unchanged)
+$str->insertAt(1000, '!'); // 'Hello World' (unchanged)
 ```
 
 ### Append
@@ -134,11 +137,14 @@ $combined = $str1->prepend($str2); // 'Hello World'
 
 ### Remove At
 
-Removes the character at the specified index.
+Removes the character at the specified index. If the index is out of bounds (`< 0` or `>= size()`), the string is returned unchanged.
 
 ```php
 $str = Str::of('Hello');
 $modified = $str->removeAt(1); // 'Hllo' (removes the 'e')
+
+$str->removeAt(-1);   // 'Hello' (unchanged)
+$str->removeAt(1000); // 'Hello' (unchanged)
 ```
 
 ### Remove Matches
@@ -154,11 +160,15 @@ $noNumbers = $str->removeMatches('/\d+/'); // 'HelloWorld'
 
 ### Truncate
 
-Truncates the string to the specified length.
+Truncates the string to the specified length. A length of `0` returns an empty string. A length greater than or equal to `size()` is a no-op. A negative length leaves the string unchanged.
 
 ```php
 $str = Str::of('Hello World');
 $truncated = $str->truncate(5); // 'Hello'
+
+$str->truncate(0);  // ''
+$str->truncate(99); // 'Hello World' (unchanged)
+$str->truncate(-1); // 'Hello World' (unchanged)
 ```
 
 ### Take
@@ -168,9 +178,13 @@ Returns a new string containing the first `n` characters of the current string.
 ```php
 $str = Str::of('Hello World');
 $taken = $str->take(5); // 'Hello'
+
+$str->take(0);  // ''
+$str->take(99); // 'Hello World' (entire string)
+$str->take(-1); // 'Hello World' (unchanged)
 ```
 
-**Note:** If `length` is less than or equal to zero, an empty string is returned. If `length` is greater than the string length, the entire string is returned.
+**Note:** A length of `0` returns an empty string. A length greater than the string length returns the entire string. A negative length leaves the string unchanged.
 
 ### Skip
 
@@ -208,11 +222,15 @@ $result = $str->replaceRegex('/invalid[/', 'X'); // Result::err(RegexError(...))
 
 ### Replace Range
 
-Replaces a range of characters with a new substring.
+Replaces a range of characters with a new substring. Returns the string unchanged if `$start` is out of `[0, size()]` or `$length` is negative.
 
 ```php
 $str = Str::of('Hello World');
 $replaced = $str->replaceRange(6, 5, 'PHP'); // 'Hello PHP'
+
+$str->replaceRange(-1, 2, 'X');  // 'Hello World' (unchanged)
+$str->replaceRange(100, 2, 'X'); // 'Hello World' (unchanged)
+$str->replaceRange(0, -1, 'X');  // 'Hello World' (unchanged)
 ```
 
 ## Transformation
@@ -305,12 +323,13 @@ $safe = Str::of('')->get(0)->unwrapOr(Str::of('?')); // Str::of('?')
 
 ### Get Range
 
-Gets a substring from the specified start position with the given length.
+Gets a substring from the specified start position with the given length. Returns `None` if `$start` is out of `[0, size())` or `$length` is negative; otherwise the length is clamped if it would exceed the string boundary.
 
 ```php
 $str = Str::of('Hello World');
 $range = $str->getRange(0, 5); // Option::some('Hello')
 $outOfBounds = $str->getRange(20, 5); // Option::none()
+$negative = $str->getRange(0, -1); // Option::none()
 ```
 
 ### Bytes
@@ -499,12 +518,15 @@ $chars = $str->split(''); // Sequence of Str with ['H', 'e', 'l', 'l', 'o']
 
 ### Split At
 
-Splits the string into two substrings at the given index. Returns a `Pair<Str, Str>` — the part before the index, and the part from the index onwards. Negative indices count from the end; out-of-range indices clamp to the boundaries.
+Splits the string into two substrings at the given index. Returns a `Pair<Str, Str>` — the part before the index, and the part from the index onwards. The index is clamped to `[0, size()]`; `first . second` always equals the original string.
 
 ```php
 $pair = Str::of('Hello World')->splitAt(5);
 $pair->first()->toString();  // 'Hello'
 $pair->second()->toString(); // ' World'
+
+Str::of('Hello')->splitAt(-1);   // Pair('', 'Hello')
+Str::of('Hello')->splitAt(1000); // Pair('Hello', '')
 ```
 
 ### Split Whitespace
@@ -542,7 +564,7 @@ $unchanged = $str->stripSuffix('Hello'); // 'HelloWorld' (unchanged)
 
 ### Parse Int
 
-Parses the string as a native PHP `int`. Returns `Result<int, ParseError>`.
+Parses the string as a native PHP `int`. Returns `Result<int, ParseError>`. Compose with `Integer::of(...)` to enter the math toolbox.
 
 ```php
 $str = Str::of('123');
@@ -555,11 +577,17 @@ $result = $str->parseInt(); // Result::err(ParseError(...))
 $doubled = Str::of('21')
     ->parseInt()
     ->map(fn(int $n) => $n * 2); // Result::ok(42)
+
+// Bridge to Integer for advanced math
+$wrapped = Str::of('100')
+    ->parseInt()
+    ->map(Integer::of(...))
+    ->flatMap(fn(Integer $n) => $n->div(2)); // Result::ok(Integer::of(50))
 ```
 
 ### Parse Float
 
-Parses the string as a native PHP `float`. Returns `Result<float, ParseError>`.
+Parses the string as a native PHP `float`. Returns `Result<float, ParseError>`. Compose with `Double::of(...)` to enter the math toolbox.
 
 ```php
 $str = Str::of('3.14');
@@ -572,50 +600,6 @@ $result = $str->parseFloat(); // Result::err(ParseError(...))
 $half = Str::of('6.28')
     ->parseFloat()
     ->map(fn(float $f) => $f / 2); // Result::ok(3.14)
-```
-
-### Parse Integer
-
-Parses the string as an `Integer` wrapper type for advanced math chaining.
-
-```php
-$str = Str::of('123');
-$result = $str->parseInteger(); // Result::ok(Integer::of(123))
-
-$str = Str::of('abc');
-$result = $str->parseInteger(); // Result::err(...)
-
-// Chaining: parse and compute
-$doubled = Str::of('21')
-    ->parseInteger()
-    ->map(fn(Integer $n) => $n->mul(2)); // Result::ok(Integer::of(42))
-
-// Chaining: parse, then divide (Result -> Result)
-$half = Str::of('100')
-    ->parseInteger()
-    ->flatMap(fn(Integer $n) => $n->div(2)); // Result::ok(Integer::of(50))
-
-// Fallback with orElse
-$value = Str::of('invalid')
-    ->parseInteger()
-    ->orElse(fn() => Result::ok(Integer::of(0))); // Result::ok(Integer::of(0))
-```
-
-### Parse Double
-
-Parses the string as a floating-point number.
-
-```php
-$str = Str::of('3.14');
-$result = $str->parseDouble(); // Result::ok(Double::of(3.14))
-
-$str = Str::of('abc');
-$result = $str->parseDouble(); // Result::err(...)
-
-// Chaining: parse and transform
-$rounded = Str::of('3.14159')
-    ->parseDouble()
-    ->map(fn(Double $d) => $d->round()); // Result::ok(Double::of(3.0))
 ```
 
 ### Parse Bool

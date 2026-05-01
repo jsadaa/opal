@@ -70,17 +70,12 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Creates a new Str instance from a string value
+     * Creates a Str from a raw string, stored as-is without encoding validation.
      *
-     * Zero-validation, zero-copy: the raw string is stored as-is without encoding
-     * validation or conversion. If the input is not valid UTF-8, mb_* operations
-     * may produce incorrect results.
-     *
-     * Use isValidUtf8() to verify encoding, or forceUtf8() to convert from another encoding.
-     * Unicode normalization is not applied. See normalize() for NFC/NFD/NFKC/NFKD.
+     * If the input is not valid UTF-8, mb_* operations may produce incorrect results.
+     * Use isValidUtf8() to verify, forceUtf8() to convert, normalize() for NFC/NFD/NFKC/NFKD.
      *
      * @param string $value The string value
-     * @return self A new Str instance
      * @psalm-pure
      */
     public static function of(
@@ -133,20 +128,25 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Inserts a string at the specified character position
+     * Inserts a string at the specified character position.
      *
-     * Negative offsets count from the end of the string (e.g. -1 inserts before the last character).
-     * An offset beyond the string length appends the value at the end.
+     * If the offset is out of bounds (`< 0` or `> size()`), the string is returned unchanged.
+     * An offset of `size()` appends the value at the end.
      *
-     * @param int|Integer $offset The character position to insert at
+     * @param int<0, max>|Integer $offset The character position to insert at
      * @param self|string $value The string to insert
-     * @return self The new string with the inserted value
+     * @return self The new string with the inserted value, or unchanged if out of bounds
      */
     public function insertAt(
         int | Integer $offset,
         self | string $value,
     ): self {
         $offset = $offset instanceof Integer ? $offset->toInt() : $offset;
+
+        if ($offset < 0 || $offset > $this->size()) {
+            return new self($this->value);
+        }
+
         $value = $value instanceof self ? $value->value : $value;
 
         $before = \mb_substr($this->value, 0, $offset, self::UTF8);
@@ -196,16 +196,20 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Removes the character at the specified index
+     * Removes the character at the specified index.
      *
-     * If the index is out of bounds, the string is returned unchanged.
+     * If the index is out of bounds (`< 0` or `>= size()`), the string is returned unchanged.
      *
-     * @param int|Integer $index The character index to remove
-     * @return self A new Str instance with the character removed
+     * @param int<0, max>|Integer $index The character index to remove
+     * @return self A new Str instance with the character removed, or unchanged if out of bounds
      */
     public function removeAt(int | Integer $index): self
     {
         $index = $index instanceof Integer ? $index->toInt() : $index;
+
+        if ($index < 0 || $index >= $this->size()) {
+            return new self($this->value);
+        }
 
         $before = \mb_substr($this->value, 0, $index, self::UTF8);
         $after = \mb_substr($this->value, $index + 1, null, self::UTF8);
@@ -246,16 +250,23 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Truncates the string to the specified length
+     * Truncates the string to the specified length.
      *
-     * @param int|Integer $length The maximum length in characters
-     * @return self A new Str instance with the string truncated
+     * If the length is negative, the string is returned unchanged. A length of `0`
+     * returns an empty string. A length greater than or equal to `size()` is a no-op.
+     *
+     * @param int<0, max>|Integer $length The maximum length in characters
+     * @return self A new Str instance with the string truncated, or unchanged if negative
      */
     public function truncate(int | Integer $length): self
     {
         $length = $length instanceof Integer ? $length->toInt() : $length;
 
-        if ($length <= 0) {
+        if ($length < 0) {
+            return new self($this->value);
+        }
+
+        if ($length === 0) {
             return self::new();
         }
 
@@ -399,16 +410,15 @@ final readonly class Str implements \Stringable
     /**
      * Splits the string into two substrings at the given index.
      *
-     * Negative indices count from the end of the string. Indices beyond the
-     * length of the string clamp to the end (the second part is empty).
-     * Splitting an empty string yields a pair of empty strings.
+     * The index is clamped to `[0, size()]`. `first . second` always equals the original.
      *
-     * @param int|Integer $index The index at which to split the string
+     * @param int<0, max>|Integer $index The index at which to split the string
      * @return Pair<Str, Str> The substring before and after the index
      */
     public function splitAt(int | Integer $index): Pair
     {
         $index = $index instanceof Integer ? $index->toInt() : $index;
+        $index = \max(0, \min($index, $this->size()));
 
         $before = \mb_substr($this->value, 0, $index, self::UTF8);
         $after = \mb_substr($this->value, $index, null, self::UTF8);
@@ -676,12 +686,14 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Replace a range of characters with a new string
+     * Replace a range of characters with a new string.
      *
-     * @param int|Integer $start The starting index
-     * @param int|Integer $length The length of the range to replace
+     * Returns the string unchanged if `$start` is out of `[0, size()]` or `$length` is negative.
+     *
+     * @param int<0, max>|Integer $start The starting index
+     * @param int<0, max>|Integer $length The length of the range to replace
      * @param string|self $replacement The string to insert
-     * @return self The new string with the range replaced
+     * @return self The new string with the range replaced, or unchanged if out of bounds
      */
     public function replaceRange(
         int | Integer $start,
@@ -690,6 +702,11 @@ final readonly class Str implements \Stringable
     ): self {
         $start = $start instanceof Integer ? $start->toInt() : $start;
         $length = $length instanceof Integer ? $length->toInt() : $length;
+
+        if ($start < 0 || $start > $this->size() || $length < 0) {
+            return new self($this->value);
+        }
+
         $replacement = $replacement instanceof self ? $replacement->toString() : $replacement;
 
         $beforePart = \mb_substr(
@@ -791,100 +808,6 @@ final readonly class Str implements \Stringable
         }
 
         return new self($result);
-    }
-
-    /**
-     * Attempt to convert the string to an integer
-     *
-     * @return Result<Integer, ParseError> The integer value or an error
-     */
-    public function parseInteger(): Result
-    {
-        if ($this->isEmpty()) {
-            /** @var Result<Integer, ParseError> */
-            return Result::err(
-                new ParseError('Cannot convert empty string to integer - string must contain numeric digits'),
-            );
-        }
-
-        if (!\preg_match('/^[+-]?\d+$/', $this->value)) {
-            /** @var Result<Integer, ParseError> */
-            return Result::err(
-                new ParseError(
-                    \sprintf('String "%s" does not represent a valid integer - must be a whole number with optional sign', $this->value),
-                ),
-            );
-        }
-
-        $value = (int) $this->value;
-
-        // Check for overflow: compare the cast result back to a normalized string
-        // ltrim '+' handles "+42" which is valid but (string)(int)"+42" gives "42"
-        $normalized = \ltrim($this->value, '+');
-
-        if ((string) $value !== $normalized && \is_numeric($this->value)) {
-            /** @var Result<Integer, ParseError> */
-            return Result::err(
-                new ParseError(
-                    \sprintf(
-                        'Number "%s" is too large for PHP\'s integer type. Max value: %s, Min value: %s',
-                        $this->value,
-                        \PHP_INT_MAX,
-                        \PHP_INT_MIN,
-                    ),
-                ),
-            );
-        }
-
-        /** @var Result<Integer, ParseError> */
-        return Result::ok(Integer::of($value));
-    }
-
-    /**
-     * Attempt to convert the string to a Double
-     *
-     * @return Result<Double, ParseError> The float value or an error
-     */
-    public function parseDouble(): Result
-    {
-        if ($this->isEmpty()) {
-            /** @var Result<Double, ParseError> */
-            return Result::err(
-                new ParseError('Cannot convert empty string to float - string must contain a numeric value'),
-            );
-        }
-
-        if (!\is_numeric($this->value)) {
-            /** @var Result<Double, ParseError> */
-            return Result::err(
-                new ParseError(
-                    \sprintf('String "%s" does not represent a valid float - expected format is [-+]?[0-9]*\.?[0-9]+', $this->value),
-                ),
-            );
-        }
-
-        $floatValue = (float) $this->value;
-
-        if (\is_infinite($floatValue)) {
-            /** @var Result<Double, ParseError> */
-            return Result::err(
-                new ParseError(
-                    \sprintf('Value "%s" is too large for a float (resulted in INF)', $this->value),
-                ),
-            );
-        }
-
-        if (\is_nan($floatValue)) {
-            /** @var Result<Double, ParseError> */
-            return Result::err(
-                new ParseError(
-                    \sprintf('Value "%s" resulted in NaN which is not a valid float', $this->value),
-                ),
-            );
-        }
-
-        /** @var Result<Double, ParseError> */
-        return Result::ok(Double::of($floatValue));
     }
 
     /**
@@ -1268,10 +1191,13 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns a substring of the string
+     * Returns a substring of the string.
      *
-     * @param int|Integer $start The starting index of the substring
-     * @param int|Integer $length The length of the substring
+     * Returns `None` if `$start` is out of `[0, size())` or `$length` is negative.
+     * The length is clamped if it would exceed the string boundary.
+     *
+     * @param int<0, max>|Integer $start The starting index of the substring
+     * @param int<0, max>|Integer $length The length of the substring
      * @return Option<self> A new Str with the substring, or None if the indices are invalid
      */
     public function getRange(int | Integer $start, int | Integer $length): Option
@@ -1280,7 +1206,7 @@ final readonly class Str implements \Stringable
         $lengthInt = $length instanceof Integer ? $length->toInt() : $length;
         $size = $this->size();
 
-        if ($startInt < 0 || $startInt >= $size) {
+        if ($startInt < 0 || $startInt >= $size || $lengthInt < 0) {
             return Option::none();
         }
 
@@ -1296,7 +1222,7 @@ final readonly class Str implements \Stringable
     /**
      * Returns the character at the given index
      *
-     * @param int|Integer $index The index of the character to get
+     * @param int<0, max>|Integer $index The index of the character to get
      * @return Option<Char> The character at the given index, or None if out of bounds
      */
     public function get(int | Integer $index): Option
@@ -1563,14 +1489,20 @@ final readonly class Str implements \Stringable
     /**
      * Returns a new string containing the first $length characters of the current string.
      *
-     * @param int|Integer $length The number of characters to take.
-     * @return Str The new string.
+     * A negative length leaves the string unchanged. A length of `0` returns an empty string.
+     *
+     * @param int<0, max>|Integer $length The number of characters to take.
+     * @return Str The new string, or unchanged if length is negative.
      */
     public function take(int | Integer $length): self
     {
         $length = $length instanceof Integer ? $length->toInt() : $length;
 
-        if ($length <= 0 || $this->isEmpty()) {
+        if ($length < 0) {
+            return new self($this->value);
+        }
+
+        if ($length === 0 || $this->isEmpty()) {
             return self::new();
         }
 
@@ -1580,10 +1512,13 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns a new string containing the last $length characters of the current string.
+     * Returns a new string with the first $length characters removed.
      *
-     * @param int|Integer $length The number of characters to drop from the start of the string.
-     * @return Str The new string.
+     * A negative or zero length leaves the string unchanged. A length greater than or
+     * equal to `size()` returns an empty string.
+     *
+     * @param int<0, max>|Integer $length The number of characters to drop from the start of the string.
+     * @return Str The new string, or unchanged if length is negative or zero.
      */
     public function skip(int | Integer $length): self
     {

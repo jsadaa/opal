@@ -1,5 +1,8 @@
 # Filesystem Module
 
+> [!WARNING]
+> Unix-only. `Link::hard()` and `Link::sym()` fail with `\RuntimeException` on Windows; the rest of the module assumes a POSIX-style filesystem.
+
 Types for files, directories, links, and filesystem metadata. `File` wraps an OS handle for streaming I/O; `Directory` and `Link` are static-method classes; `Metadata` is a point-in-time `lstat` snapshot; `Permissions` is a pure value object. All fallible operations return `Result`. See [Design: Mutable Resource Handles](./design.md#the-exception-mutable-handles-for-os-resources) for why `File` is not immutable.
 
 ## Table of Contents

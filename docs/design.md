@@ -52,10 +52,10 @@ This means `Fmt::str()` deliberately throws rather than returning `Result`. Form
 
 The library distinguishes between **wrapper types** used as rich toolboxes and **native types** used for simple values:
 
-- **[`Str`](./str.md)** is the primary wrapper type — used everywhere for UTF-8 safety, 50+ chainable methods, and immutability guarantees. `size()` and `byteSize()` return native `int`.
+- **[`Str`](./str.md)** is the primary wrapper type — used everywhere for UTF-8 safety, chainable operations, and immutability guarantees. `size()` and `byteSize()` return native `int`.
 - **[`Integer`](./integer.md) / [`Double`](./double.md)** are **opt-in math toolboxes** — use them when you need advanced chaining (overflow checking, logarithms, trigonometry, bitwise operations, etc.). They are not imposed by module APIs.
 - **Module APIs** ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`Duration`](./time.md), `SystemTime`, [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return **native `int` / `float`** for simple values like sizes, counts, timestamps, and PIDs.
-- **Bridges**: `Integer::of($value)` enters the math world, `->toInt()` exits. `Str::parseInt()` / `Str::parseFloat()` return native types; `Str::parseInteger()` / `Str::parseDouble()` return wrapper types.
+- **Bridges**: `Integer::of($value)` enters the math world, `->toInt()` exits. `Str::parseInt()` / `Str::parseFloat()` return native types ; compose with `Integer::of(...)` / `Double::of(...)` if you need the wrapper toolbox.
 
 ```php
 // Module APIs return native types
@@ -70,7 +70,7 @@ $result = Integer::of(100)
 
 // Parsing bridges
 Str::of('42')->parseInt(); // Result::ok(42)
-Str::of('42')->parseInteger(); // Result::ok(Integer::of(42))
+Str::of('42')->parseInt()->map(Integer::of(...)); // Result::ok(Integer::of(42))
 ```
 
 ## Monadic Composition with `Option` and `Result`

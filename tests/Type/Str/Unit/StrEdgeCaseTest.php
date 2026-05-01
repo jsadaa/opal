@@ -19,7 +19,10 @@ final class StrEdgeCaseTest extends TestCase
         $this->assertSame('Hello', $result->toString(), 'Inserting empty string should not change original');
 
         $result = $str->insertAt(1000, Str::of('!'));
-        $this->assertSame('Hello!', $result->toString(), 'Very large offset should append to end');
+        $this->assertSame('Hello', $result->toString(), 'Offset beyond string length should be a no-op');
+
+        $result = $str->insertAt(-1, Str::of('!'));
+        $this->assertSame('Hello', $result->toString(), 'Negative offset should be a no-op');
 
         $str = Str::of('こんにちは');
         $result = $str->insertAt(2, Str::of('☆'));
@@ -51,8 +54,10 @@ final class StrEdgeCaseTest extends TestCase
 
         $str = Str::of('Hello');
         $modifiedStr = $str->removeAt(1000);
-        $this->assertSame('Hello', $modifiedStr->toString(), 'Should handle out-of-bounds index and return original string');
+        $this->assertSame('Hello', $modifiedStr->toString(), 'Index beyond string length should be a no-op');
 
+        $modifiedStr = $str->removeAt(-1);
+        $this->assertSame('Hello', $modifiedStr->toString(), 'Negative index should be a no-op');
     }
 
     public function testTruncateEdgeCases(): void
@@ -133,7 +138,13 @@ final class StrEdgeCaseTest extends TestCase
     {
         $str = Str::of('Hello');
         $result = $str->replaceRange(10, 5, Str::of('World'));
-        $this->assertEquals('HelloWorld', $result->toString());
+        $this->assertSame('Hello', $result->toString(), 'Start beyond string length should be a no-op');
+
+        $result = $str->replaceRange(-1, 2, Str::of('X'));
+        $this->assertSame('Hello', $result->toString(), 'Negative start should be a no-op');
+
+        $result = $str->replaceRange(0, -1, Str::of('X'));
+        $this->assertSame('Hello', $result->toString(), 'Negative length should be a no-op');
 
         $str = Str::of('Hello World');
         $result = $str->replaceRange(6, 10000, Str::of('Person'));

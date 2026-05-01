@@ -65,6 +65,12 @@ final class StrAccessTest extends TestCase
             $substr3->isNone(),
             'Negative start index should return None',
         );
+
+        $substr4 = $str->getRange(0, -1);
+        $this->assertTrue(
+            $substr4->isNone(),
+            'Negative length should return None',
+        );
     }
 
     public function testGetEdgeCase(): void

@@ -246,7 +246,6 @@ final readonly class Result
      *
      * Returns Ok with the callable's return value on success,
      * or Err with the caught Throwable on failure.
-     * This is the primary bridge between PHP's exception-based error handling and Result.
      *
      * @template U
      * @param callable(): U $callback
@@ -325,7 +324,7 @@ final readonly class Result
     /**
      * Flattens a nested Result by unwrapping the contained value if it is a Result itself.
      *
-     * Note : this only flattens one level of nesting.
+     * This only flattens one level of nesting.
      *
      * @return Result<T, E> The flattened Result
      */
@@ -373,7 +372,7 @@ final readonly class Result
     }
 
     /**
-     * Executes a side effect on the contained value if it is Err.
+     * Executes the given callback on the contained value if it is Err.
      *
      * @param callable(E): void $callback The callback to execute
      * @return Result<T, E> The original Result
@@ -399,7 +398,7 @@ final readonly class Result
     }
 
     /**
-     * Returns an Option containing the contained value if it is Ok, or None if it is Err.
+     * Returns an Option containing the contained value if it is Ok, or None if it is Err, dropping the error value.
      *
      * @return Option<T> The Option containing the contained value if it is Ok, or None if it is Err
      */

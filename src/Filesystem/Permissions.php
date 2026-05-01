@@ -7,10 +7,9 @@ namespace Opal\Filesystem;
 /**
  * Represents the permissions of a file or directory as a value object.
  *
- * This class provides a type-safe way to create and inspect file permission mode bits.
- * It supports checking for readable, writable, and executable permissions.
+ * Supports checking for readable, writable, and executable permissions.
  *
- * The class uses Unix-style octal permission modes (e.g., 0644, 0755).
+ * Uses Unix-style octal permission modes (e.g., 0644, 0755).
  *
  * This class only manages theoretical permissions (mode bits information),
  * not contextual permissions (user, mountpoint, etc.). To apply permissions
@@ -38,7 +37,6 @@ final readonly class Permissions {
      * Get the file mode
      *
      * Returns the file mode as an integer (octal representation).
-     * This is the underlying Unix-style permission mode.
      *
      * @return int The file mode
      */
@@ -50,8 +48,7 @@ final readonly class Permissions {
     /**
      * Check if the file is writable
      *
-     * Determines if the permissions indicate the file is writable.
-     * This is based on the write bits in the file mode.
+     * Determines if the permissions indicate the file is writable, based on the write bits in the file mode.
      *
      * @return bool True if the permissions indicate writability (readonly is false), false otherwise
      */
@@ -63,8 +60,7 @@ final readonly class Permissions {
     /**
      * Check if the file is readable
      *
-     * Determines if the permissions indicate the file is readable.
-     * This is based on the read bits in the file mode.
+     * Determines if the permissions indicate the file is readable, based on the read bits in the file mode.
      *
      * @return bool True if the permissions indicate readability, false otherwise
      */
@@ -76,8 +72,7 @@ final readonly class Permissions {
     /**
      * Check if the file is executable
      *
-     * Determines if the permissions indicate the file is executable.
-     * This is based on the execute bits in the file mode.
+     * Determines if the permissions indicate the file is executable, based on the execute bits in the file mode.
      *
      * @return bool True if the permissions indicate executability, false otherwise
      */
@@ -88,8 +83,6 @@ final readonly class Permissions {
 
     /**
      * Set the file mode
-     *
-     * Returns a new Permissions instance with the specified file mode,
      *
      * @param int $mode The new file mode
      * @return self A new Permissions instance with the modified file mode

@@ -12,8 +12,8 @@ use Opal\Option\Option;
  * All values must be of the same type V, enforced via static analysis (no runtime type checking).
  *
  * Object keys are stored using spl_object_id() for O(1) lookups.
- * The Map holds strong references to object keys, preventing garbage collection
- * and ensuring ID stability.
+ * The Map holds strong references to object keys, preventing GC
+ * and ID stability.
  *
  * @template K
  * @template V
@@ -76,8 +76,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new map from a list of keys, assigning the same value to each.
-     * Efficient O(N) construction.
+     * Create a new map from a list of keys, assigning the same value to each
      *
      * @template A
      * @template B
@@ -104,7 +103,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new map from a list of Pair instances.
+     * Create a new map from a list of Pair instances
      *
      * @template A
      * @template B
@@ -301,7 +300,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Fold the collection to a single value using the given reducer.
+     * Fold the collection to a single value using the given reducer
      *
      * @template U
      * @param callable(U, K, V): U $reducer The reducer to apply to each entry
@@ -500,7 +499,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Find a key-value pair in the map that satisfies the given predicate
+     * Find the first key-value pair in the map (if any) that satisfies the given predicate
      *
      * @param callable(K, V): bool $predicate The predicate to apply to each key-value pair
      * @return Option<Pair<K, V>>
@@ -553,7 +552,6 @@ final readonly class Map implements \Countable, \IteratorAggregate
 
     /**
      * Return the length of the map
-     *
      */
     public function size(): int
     {

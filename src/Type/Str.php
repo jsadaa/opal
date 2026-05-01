@@ -52,8 +52,6 @@ final readonly class Str implements \Stringable
 
     #[\Override]
     /**
-     * Returns a string representation when the object is used as a string
-     *
      * @return string The raw UTF-8 string
      */
     public function __toString(): string
@@ -107,7 +105,7 @@ final readonly class Str implements \Stringable
      * Returns the number of Unicode code points in the string
      *
      * This counts code points, not grapheme clusters.
-     * A composed emoji like a family emoji may return 7 instead of the
+     * A composed emoji may return 7 instead of the
      * visually expected 1. Use normalize() before counting if needed.
      *
      * @return int The number of code points
@@ -359,7 +357,7 @@ final readonly class Str implements \Stringable
      * Converts the string to a Sequence of individual Unicode code points
      *
      * This method splits by code points, not grapheme clusters.
-     * A composed emoji (e.g. family emoji) will be split into multiple Char instances.
+     * A composed emoji will be split into multiple Char instances.
      * Depending on the normalization form, the same visual string may yield different code point counts.
      *
      * @return Sequence<Char> A Sequence containing the individual characters of the string
@@ -372,7 +370,6 @@ final readonly class Str implements \Stringable
         }
 
         // Use mb_str_split with a length of 1 to split into individual characters
-        // mb_str_split always returns an array in PHP 7.4+ for valid UTF-8
         $chars = \mb_str_split($this->value, 1, self::UTF8);
 
         /** @var Sequence<Char> */
@@ -397,7 +394,6 @@ final readonly class Str implements \Stringable
         if ($delimiter === '') {
             $parts = \mb_str_split($this->value, 1, self::UTF8);
         } else {
-            // explode() is binary-safe and handles multibyte delimiters correctly
             $parts = \explode($delimiter, $this->value);
         }
 
@@ -1285,8 +1281,6 @@ final readonly class Str implements \Stringable
         return \is_numeric($this->value);
     }
 
-    // --- ASCII inspection (ctype_*) ---
-
     /**
      * Checks if the string contains only ASCII alphabetic characters (a-z, A-Z)
      *
@@ -1337,12 +1331,8 @@ final readonly class Str implements \Stringable
         return $this->value !== '' && \ctype_space($this->value);
     }
 
-    // --- Unicode inspection (IntlChar, consistent with Char) ---
-
     /**
      * Checks if all characters are alphabetic (Unicode-aware)
-     *
-     * Consistent with Char::isAlphabetic(). Uses IntlChar::isalpha per codepoint.
      *
      * @return bool True if non-empty and all characters are alphabetic, false otherwise
      */
@@ -1354,8 +1344,6 @@ final readonly class Str implements \Stringable
     /**
      * Checks if all characters are alphanumeric (Unicode-aware)
      *
-     * Consistent with Char::isAlphanumeric(). Uses IntlChar::isalnum per codepoint.
-     *
      * @return bool True if non-empty and all characters are alphanumeric, false otherwise
      */
     public function isAlphanumeric(): bool
@@ -1365,8 +1353,6 @@ final readonly class Str implements \Stringable
 
     /**
      * Checks if all characters are digits (Unicode-aware)
-     *
-     * Consistent with Char::isDigit(). Uses IntlChar::isdigit per codepoint.
      *
      * @return bool True if non-empty and all characters are digits, false otherwise
      */
@@ -1378,8 +1364,6 @@ final readonly class Str implements \Stringable
     /**
      * Checks if all characters are whitespace (Unicode-aware)
      *
-     * Consistent with Char::isWhitespace(). Uses IntlChar::isWhitespace per codepoint.
-     *
      * @return bool True if non-empty and all characters are whitespace, false otherwise
      */
     public function isWhitespace(): bool
@@ -1389,8 +1373,6 @@ final readonly class Str implements \Stringable
 
     /**
      * Checks if all characters are punctuation (Unicode-aware)
-     *
-     * Consistent with Char::isPunctuation(). Uses IntlChar::ispunct per codepoint.
      *
      * @return bool True if non-empty and all characters are punctuation, false otherwise
      */
@@ -1402,8 +1384,6 @@ final readonly class Str implements \Stringable
     /**
      * Checks if all characters are control characters (Unicode-aware)
      *
-     * Consistent with Char::isControl(). Uses IntlChar::iscntrl per codepoint.
-     *
      * @return bool True if non-empty and all characters are control characters, false otherwise
      */
     public function isControl(): bool
@@ -1413,8 +1393,6 @@ final readonly class Str implements \Stringable
 
     /**
      * Checks if all characters are printable (Unicode-aware)
-     *
-     * Consistent with Char::isPrintable(). Uses IntlChar::isprint per codepoint.
      *
      * @return bool True if non-empty and all characters are printable, false otherwise
      */
@@ -1426,16 +1404,12 @@ final readonly class Str implements \Stringable
     /**
      * Checks if all characters are hexadecimal digits (Unicode-aware)
      *
-     * Consistent with Char::isHexadecimal(). Uses IntlChar::isxdigit per codepoint.
-     *
      * @return bool True if non-empty and all characters are hex digits, false otherwise
      */
     public function isHexadecimal(): bool
     {
         return $this->allCharsMatch(\IntlChar::isxdigit(...));
     }
-
-    // --- Case inspection (Unicode-aware via mb_*) ---
 
     /**
      * Checks if the string is entirely lowercase (Unicode-aware)
@@ -1586,16 +1560,6 @@ final readonly class Str implements \Stringable
         return $result->map(static fn(string $encoded) => Str::of($encoded));
     }
 
-    /**
-     * Ensures a PCRE pattern has the 'u' (UTF-8) modifier
-     *
-     * Parses the pattern to extract delimiter, content, and modifiers,
-     * then adds 'u' to the modifiers if not already present.
-     *
-     * @return string The pattern with 'u' modifier guaranteed
-     *
-     * @psalm-pure
-     */
     /**
      * Checks whether all codepoints in the string satisfy the given IntlChar predicate
      *

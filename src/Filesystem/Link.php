@@ -16,8 +16,6 @@ use Opal\Type\Unit;
 
 /**
  * Provides static methods for link operations (hard links and symbolic links).
- *
- * All operations return Result objects to handle errors in a type-safe way.
  */
 final readonly class Link
 {

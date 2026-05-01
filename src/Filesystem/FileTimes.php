@@ -11,7 +11,7 @@ use Opal\Time\SystemTime;
  * Represents the various timestamps that can be set on a file.
  *
  * This class provides a way to specify timestamps for files without directly
- * modifying the file. It allows you to create timestamp collections for
+ * modifying the file. It allows to create timestamp collections for
  * access time, modification time, and creation time that can later be
  * applied to a file using File::setTimes().
  *
@@ -69,9 +69,6 @@ final readonly class FileTimes
     /**
      * Set the last access time
      *
-     * Creates a new FileTimes instance with the specified access time,
-     * preserving any other timestamps that were already set.
-     *
      * @param SystemTime $time The new access time
      * @return self A new FileTimes with the access time set
      */
@@ -83,9 +80,6 @@ final readonly class FileTimes
     /**
      * Set the last modified time
      *
-     * Creates a new FileTimes instance with the specified modification time,
-     * preserving any other timestamps that were already set.
-     *
      * @param SystemTime $time The new modified time
      * @return self A new FileTimes with the modified time set
      */
@@ -96,9 +90,6 @@ final readonly class FileTimes
 
     /**
      * Set the creation time
-     *
-     * Creates a new FileTimes instance with the specified creation time,
-     * preserving any other timestamps that were already set.
      *
      * This is only supported on some platforms (Windows, macOS).
      * On Unix/Linux systems, this setting may be ignored as the creation time

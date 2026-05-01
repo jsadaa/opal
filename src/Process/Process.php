@@ -196,7 +196,7 @@ final class Process
     }
 
     /**
-     * Writes data to the process's stdin using StreamWriter.
+     * Writes data to the process's stdin using StreamWriter, returning the number of bytes written.
      *
      * @return Result<int, StreamReadFailed|Exception\StreamWriteFailed>
      */

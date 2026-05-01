@@ -38,7 +38,8 @@ final readonly class ProcessStreams
         $map = Map::of(0, StreamDescriptor::pipe('r'));
 
         return new self(
-            $map->add(1, StreamDescriptor::pipe('w'))
+            $map
+                ->add(1, StreamDescriptor::pipe('w'))
                 ->add(2, StreamDescriptor::pipe('w')),
         );
     }
@@ -54,7 +55,8 @@ final readonly class ProcessStreams
         $map = Map::of(0, StreamDescriptor::inherit());
 
         return new self(
-            $map->add(1, StreamDescriptor::inherit())
+            $map
+                ->add(1, StreamDescriptor::inherit())
                 ->add(2, StreamDescriptor::inherit()),
         );
     }
@@ -70,7 +72,8 @@ final readonly class ProcessStreams
         $map = Map::of(0, StreamDescriptor::null());
 
         return new self(
-            $map->add(1, StreamDescriptor::null())
+            $map
+                ->add(1, StreamDescriptor::null())
                 ->add(2, StreamDescriptor::null()),
         );
     }

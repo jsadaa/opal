@@ -30,8 +30,6 @@ final readonly class SystemTime {
         $this->nanos = $nanos;
     }
 
-    // --- Factories ---
-
     /**
      * Creates a new SystemTime instance from a Unix timestamp.
      *
@@ -113,8 +111,6 @@ final readonly class SystemTime {
         return Result::ok(new self($timestamp, $nanos));
     }
 
-    // --- Accessors ---
-
     /**
      * Gets the seconds component of this time (seconds since Unix epoch).
      *
@@ -134,8 +130,6 @@ final readonly class SystemTime {
     {
         return $this->nanos;
     }
-
-    // --- Arithmetic ---
 
     /**
      * Calculates the duration between this time and an earlier time.
@@ -263,8 +257,6 @@ final readonly class SystemTime {
         return Result::ok($result);
     }
 
-    // --- Comparisons ---
-
     /**
      * Checks if this time is equal to another time.
      *
@@ -322,8 +314,6 @@ final readonly class SystemTime {
         return $this->gt($other) || $this->eq($other);
     }
 
-    // --- Conversion ---
-
     /**
      * Converts this SystemTime to a PHP DateTimeImmutable object.
      *
@@ -343,8 +333,6 @@ final readonly class SystemTime {
         /** @var Result<\DateTimeImmutable, DateTimeConversionFailed> */
         return Result::ok($datetime);
     }
-
-    // --- Overflow helpers ---
 
     /**
      * @return Result<int, TimeOverflow>

@@ -51,8 +51,6 @@ final class File
         $this->close();
     }
 
-    // --- Factories ---
-
     /**
      * Open an existing file for reading and writing.
      *
@@ -130,13 +128,10 @@ final class File
         return Result::ok(new self($handle, $path));
     }
 
-    // --- Static file operations ---
-
     /**
      * Copy a file.
      *
-     * Copies a file from the source path to the destination path using PHP's
-     * native copy(), which handles streaming without loading the full content
+     * Uses PHP's native copy(), which handles streaming without loading the full content
      * into memory.
      *
      * @param string|Path $source The source file path
@@ -354,8 +349,6 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    // --- Reading ---
-
     /**
      * Read the entire file content from the beginning.
      *
@@ -430,9 +423,7 @@ final class File
     /**
      * Read the entire file as a Sequence of native int byte values (0-255).
      *
-     * Rewinds to the start and reads all content. Returns native int values
-     * for performance. For small files where Integer wrappers are needed:
-     * `$file->bytes()->map(fn(Sequence $s) => $s->map(fn(int $b) => Integer::of($b)))`
+     * Rewinds to the start and reads all content.
      *
      * @return Result<Sequence<int>, ReadFailed>
      */
@@ -462,8 +453,6 @@ final class File
         /** @var Result<Sequence<int>, ReadFailed> */
         return Result::ok(Sequence::ofArray($bytes));
     }
-
-    // --- Writing ---
 
     /**
      * Write data at the current position.
@@ -505,7 +494,7 @@ final class File
      * is reopened to point to the new inode; any previously held references to
      * this File object's handle are no longer valid.
      *
-     * Does not guarantee durability — use {@see writeAtomicSync} if the data
+     * Does not guarantee durability — use {@see self::writeAtomicSync} if the data
      * must survive a crash or power loss.
      *
      * @return Result<Unit, WriteFailed>
@@ -545,8 +534,6 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    // --- Navigation ---
-
     /**
      * Seek to a specific byte offset from the beginning.
      *
@@ -578,8 +565,6 @@ final class File
         /** @var Result<Unit, ReadFailed> */
         return Result::ok(Unit::new());
     }
-
-    // --- Metadata ---
 
     /**
      * Get the path of this file.
@@ -673,8 +658,6 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    // --- Lifecycle ---
-
     /**
      * Close the file handle.
      */
@@ -688,8 +671,6 @@ final class File
             \fclose($this->handle);
         }
     }
-
-    // --- Scoped pattern ---
 
     /**
      * Open a file, pass it to a callback, and close it automatically.

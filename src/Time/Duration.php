@@ -281,8 +281,6 @@ final readonly class Duration
         return $this->nanos;
     }
 
-    // --- Arithmetic ---
-
     /**
      * Checked Duration addition. Computes `self + other`, returning an error if overflow occurred.
      *
@@ -541,8 +539,6 @@ final readonly class Duration
         return new self($seconds, $nanos);
     }
 
-    // --- Comparisons ---
-
     /**
      * Compares two Durations.
      *
@@ -654,8 +650,6 @@ final readonly class Duration
         return $this->seconds > $other->seconds || ($this->seconds === $other->seconds && $this->nanos >= $other->nanos);
     }
 
-    // --- Constants & predicates ---
-
     /**
      * Returns true if this Duration spans no time.
      *
@@ -731,8 +725,6 @@ final readonly class Duration
     {
         return new self(1, 0);
     }
-
-    // --- Overflow helpers ---
 
     /**
      * @return Result<int, DurationOverflow>

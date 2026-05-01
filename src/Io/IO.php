@@ -13,18 +13,11 @@ use Opal\Type\Unit;
 
 /**
  * Provides static methods for standard I/O operations on the current process streams.
- *
- * This module handles writing to stdout/stderr and reading from stdin.
- * All operations return Result types for type-safe error handling.
- * When format arguments are provided, the message is formatted via Fmt::str().
  */
 final readonly class IO
 {
     /**
      * Write a message to stdout followed by a newline.
-     *
-     * When $args are provided, the message is formatted using Fmt::str()
-     * before output.
      *
      * @param Str|string $message The message or format template
      * @param mixed ...$args Optional format arguments (positional and/or named)

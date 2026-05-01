@@ -212,7 +212,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Create a new collection from the given array
      *
-     * This is a helper constructor to avoid performance issues with variadic arguments in the Sequence::of method when you work with large arrays.
+     * Helper constructor to avoid performance issues with variadic arguments in the Sequence::of method when workin with large arrays
      *
      * @template U
      * @param array<U> $elements The array to create the collection from
@@ -353,11 +353,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Generate windows of the given size from the collection
-     *
-     * Creates sliding windows of a specified size over the elements in the collection.
-     * For example, a Sequence with [1, 2, 3, 4] and a window size of 2 will produce
-     * [[1, 2], [2, 3], [3, 4]].
+     * Generate sliding windows of the given size from the collection
      *
      * @param int<1, max> $size The size of the windows
      * @return self<Sequence<T>> A new collection containing the windows
@@ -382,12 +378,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Map elements to iterables and then flatten the result into a single collection
      *
-     * This method applies a transformation to each element in the collection, where each
-     * transformation produces an iterable (such as an array or another Sequence). It then
-     * flattens all these iterables into a single Sequence.
-     *
-     * This is equivalent to calling map() followed by flatten().
-     *
      * @template U
      * @param callable(T): iterable<U> $mapper The mapper to apply to each element
      * @return self<U> A new collection with the mapped and flattened elements
@@ -400,9 +390,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Flattens a collection of collections into a single collection
      *
-     * If the collection contains Sequence instances or other iterables (like arrays),
-     * this method extracts all elements from those nested collections and combines
-     * them into a single Sequence. Only one level of nesting is flattened.
+     * Only one level of nesting is flattened
      *
      * @template U
      * @return self<U> A new collection with the elements flattened
@@ -461,8 +449,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
 
     /**
      * Apply the given callback to each element of the collection
-     *
-     * This should be used when you want to perform an action that has a side effect, such as printing, logging, or updating a database.
      *
      * @param callable(T): void $callback The callback to apply to each element
      */
@@ -631,7 +617,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Resize the collection to a given size, filling with a specified value if necessary.
+     * Resize the collection to a given size, filling with a specified value.
      *
      * @param int<1, max> $size The size to resize to.
      * @param T $value The value to fill with if the collection is growing.

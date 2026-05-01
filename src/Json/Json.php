@@ -54,6 +54,7 @@ final readonly class Json
             return Result::err(new JsonEncodingError($e->getMessage(), $e->getCode(), $e));
         }
 
+        // At this point, $encoded is necessarily a string as we pass JSON_THROW_ON_ERROR flag, but psalm does not understand that
         \assert(\is_string($encoded));
 
         /** @var Result<Str, JsonEncodingError> */

@@ -44,8 +44,6 @@ final readonly class Path
     /**
      * Create a new Path instance from a string
      *
-     * This is the primary factory method for creating Path objects.
-     *
      * @param string|Str $path A string path to convert to a Path object
      * @return self A new Path instance
      * @psalm-pure
@@ -123,7 +121,6 @@ final readonly class Path
      * Check if the path is relative
      *
      * A relative path specifies a location relative to the current directory.
-     * This is the opposite of isAbsolute().
      *
      * @return bool True if the path is relative, false if it's absolute
      */
@@ -157,8 +154,6 @@ final readonly class Path
     /**
      * Get the string representation of the path
      *
-     * This returns the raw string path that was used to create this Path object.
-     *
      * @return string The string representation of the path
      */
     public function toString(): string
@@ -168,8 +163,6 @@ final readonly class Path
 
     /**
      * Get the Str representation of the path
-     *
-     * This returns a Str object representing the path.
      *
      * @return Str The Str representation of the path
      */
@@ -182,7 +175,7 @@ final readonly class Path
      * Get the parent directory path
      *
      * Returns an Option containing the parent directory path, or None if this path
-     * doesn't have a parent (e.g., it's the root directory or a relative path like "file.txt").
+     * doesn't have a parent (e.g., root directory or a relative path).
      *
      * @return Option<Path> The parent directory path or None
      */
@@ -203,9 +196,6 @@ final readonly class Path
      * This returns a Sequence containing all parent directories, starting from the immediate
      * parent and ending with the root directory. The Sequence is ordered from the closest
      * ancestor to the furthest ancestor, with the last element always being None.
-     *
-     * The last element of the Sequence is always None to indicate that we've reached
-     * the end of the hierarchy.
      *
      * @return Sequence<Option<Path>> Sequence of parent paths as Options
      */
@@ -248,10 +238,7 @@ final readonly class Path
     }
 
     /**
-     * Strip the prefix from the path
-     *
-     * Removes the specified prefix from the path if it exists. Returns an error
-     * if the path doesn't start with the given prefix.
+     * Strip the prefix from the path if it exists
      *
      * @param string $prefix The prefix to remove from the path
      * @return Result<Path, PrefixNotFound> The new path without the prefix or an error
@@ -270,8 +257,6 @@ final readonly class Path
     /**
      * Check if the path starts with a given prefix
      *
-     * This method performs a simple string prefix check without modifying the path.
-     *
      * @param string $prefix The prefix to check for
      * @return bool True if the path starts with the prefix, false otherwise
      */
@@ -282,8 +267,6 @@ final readonly class Path
 
     /**
      * Check if the path ends with a given suffix
-     *
-     * Useful for checking file extensions or specific endings.
      *
      * @param string $suffix The suffix to check for
      * @return bool True if the path ends with the suffix, false otherwise
@@ -296,8 +279,7 @@ final readonly class Path
     /**
      * Get the file stem of the path
      *
-     * Returns the final component of the path without its extension. For example,
-     * for a path "/path/to/file.txt", this returns "file".
+     * Returns the final component of the path without its extension.
      *
      * @return Option<Str> The file stem or None if there is no file stem
      */
@@ -321,8 +303,7 @@ final readonly class Path
     /**
      * Get the file extension of the path
      *
-     * Returns the extension of the file, if any. The extension is the portion of the
-     * file name after the last dot. Does not include the leading dot.
+     * Returns the extension of the file, if any. Does not include the leading dot.
      *
      * @return Option<Str> The extension or None if there is no extension
      */

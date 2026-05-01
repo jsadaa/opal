@@ -264,7 +264,6 @@ final readonly class Option
      * Creates an Option from a nullable value.
      *
      * Returns Some($value) if non-null, None otherwise.
-     * This is the primary bridge between PHP's nullable types and Option.
      *
      * @template U
      * @param U|null $value
@@ -300,7 +299,7 @@ final readonly class Option
     /**
      * Flattens the Option by unwrapping the contained value if it is an Option itself.
      *
-     * Note : this only flattens one level of nesting.
+     * This only flattens one level of nesting.
      *
      * @return Option<T> The flattened Option
      */
@@ -421,7 +420,7 @@ final readonly class Option
     }
 
     /**
-     * Execute a side effect on the Option's value if it is Some.
+     * Execute the given callback on the Option's value if it is Some.
      *
      * @param callable(T): void $callback Callback to execute if this Option is Some
      * @return Option<T> A new Option containing the unwrapped value if Option is Some, otherwise None

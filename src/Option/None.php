@@ -6,6 +6,7 @@ namespace Opal\Option;
 
 /**
  * Represents the absence of a value.
+ *
  * @psalm-immutable
  */
 final readonly class None

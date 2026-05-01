@@ -53,7 +53,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the absolute value
-     *
      */
     public function abs(): self
     {
@@ -86,7 +85,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Checks if this Double is positive (> 0)
-     *
      */
     public function isPositive(): bool
     {
@@ -95,7 +93,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Checks if this Double is negative (< 0)
-     *
      */
     public function isNegative(): bool
     {
@@ -170,7 +167,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the Double as a native float
-     *
      */
     public function toFloat(): float
     {
@@ -179,7 +175,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the Double as a native int (truncated)
-     *
      */
     public function toInt(): int
     {
@@ -218,7 +213,7 @@ final readonly class Double implements \Stringable
     /**
      * Checks if this Double is equal to another value using strict comparison (===).
      *
-     * WARNING: Floating-point comparison with === can produce unexpected results
+     * Note that floating-point comparison with === (used internally) can produce unexpected results
      * due to precision loss. For approximate comparisons, use approxEq() instead.
      *
      * @param float|int|Double $other The value to compare with
@@ -326,7 +321,6 @@ final readonly class Double implements \Stringable
     /**
      * Returns the sign of this Double
      * -1 if negative, 0 if zero, 1 if positive
-     *
      */
     public function signum(): Integer
     {
@@ -343,7 +337,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the natural logarithm (base e) of this Double
-     *
      */
     public function ln(): self
     {
@@ -378,7 +371,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the logarithm of this Double with base 2
-     *
      */
     public function log2(): self
     {
@@ -391,7 +383,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the logarithm of this Double with base 10
-     *
      */
     public function log10(): self
     {
@@ -404,7 +395,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the square root of this Double
-     *
      */
     public function sqrt(): self
     {
@@ -417,7 +407,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the cubic root (cbrt) of this Double
-     *
      */
     public function cbrt(): self
     {
@@ -426,7 +415,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns e (Euler's number) raised to the power of this Double
-     *
      */
     public function exp(): self
     {
@@ -435,7 +423,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the sine of this Double (in radians)
-     *
      */
     public function sin(): self
     {
@@ -444,7 +431,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the cosine of this Double (in radians)
-     *
      */
     public function cos(): self
     {
@@ -453,7 +439,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the tangent of this Double (in radians)
-     *
      */
     public function tan(): self
     {
@@ -462,7 +447,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the arcsine of this Double
-     *
      */
     public function asin(): self
     {
@@ -475,7 +459,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the arccosine of this Double
-     *
      */
     public function acos(): self
     {
@@ -488,7 +471,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the arctangent of this Double
-     *
      */
     public function atan(): self
     {
@@ -509,7 +491,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Hyperbolic sine of this Double
-     *
      */
     public function sinh(): self
     {
@@ -518,7 +499,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Hyperbolic cosine of this Double
-     *
      */
     public function cosh(): self
     {
@@ -527,7 +507,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Hyperbolic tangent of this Double
-     *
      */
     public function tanh(): self
     {
@@ -536,7 +515,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the value rounded to the nearest integer
-     *
      */
     public function round(): Integer
     {
@@ -545,7 +523,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the largest integer less than or equal to this Double
-     *
      */
     public function floor(): Integer
     {
@@ -554,7 +531,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the smallest integer greater than or equal to this Double
-     *
      */
     public function ceil(): Integer
     {
@@ -563,7 +539,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the integer part of this Double by truncating
-     *
      */
     public function truncate(): Integer
     {
@@ -572,7 +547,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Returns the fractional part of this Double
-     *
      */
     public function fractional(): self
     {
@@ -581,7 +555,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Checks if this Double is finite (not NaN and not infinite)
-     *
      */
     public function isFinite(): bool
     {
@@ -590,7 +563,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Checks if this Double is infinite
-     *
      */
     public function isInfinite(): bool
     {
@@ -599,7 +571,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Checks if this Double is NaN (not a number)
-     *
      */
     public function isNan(): bool
     {
@@ -608,7 +579,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Checks if this Double is an integer (has no fractional part)
-     *
      */
     public function isInteger(): bool
     {
@@ -647,7 +617,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Creates a new Double representing PI (π)
-     *
      */
     public static function pi(): self
     {
@@ -656,7 +625,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Creates a new Double representing E (Euler's number)
-     *
      */
     public static function e(): self
     {
@@ -665,7 +633,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Creates a new Double representing positive infinity
-     *
      */
     public static function infinity(): self
     {
@@ -674,7 +641,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Creates a new Double representing negative infinity
-     *
      */
     public static function negInfinity(): self
     {
@@ -693,7 +659,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Converts degrees to radians
-     *
      */
     public function toRadians(): self
     {
@@ -702,7 +667,6 @@ final readonly class Double implements \Stringable
 
     /**
      * Converts radians to degrees
-     *
      */
     public function toDegrees(): self
     {

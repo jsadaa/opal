@@ -8,8 +8,7 @@ namespace Opal\Filesystem;
  * Represents the type of a filesystem entry.
  *
  * If a path is a symbolic link, it will be reported as Symlink regardless
- * of what the link points to. This is different from following the symlink
- * to determine the target type.
+ * of what the link points to.
  *
  * @psalm-immutable
  */

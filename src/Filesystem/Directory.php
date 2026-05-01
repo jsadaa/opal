@@ -57,9 +57,6 @@ final readonly class Directory
     /**
      * Recursively create a directory and all parent directories.
      *
-     * Creates a directory and all of its parent components if they are missing.
-     * This is equivalent to `mkdir -p` on Unix systems.
-     *
      * If this function returns an error, some of the parent directories
      * might have been created already, resulting in a partial directory structure.
      *
@@ -137,9 +134,6 @@ final readonly class Directory
 
     /**
      * Remove a directory and all its contents.
-     *
-     * Recursively removes a directory and all its contents, including subdirectories.
-     * This is equivalent to `rm -rf` on Unix systems.
      *
      * This operation is irreversible and should be used with extreme caution.
      * If this method fails during the removal process due to permissions or other issues,
@@ -295,7 +289,6 @@ final readonly class Directory
     /**
      * Read directory contents.
      *
-     * Lists all entries in a directory, returning a Sequence of Path objects.
      * The result does not include "." and ".." entries.
      *
      * @param string|Path $path The directory path to read

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Collection;
 
 use Opal\Collection\Sequence\Exception\IndexOutOfBounds;
+use Opal\Internal\KeyEncoder;
 use Opal\Option\Option;
 use Opal\Result\Result;
 
@@ -570,7 +571,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         $seen = [];
 
         foreach ($this->collection as $item) {
-            $key = self::dedupKey($item);
+            $key = KeyEncoder::encode($item);
 
             if (!isset($seen[$key])) {
                 $uniqueElements[] = $item;
@@ -825,41 +826,4 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return Set::ofArray($this->collection);
     }
 
-    /**
-     * Encodes a scalar value to a type-prefixed string key for unique identification.
-     *
-     * @psalm-pure
-     * @psalm-suppress ImpureFunctionCall
-     */
-    private static function encodeScalarKey(mixed $value): string
-    {
-        return match (true) {
-            \is_int($value) => 'i:' . $value,
-            \is_string($value) => 's:' . $value,
-            \is_float($value) => 'f:' . (string) $value,
-            \is_bool($value) => 'b:' . ($value ? '1' : '0'),
-            $value === null => 'n:',
-            default => 'x:' . \serialize($value),
-        };
-    }
-
-    /**
-     * Builds a type-prefixed dedup key for any element.
-     *
-     * @psalm-pure
-     * @psalm-suppress ImpureFunctionCall
-     * @psalm-suppress ImpureMethodCall
-     */
-    private static function dedupKey(mixed $item): string
-    {
-        if (\is_object($item)) {
-            return 'O:' . \spl_object_id($item);
-        }
-
-        if (\is_array($item)) {
-            return 'A:' . \serialize($item);
-        }
-
-        return self::encodeScalarKey($item);
-    }
 }

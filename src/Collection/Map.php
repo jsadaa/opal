@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Collection;
 
+use Opal\Internal\KeyEncoder;
 use Opal\Option\Option;
 
 /**
@@ -71,7 +72,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             return new self([], [\spl_object_id($key) => [$key, $value]]);
         }
 
-        return new self([self::encodeKey($key) => [$key, $value]], []);
+        return new self([KeyEncoder::encode($key) => [$key, $value]], []);
     }
 
     /**
@@ -95,7 +96,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             if (\is_object($key)) {
                 $objects[\spl_object_id($key)] = [$key, $value];
             } else {
-                $scalars[self::encodeKey($key)] = [$key, $value];
+                $scalars[KeyEncoder::encode($key)] = [$key, $value];
             }
         }
 
@@ -127,7 +128,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             if (\is_object($key)) {
                 $objects[\spl_object_id($key)] = [$key, $value];
             } else {
-                $scalars[self::encodeKey($key)] = [$key, $value];
+                $scalars[KeyEncoder::encode($key)] = [$key, $value];
             }
         }
 
@@ -168,7 +169,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             return \array_key_exists(\spl_object_id($key), $this->objects);
         }
 
-        return \array_key_exists(self::encodeKey($key), $this->scalars);
+        return \array_key_exists(KeyEncoder::encode($key), $this->scalars);
     }
 
     /**
@@ -321,7 +322,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             $key = $pair[0];
 
             /** @psalm-suppress ImpureFunctionCall */
-            $carry = $callback($carry, $key, $pair[1]);
+            $carry = $reducer($carry, $key, $pair[1]);
         }
 
         return $carry;
@@ -345,7 +346,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             return Option::none();
         }
 
-        $hash = self::encodeKey($key);
+        $hash = KeyEncoder::encode($key);
 
         if (isset($this->scalars[$hash])) {
             return Option::some($this->scalars[$hash][1]);
@@ -371,7 +372,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
         }
 
         $newScalars = $this->scalars;
-        $newScalars[self::encodeKey($key)] = [$key, $value];
+        $newScalars[KeyEncoder::encode($key)] = [$key, $value];
 
         return new self($newScalars, $this->objects);
     }
@@ -397,7 +398,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             return new self($this->scalars, $newObjects);
         }
 
-        $hash = self::encodeKey($key);
+        $hash = KeyEncoder::encode($key);
 
         if (!isset($this->scalars[$hash])) {
             return $this;
@@ -611,20 +612,4 @@ final readonly class Map implements \Countable, \IteratorAggregate
         return $result;
     }
 
-    /**
-     * @psalm-pure
-     * @psalm-suppress ImpureFunctionCall
-     */
-    private static function encodeKey(mixed $key): string
-    {
-        return match (true) {
-            \is_string($key) => 's:' . $key,
-            \is_int($key) => 'i:' . $key,
-            \is_null($key) => 'n:',
-            \is_bool($key) => 'b:' . ($key ? '1' : '0'),
-            \is_float($key) => 'f:' . (string) $key,
-            \is_array($key) => 'a:' . \serialize($key),
-            \is_resource($key) => 'r:' . \get_resource_id($key),
-        };
-    }
 }

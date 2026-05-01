@@ -126,7 +126,7 @@ final readonly class Fmt
 
         if ($result === null) {
             /** @var Result<Str, FormatError> */
-            return Result::ok(Str::of($template));
+            return Result::err(new FormatError('Internal regex error while parsing format template'));
         }
 
         // Restore escaped braces

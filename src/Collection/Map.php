@@ -300,13 +300,12 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Fold the collection
+     * Fold the collection to a single value using the given callback.
      *
      * @template U
-     * @template T
-     * @param callable(U|T, K, V): T $callback The callback function
-     * @param U $initial The initial value
-     * @return U|T
+     * @param callable(U, K, V): U $callback The callback to apply to each entry
+     * @param U $initial The initial value for the reduction
+     * @return U The result of the reduction
      */
     public function fold(callable $callback, mixed $initial): mixed
     {
@@ -626,9 +625,6 @@ final readonly class Map implements \Countable, \IteratorAggregate
             \is_float($key) => 'f:' . (string) $key,
             \is_array($key) => 'a:' . \serialize($key),
             \is_resource($key) => 'r:' . \get_resource_id($key),
-            default => throw new \InvalidArgumentException(
-                \sprintf('Unsupported key type: %s', \get_debug_type($key)),
-            ),
         };
     }
 }

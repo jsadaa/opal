@@ -55,7 +55,7 @@ final readonly class Char
     /**
      * Create a Char from a digit (0-9)
      *
-     * @param int|Integer $digit A digit between 0 and 9
+     * @param int<0, 9>|Integer $digit A digit between 0 and 9
      * @throws InvalidDigit If the digit is not between 0 and 9
      */
     public static function ofDigit(int | Integer $digit): self

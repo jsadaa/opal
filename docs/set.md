@@ -43,6 +43,15 @@ $set = Set::ofArray($array);
 $set->size(); // 3
 ```
 
+### Empty
+
+Creates a new empty Set.
+
+```php
+$empty = Set::new();
+$empty->size(); // 0
+```
+
 ## Basic Operations
 
 ### Size

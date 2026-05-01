@@ -55,6 +55,18 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
+     * Creates a new empty set.
+     *
+     * @template U
+     * @return Set<U>
+     * @psalm-pure
+     */
+    public static function new(): self
+    {
+        return new self(Map::new());
+    }
+
+    /**
      * Adds a value to the set.
      *
      * @param T $value

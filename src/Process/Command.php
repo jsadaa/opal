@@ -317,6 +317,13 @@ final readonly class Command
                 if ($stdoutDesc->isNone() || $stdoutDesc->unwrap()->isPipe()) {
                     $builder = $builder->withStdout(StreamDescriptor::pipe('w'));
                 }
+
+                // Intermediate stderr defaults to a pipe nobody drains: a write past the pipe-buffer size would deadlock the pipeline.
+                $stderrDesc = $currentStreams->get(FileDescriptor::stderr());
+
+                if ($stderrDesc->isNone() || $stderrDesc->unwrap()->isPipe()) {
+                    $builder = $builder->withStderr(StreamDescriptor::inherit());
+                }
             }
 
             $processResult = $builder->spawn();
@@ -329,6 +336,15 @@ final readonly class Command
             }
 
             $processes = $processes->add($processResult->unwrap());
+
+            // Drop the parent's read end of the previous pipe so SIGPIPE propagates upstream when a downstream process exits early.
+            if ($index > 0) {
+                $prevStdout = $processes->get($index - 1)->unwrap()->stdout();
+
+                if ($prevStdout->isSome()) {
+                    \fclose($prevStdout->unwrap());
+                }
+            }
         }
 
         $lastProcess = $processes->last()->unwrap();

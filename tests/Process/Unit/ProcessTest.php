@@ -463,6 +463,32 @@ class ProcessTest extends TestCase
         $this->assertTrue($result->unwrap()->isFailure());
     }
 
+    public function testPipelineHandlesLargeIntermediateStderr(): void
+    {
+        $script = 'head -c 200000 /dev/urandom | base64 >&2; echo done';
+
+        $result = Command::of('echo')
+            ->withArg('start')
+            ->pipe(Command::of('sh')->withArg('-c')->withArg($script))
+            ->pipe(Command::of('cat'))
+            ->withTimeout(Duration::ofSeconds(5))
+            ->output();
+
+        $this->assertTrue($result->isOk(), 'pipeline should not deadlock on large intermediate stderr');
+        $this->assertEquals("done\n", $result->unwrap()->toString());
+    }
+
+    public function testPipelineWithEarlyDownstreamExit(): void
+    {
+        $result = Command::of('yes')
+            ->pipe(Command::of('head')->withArg('-n')->withArg('5'))
+            ->withTimeout(Duration::ofSeconds(5))
+            ->output();
+
+        $this->assertTrue($result->isOk());
+        $this->assertEquals("y\ny\ny\ny\ny\n", $result->unwrap()->toString());
+    }
+
     // ── Status and Output ───────────────────────────────────────
 
     public function testStatusSuccess(): void

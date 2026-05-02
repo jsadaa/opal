@@ -31,6 +31,9 @@
     <testsuite name="Fmt">
       <directory>tests/Fmt</directory>
     </testsuite>
+    <testsuite name="Functional">
+      <directory>tests/Functional</directory>
+    </testsuite>
   </testsuites>
   <source restrictNotices="true" restrictWarnings="true" ignoreIndirectDeprecations="true">
     <include>

@@ -8,7 +8,6 @@ Static methods for reading from stdin and writing to stdout/stderr. All operatio
 - [Writing to stderr](#writing-to-stderr)
 - [Reading from stdin](#reading-from-stdin)
 - [Formatting](#formatting)
-- [Error Handling](#error-handling)
 
 ## Writing to stdout
 
@@ -193,43 +192,3 @@ IO::println('Use {{}} for placeholders');
 // stdout: "Use {} for placeholders\n"
 ```
 
-## Error Handling
-
-All IO operations return `Result` types with dedicated error classes in the `Opal\Io\Exception` namespace.
-
-### Error types
-
-| Error | Returned by | Cause |
-|---|---|---|
-| `WriteFailed` | `println`, `print`, `eprintln`, `eprint` | `fwrite` failure (broken pipe, closed stream) |
-| `ReadFailed` | `readLine` | EOF or `fgets`/`readline` failure |
-
-Both extend `\RuntimeException`.
-
-### Error handling patterns
-
-```php
-// Pattern matching
-IO::println('Hello')->match(
-    fn($unit) => null,
-    fn(WriteFailed $e) => error_log('Output failed: ' . $e->getMessage()),
-);
-
-// mapErr for error normalization
-$result = IO::readLine()
-    ->mapErr(fn(ReadFailed $e) => new \RuntimeException('User input required'));
-
-// orElse for retry/fallback
-$input = IO::readLine(Str::of('Name: '))
-    ->orElse(fn($e) => Result::ok(Str::of('Anonymous')));
-
-// Combined pipeline with error reporting
-IO::readLine(Str::of('Config path: '))
-    ->flatMap(fn(Str $path) => File::withOpen($path->toString(), fn(File $f): Result => $f->readAll()))
-    ->flatMap(fn(Str $json) => Json::decode($json->toString()))
-    ->inspectErr(fn($e) => IO::eprintln('Error: {}', $e->getMessage()))
-    ->match(
-        fn(array $config) => IO::println('Loaded {} keys', \count($config)),
-        fn($e) => IO::eprintln('Falling back to defaults'),
-    );
-```

@@ -221,7 +221,7 @@ final readonly class Path
      * Get the file name of the path
      *
      * Returns the final component of the path as a string (without any parent directories).
-     * If the path ends with a directory separator, this will return None.
+     * Returns None for the root path or any path whose final component is empty.
      *
      * @return Option<Str> The file name or None if the path doesn't have a file name
      */

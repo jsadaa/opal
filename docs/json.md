@@ -7,7 +7,6 @@ Thin, safe wrapper around PHP's `json_encode`, `json_decode`, and `json_validate
 - [Encoding](#encoding)
 - [Decoding](#decoding)
 - [Validation](#validation)
-- [Error Handling](#error-handling)
 
 ## Encoding
 
@@ -114,41 +113,3 @@ Json::validate($input)->match(
 > [!TIP]
 > `json_validate()` (PHP 8.3+) is faster than `json_decode()` for validation only, as it doesn't allocate the decoded structure.
 
-## Error Handling
-
-All error types extend `RuntimeException` and include the underlying PHP JSON error message.
-
-| Error Class | Trigger | Example Message |
-|---|---|---|
-| `JsonEncodingError` | `json_encode` failure | `Type is not supported` |
-| `JsonDecodingError` | `json_decode` failure | `Syntax error` |
-| `JsonValidationError` | `json_validate` failure | `Syntax error` |
-
-```php
-// Using match
-$result = Json::decode($untrustedInput);
-
-$result->match(
-    fn(mixed $data) => processData($data),
-    fn(JsonDecodingError $error) => logError($error->getMessage()),
-);
-
-// Chaining: validate then decode
-$data = Json::validate($input)
-    ->flatMap(fn() => Json::decode($input));
-
-// Chaining: decode then encode (round-trip transform)
-$pretty = Json::decode($compact)
-    ->flatMap(fn(mixed $data) => Json::encode($data, \JSON_PRETTY_PRINT));
-
-// Cross-module: read file then decode JSON
-$config = File::withOpen('/etc/app/config.json', fn(File $f): Result =>
-    $f->readAll()
-        ->map(fn(Str $s) => $s->toString())
-        ->flatMap(fn(string $json) => Json::decode($json))
-);
-
-// mapErr to normalize error types
-$data = Json::decode($input)
-    ->mapErr(fn(JsonDecodingError $e) => new \RuntimeException('Invalid config: ' . $e->getMessage()));
-```

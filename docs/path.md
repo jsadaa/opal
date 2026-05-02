@@ -107,7 +107,7 @@ $path = Path::of('/home/user/document.txt');
 $name = $path->fileName(); // Option::some(Str::of('document.txt'))
 
 $path = Path::of('/');
-$name = $path->fileName(); // Option::some(Str::of('/'))
+$name = $path->fileName(); // Option::none()
 ```
 
 ### File Stem

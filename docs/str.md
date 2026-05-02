@@ -20,7 +20,6 @@ Immutable UTF-8 string type. `Str` is the primary wrapper type in Opal — used 
 - [Inspection](#inspection)
 - [Wrapping](#wrapping)
 - [Comparison](#comparison)
-- [Error Handling](#error-handling)
 
 ## Creation
 
@@ -768,16 +767,3 @@ $str->eq(Str::of('Hello')); // true
 $str->eq('World'); // false
 ```
 
-## Error Handling
-
-Methods that might return no value (`get()`, `find()`) return `Option`. Parsing methods return `Result`. Methods that transform text return a new `Str`.
-
-```php
-// Cross-module pipeline: read file, find a key, parse its value
-$port = File::withOpen('/etc/config', fn(File $f): Result => $f->readAll())
-    ->map(fn(Str $content) => $content->lines())
-    ->map(fn(Sequence $lines) => $lines->find(fn(Str $l) => $l->startsWith('port=')))
-    ->flatMap(fn(Option $line) => $line->toResult(new \RuntimeException('Key not found')))
-    ->map(fn(Str $line) => $line->skip(5))
-    ->flatMap(fn(Str $val) => $val->parseInt());
-```

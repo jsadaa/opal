@@ -22,7 +22,7 @@ Think of it like `file_get_contents()` vs `fopen()`/`fread()`/`fclose()` — one
 | **Stream config** | Named helpers (`fromFile`, `toFile`, `quiet`) | Per-stream (`withStdin`, `withStdout`, `withStderr`) |
 | **Real-time I/O** | Not available | Write to stdin, read stdout/stderr incrementally |
 
-**Use `Command` when** you want to execute a command and get its result — the most common case. It handles resource cleanup, enforces timeouts, and supports pipelines out of the box.
+**Use `Command` when** you want to execute a command and get its result — the most common case.
 
 **Use `ProcessBuilder` when** you need to interact with a process while it runs (write to stdin, read output incrementally), require full environment control (`clearEnv`, `withoutInheritEnv`), or are building a wrapper that manages its own process lifecycle.
 
@@ -45,7 +45,6 @@ Think of it like `file_get_contents()` vs `fopen()`/`fread()`/`fclose()` — one
 - [Output and Status](#output-and-status)
   - [Output](#output)
   - [Status](#status)
-- [Error Handling](#error-handling)
 
 ## Command
 
@@ -629,56 +628,3 @@ $status->isSuccess();  // bool (exitCode == 0)
 $status->isFailure();  // bool (exitCode != 0)
 ```
 
-## Error Handling
-
-All error types extend standard PHP exception classes and follow the project's established pattern for typed errors. The Process module uses dedicated error classes in `Process\Error\`:
-
-| Error Class | Extends | Description |
-|---|---|---|
-| `InvalidCommand` | `InvalidArgumentException` | Empty command string |
-| `InvalidWorkingDirectory` | `InvalidArgumentException` | Working directory does not exist |
-| `ProcessSpawnFailed` | `RuntimeException` | `proc_open` returned false |
-| `ProcessTimeout` | `RuntimeException` | Process or read operation exceeded timeout |
-| `ProcessSignalFailed` | `RuntimeException` | `proc_terminate` failed |
-| `PipelineSpawnNotAllowed` | `LogicException` | Attempted to `spawn()` a pipeline |
-| `StreamReadFailed` | `RuntimeException` | Failed to read from stream or stream not available |
-| `StreamWriteFailed` | `RuntimeException` | Failed to write to stream |
-| `StreamFlushFailed` | `RuntimeException` | Failed to flush stream buffer |
-| `ProcessNotStarted` | `LogicException` | Process has no valid PID |
-
-All error types can be pattern-matched in `Result` handlers:
-
-```php
-$result = Command::of('nonexistent-command')->run();
-
-echo $result->match(
-    fn(Output $output) => $output->isSuccess()
-        ? 'OK: ' . $output->stdout()->toString()
-        : 'Exited with code ' . $output->exitCode() . ': ' . $output->stderr()->toString(),
-    fn($error) => match (true) {
-        $error instanceof ProcessSpawnFailed => 'Could not start process',
-        $error instanceof ProcessTimeout => 'Process timed out',
-        $error instanceof StreamReadFailed => 'Could not read output',
-        default => 'Error: ' . $error->getMessage(),
-    },
-);
-```
-
-Monadic composition for error normalization and fallback:
-
-```php
-// mapErr to normalize errors
-$output = Command::of('make')
-    ->run()
-    ->mapErr(fn($e) => match(true) {
-        $e instanceof ProcessTimeout => new \RuntimeException('Build timed out'),
-        $e instanceof ProcessSpawnFailed => new \RuntimeException('Build command not found'),
-        default => $e,
-    });
-
-// orElse for retry/fallback
-$result = Command::of('npm')
-    ->withArg('ci')
-    ->run()
-    ->orElse(fn() => Command::of('npm')->withArg('install')->run());
-```

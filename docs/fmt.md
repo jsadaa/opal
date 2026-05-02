@@ -6,7 +6,7 @@ String formatting with positional and named placeholders, inspired by Rust's `fo
 
 - [Formatting](#formatting)
 - [Argument Resolution](#argument-resolution)
-- [Error Cases](#error-cases)
+- [Throwing vs Result variants](#throwing-vs-result-variants)
 
 ## Formatting
 
@@ -81,7 +81,7 @@ $output = Fmt::tryStr($userTemplate, ...$args)
     ->unwrapOr(Str::of('Invalid format'));
 ```
 
-## Error Cases
+## Throwing vs Result variants
 
 `Fmt::str()` throws `FormatError` for convenience when templates are known at compile time. Use `Fmt::tryStr()` when errors should be handled as values.
 

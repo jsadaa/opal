@@ -655,24 +655,3 @@ $result = Double::of(10.0)
     ->sqrt(); // 5.0
 ```
 
-## Error Handling
-
-The Double class uses the Result type for operations that may fail:
-
-- Division by zero returns `Result<Double, InvalidArgumentException>`
-- Mathematical functions with invalid inputs (like negative square root) handle errors appropriately
-
-```php
-// Using match
-$result = Double::of(10.0)->div(0.0);
-
-$quotient = $result->match(
-    fn($value) => "Result: {$value->toFloat()}",
-    fn($error) => "Error: {$error->getMessage()}"
-); // "Error: Division by zero"
-
-// Fallback with orElse
-$ratio = Double::of(100.0)
-    ->div($divisor)
-    ->orElse(fn() => Result::ok(Double::of(0.0)));
-```

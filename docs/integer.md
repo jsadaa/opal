@@ -539,27 +539,3 @@ $result = Integer::of(10)
     ->sub(3);       // 22
 ```
 
-## Error Handling
-
-The Integer class uses the Result type for operations that may fail:
-
-1. Division operations return `Result<Integer, InvalidArgumentException>` to handle division by zero
-2. Overflow-checking operations return `Result<Integer, OverflowException>` to handle integer overflow
-
-```php
-// Using match
-$result = Integer::of(10)->div(0);
-$quotient = $result->match(
-    fn($value) => "Result: $value",
-    fn($error) => "Error: {$error->getMessage()}"
-); // "Error: Division by zero"
-
-// Chaining: divide then check overflow
-$safe = Integer::of(PHP_INT_MAX)
-    ->div(2)
-    ->flatMap(fn(Integer $n) => $n->overflowingAdd(1)); // Result::ok(...)
-
-// Fallback with orElse
-$ratio = Integer::of(100)->div($userInput)
-    ->orElse(fn() => Result::ok(Integer::of(0))); // safe default on division by zero
-```

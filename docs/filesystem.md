@@ -14,7 +14,8 @@ Types for files, directories, links, and filesystem metadata. `File` wraps an OS
 - [FileType](#filetype)
 - [Metadata](#metadata)
 - [Permissions](#permissions)
-- [Error Handling](#error-handling)
+- [Real-World Examples](#real-world-examples)
+- [Architecture](#architecture)
 
 ## File
 
@@ -219,7 +220,7 @@ File::withOpen(
 #### Write Atomic Sync
 
 > [!IMPORTANT]
-> Same atomicity guarantee as `writeAtomic`, plus durability: `fsync()` on the temp file before rename and a sync of the parent directory's metadata after rename. Use this when the data must survive a system crash or power loss (e.g. configuration files, write-ahead logs).
+> Same atomicity guarantee as `writeAtomic`, plus durability: `fsync()` on the temp file before rename. Use this when the content must survive a crash or power loss (e.g. configuration files, write-ahead logs). PHP cannot fsync directories, so directory-entry durability relies on the filesystem's journaling.
 
 ```php
 $file->writeAtomicSync($json)->unwrap();
@@ -766,154 +767,9 @@ File::withOpen(
     );
 ```
 
-## Error Handling
+## Real-World Examples
 
-All error types extend standard PHP exception classes and follow the project's established pattern for typed errors. The Filesystem module uses dedicated error classes in `Filesystem\Exception\`:
-
-| Error Class | Extends | Description |
-|---|---|---|
-| `AlreadyExists` | `RuntimeException` | File or directory already exists |
-| `CreateFailed` | `RuntimeException` | Failed to create file or directory |
-| `DirectoryNotEmpty` | `RuntimeException` | Directory is not empty (for `Directory::remove`) |
-| `DirectoryNotFound` | `RuntimeException` | Directory does not exist |
-| `FileNotFound` | `RuntimeException` | File does not exist |
-| `InvalidFileType` | `RuntimeException` | Path is not the expected type (e.g. directory when file expected) |
-| `InvalidMetadata` | `RuntimeException` | `stat()` failed for reasons other than a missing file |
-| `InvalidPath` | `InvalidArgumentException` | Path could not be canonicalized |
-| `LinkFailed` | `RuntimeException` | Hard link creation failed |
-| `PermissionDenied` | `RuntimeException` | Insufficient permissions |
-| `PrefixNotFound` | `InvalidArgumentException` | Prefix to strip is not present in the path |
-| `ReadFailed` | `RuntimeException` | Read operation failed |
-| `RemoveFailed` | `RuntimeException` | File or directory removal failed |
-| `RenameFailed` | `RuntimeException` | Rename operation failed |
-| `SymlinkFailed` | `RuntimeException` | Symbolic link creation failed |
-| `TimestampFailed` | `RuntimeException` | Timestamp modification failed |
-| `WriteFailed` | `RuntimeException` | Write operation failed |
-
-### Patterns
-
-#### Imperative (if/else)
-
-```php
-$result = File::withOpen(
-    '/path/to/file.txt', 
-    static fn(File $file): Result => $file->readAll(),
-);
-
-if ($result->isOk()) {
-    echo $result->unwrap()->toString();
-} else {
-    echo 'Error: ' . $result->unwrapErr()->getMessage();
-}
-```
-
-#### Pattern Matching (match)
-
-```php
-$content = File::withOpen(
-    '/path/to/file.txt', 
-    static fn(File $file): Result => $file->readAll(),
-)
-    ->match(
-        static fn(Str $content) => $content->toString(),
-        static fn(\Exception $error) => 'Error: ' . $error->getMessage(),
-    );
-```
-
-#### Monadic Chaining (flatMap, map)
-
-`map` transforms the success value without changing the Result wrapper. `flatMap` chains into another operation that itself returns a Result, flattening the nesting.
-
-```php
-// map: transform the Ok value
-$lineCount = File::withOpen(
-    '/path/to/file.txt', 
-    static fn(File $file): Result => $file
-        ->readAll()
-        ->map(
-            static fn(Str $content) => $content
-                ->lines()
-                ->size(),
-        ),
-);
-
-// flatMap: chain into another Result-returning operation
-$config = File::withOpen(
-    '/path/to/config.json', 
-    static fn(File $file): Result => $file
-        ->readAll()
-        ->flatMap(static fn(Str $json) => Json::decode($json)),
-);
-```
-
-#### Error Recovery (orElse)
-
-`orElse` provides a fallback when the initial operation fails. The callback receives the error and must return a new Result.
-
-```php
-// Try primary path, fall back to secondary
-$content = File::withOpen(
-    '/etc/app/config.local.json', 
-    static fn(File $file): Result => $file->readAll(),
-)
-    ->orElse(
-        static fn() => File::withOpen(
-            '/etc/app/config.json', 
-            static fn(File $file): Result => $file->readAll(),
-        ),
-    );
-```
-
-#### Error Transformation (mapErr)
-
-`mapErr` transforms the error value while leaving Ok values untouched. This is useful for unifying error types or adding context.
-
-```php
-$result = File::withOpen(
-    '/path/to/file.txt', 
-    static fn(File $f): Result => $f->readAll(),
-)
-    ->mapErr(
-        static fn(\Exception $e) => new \RuntimeException(
-            'Configuration load failed: ' . $e->getMessage(),
-            previous: $e,
-        ),
-    );
-```
-
-#### Combined Pipeline
-
-A complete example combining multiple combinators:
-
-```php
-$settings = File::withOpen(
-    '/etc/app/settings.json', 
-    static fn(File $file): Result => $file
-        ->readAll()
-        ->flatMap(fn(Str $json) => Json::decode($json)),
-)
-    ->orElse(
-        static fn() => File::withOpen(
-            '/etc/app/settings.defaults.json', 
-            static fn(File $file): Result => $file
-                ->readAll()
-                ->flatMap(fn(Str $json) => Json::decode($json)),
-    ))
-    ->mapErr(
-        static fn(\Exception $e) => new \RuntimeException(
-            'Failed to load settings: ' . $e->getMessage(),
-            previous: $e,
-        ),
-    )
-    ->match(
-        fn(array $config) => $config,
-        fn(\RuntimeException $e) => throw $e,
-    );
-```
-
-### Real-World Examples
-
-#### Find recent log files and compute total size
+### Find recent log files and compute total size
 
 ```php
 $cutoff = SystemTime::now()->sub(Duration::ofDays(1)); // last 24 hours
@@ -948,7 +804,7 @@ $totalSize = Directory::read('/var/log')
 IO::println("Recent log: {} bytes", $totalSize);
 ```
 
-#### Atomic config update with backup
+### Atomic config update with backup
 
 Read existing config, modify it, write back atomically — the original file is untouched if anything fails:
 
@@ -970,7 +826,7 @@ $updated->match(
 );
 ```
 
-### Architecture
+## Architecture
 
 | | Configuration (immutable) | OS Resource (mutable) |
 |---|---|---|

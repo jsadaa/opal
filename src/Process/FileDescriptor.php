@@ -50,11 +50,6 @@ final readonly class FileDescriptor
         return new self($number);
     }
 
-    public function number(): int
-    {
-        return $this->number;
-    }
-
     public function toInt(): int
     {
         return $this->number;

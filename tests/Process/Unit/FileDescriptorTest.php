@@ -61,9 +61,9 @@ class FileDescriptorTest extends TestCase
         $this->assertFalse($a->eq($c));
     }
 
-    public function testNumber(): void
+    public function testToInt(): void
     {
         $fd = FileDescriptor::custom(7);
-        $this->assertEquals(7, $fd->number());
+        $this->assertEquals(7, $fd->toInt());
     }
 }

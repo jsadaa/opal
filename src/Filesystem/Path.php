@@ -238,20 +238,51 @@ final readonly class Path
     }
 
     /**
-     * Strip the prefix from the path if it exists
+     * Strip the prefix from the path if it matches on component boundaries
+     *
+     * Comparison is component-wise: the prefix `/usr/loc` is not a prefix of `/usr/local`.
+     * The empty prefix matches any path. The returned path has no leading separator,
+     * even when the input was absolute.
      *
      * @param string $prefix The prefix to remove from the path
      * @return Result<Path, PrefixNotFound> The new path without the prefix or an error
      */
     public function stripPrefix(string $prefix): Result
     {
-        if (\str_starts_with($this->path, $prefix)) {
+        if ($prefix === '') {
             /** @var Result<Path, PrefixNotFound> */
-            return Result::ok(new self(\substr($this->path, \strlen($prefix))));
+            return Result::ok(new self($this->path));
         }
 
+        $selfAbsolute = \str_starts_with($this->path, '/');
+        $prefixAbsolute = \str_starts_with($prefix, '/');
+        $selfParts = self::components($this->path);
+        $prefixParts = self::components($prefix);
+
+        if ($selfAbsolute !== $prefixAbsolute || \count($prefixParts) > \count($selfParts)) {
+            /** @var Result<Path, PrefixNotFound> */
+            return Result::err(new PrefixNotFound(\sprintf(
+                "Prefix '%s' not found in path '%s'",
+                $prefix,
+                $this->path,
+            )));
+        }
+
+        foreach ($prefixParts as $i => $component) {
+            if ($selfParts[$i] !== $component) {
+                /** @var Result<Path, PrefixNotFound> */
+                return Result::err(new PrefixNotFound(\sprintf(
+                    "Prefix '%s' not found in path '%s'",
+                    $prefix,
+                    $this->path,
+                )));
+            }
+        }
+
+        $remaining = \array_slice($selfParts, \count($prefixParts));
+
         /** @var Result<Path, PrefixNotFound> */
-        return Result::err(new PrefixNotFound(\sprintf("Prefix '%s' not found in path '%s'", $prefix, $this->path)));
+        return Result::ok(new self(\implode('/', $remaining)));
     }
 
     /**
@@ -335,5 +366,17 @@ final readonly class Path
         }
 
         return new self($this->path . \DIRECTORY_SEPARATOR . $path->path);
+    }
+
+    /**
+     * @return list<string>
+     * @psalm-pure
+     */
+    private static function components(string $path): array
+    {
+        return \array_values(\array_filter(
+            \explode('/', $path),
+            static fn(string $p): bool => $p !== '' && $p !== '.',
+        ));
     }
 }

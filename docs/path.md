@@ -199,12 +199,12 @@ $path->endsWith('document');  // false
 
 ### Strip Prefix
 
-Removes the given prefix from the path. Returns a `Result` containing the stripped path or an error if the prefix is not found.
+Removes the given prefix from the path. Comparison is component-wise: `/usr/loc` is not a prefix of `/usr/local`. The empty prefix matches any path. The returned path has no leading separator, even when the input was absolute. Returns a `Result` containing the stripped path or an error if the prefix is not found.
 
 ```php
 $path = Path::of('/home/user/project/src');
 $stripped = $path->stripPrefix('/home/user');
-// Result::ok(Path::of('/project/src'))
+// Result::ok(Path::of('project/src'))
 
 $path = Path::of('/home/user/project');
 $stripped = $path->stripPrefix('/etc');

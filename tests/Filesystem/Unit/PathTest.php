@@ -475,7 +475,7 @@ final class PathTest extends TestCase
         $result = $path->stripPrefix('/usr');
 
         $this->assertTrue($result->isOk());
-        $this->assertSame('/local/bin', $result->unwrap()->toString());
+        $this->assertSame('local/bin', $result->unwrap()->toString());
     }
 
     public function testStripPrefixFailure(): void
@@ -495,6 +495,60 @@ final class PathTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $this->assertSame('', $result->unwrap()->toString());
+    }
+
+    public function testStripPrefixRejectsPartialComponentMatch(): void
+    {
+        $path = Path::of('/usr/local');
+        $result = $path->stripPrefix('/usr/loc');
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(PrefixNotFound::class, $result->unwrapErr());
+    }
+
+    public function testStripPrefixEmptyPrefixReturnsOriginalPath(): void
+    {
+        $path = Path::of('/usr/local');
+        $result = $path->stripPrefix('');
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('/usr/local', $result->unwrap()->toString());
+    }
+
+    public function testStripPrefixRootPrefixOnAbsolutePath(): void
+    {
+        $path = Path::of('/usr/local');
+        $result = $path->stripPrefix('/');
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('usr/local', $result->unwrap()->toString());
+    }
+
+    public function testStripPrefixAbsoluteVsRelativeMismatch(): void
+    {
+        $path = Path::of('/usr/local');
+        $result = $path->stripPrefix('usr');
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(PrefixNotFound::class, $result->unwrapErr());
+    }
+
+    public function testStripPrefixRelativePath(): void
+    {
+        $path = Path::of('foo/bar/baz');
+        $result = $path->stripPrefix('foo');
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('bar/baz', $result->unwrap()->toString());
+    }
+
+    public function testStripPrefixIgnoresRedundantComponents(): void
+    {
+        $path = Path::of('/usr//./local/bin');
+        $result = $path->stripPrefix('/usr/local');
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('bin', $result->unwrap()->toString());
     }
 
     // --- Edge cases ---

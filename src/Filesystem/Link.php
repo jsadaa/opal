@@ -93,7 +93,7 @@ final readonly class Link
 
         if ($result === false) {
             /** @var Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists> */
-            return Result::err(new SymlinkFailed(\sprintf('Failed to create soft link: %s to %s', $sourcePath->toString(), $destPath->toString())));
+            return Result::err(new SymlinkFailed(\sprintf('Failed to create symbolic link: %s to %s', $sourcePath->toString(), $destPath->toString())));
         }
 
         /** @var Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists> */

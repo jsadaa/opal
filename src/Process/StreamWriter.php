@@ -11,14 +11,13 @@ use Opal\Result\Result;
 use Opal\Type\Str;
 
 /**
- * Stream writer with buffering and flush control.
+ * Buffered stream writer. Flushing is explicit via `flush()`.
  */
 final class StreamWriter
 {
     /** @var resource */
     private $stream;
     private int $bufferSize;
-    private bool $autoFlush;
     private Str $lineEnding;
 
     /**
@@ -27,12 +26,10 @@ final class StreamWriter
     private function __construct(
         $stream,
         int $bufferSize,
-        bool $autoFlush,
         Str $lineEnding,
     ) {
         $this->stream = $stream;
         $this->bufferSize = $bufferSize;
-        $this->autoFlush = $autoFlush;
         $this->lineEnding = $lineEnding;
     }
 
@@ -44,22 +41,6 @@ final class StreamWriter
         return new self(
             $stream,
             8192,
-            false,
-            Str::of(\PHP_EOL),
-        );
-    }
-
-    /**
-     * Creates a writer with automatic flushing after each write.
-     *
-     * @param resource $stream
-     */
-    public static function createAutoFlushing($stream): self
-    {
-        return new self(
-            $stream,
-            8192,
-            true,
             Str::of(\PHP_EOL),
         );
     }
@@ -69,7 +50,6 @@ final class StreamWriter
         return new self(
             $this->stream,
             $size,
-            $this->autoFlush,
             $this->lineEnding,
         );
     }
@@ -79,28 +59,7 @@ final class StreamWriter
         return new self(
             $this->stream,
             $this->bufferSize,
-            $this->autoFlush,
             \is_string($ending) ? Str::of($ending) : $ending,
-        );
-    }
-
-    public function withAutoFlush(): self
-    {
-        return new self(
-            $this->stream,
-            $this->bufferSize,
-            true,
-            $this->lineEnding,
-        );
-    }
-
-    public function withoutAutoFlush(): self
-    {
-        return new self(
-            $this->stream,
-            $this->bufferSize,
-            false,
-            $this->lineEnding,
         );
     }
 
@@ -123,10 +82,6 @@ final class StreamWriter
         if ($written === false) {
             /** @var Result<int, StreamWriteFailed> */
             return Result::err(new StreamWriteFailed());
-        }
-
-        if ($this->autoFlush) {
-            $this->flush();
         }
 
         /** @var Result<int, StreamWriteFailed> */

@@ -188,7 +188,7 @@ final class Process
 
         if ($stdin->isSome()) {
             /** @var Result<StreamWriter, StreamReadFailed> */
-            return Result::ok(StreamWriter::createAutoFlushing($stdin->unwrap()));
+            return Result::ok(StreamWriter::of($stdin->unwrap()));
         }
 
         /** @var Result<StreamWriter, StreamReadFailed> */
@@ -196,21 +196,35 @@ final class Process
     }
 
     /**
-     * Writes data to the process's stdin using StreamWriter, returning the number of bytes written.
+     * Writes data to the process's stdin and flushes immediately, returning the number of bytes written.
      *
-     * @return Result<int, StreamReadFailed|Exception\StreamWriteFailed>
+     * @return Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed>
      */
     public function writeStdin(string | Str $data): Result
     {
         $writer = $this->stdinWriter();
 
         if ($writer->isErr()) {
-            /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed> */
+            /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
             return Result::err($writer->unwrapErr());
         }
 
-        /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed> */
-        return $writer->unwrap()->write($data);
+        $writeResult = $writer->unwrap()->write($data);
+
+        if ($writeResult->isErr()) {
+            /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
+            return $writeResult;
+        }
+
+        $flushResult = $writer->unwrap()->flush();
+
+        if ($flushResult->isErr()) {
+            /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
+            return Result::err($flushResult->unwrapErr());
+        }
+
+        /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
+        return $writeResult;
     }
 
     /**

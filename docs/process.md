@@ -463,7 +463,7 @@ $reader->close();
 
 ### StreamWriter
 
-Stream writer with buffering, auto-flush, and chunked writing support. For interactive processes where data must be sent immediately, use `StreamWriter::createAutoFlushing()` -- this is what `Process::stdinWriter()` uses internally.
+Buffered stream writer with chunked writing support. Flushing is explicit: call `flush()` to force buffered data to the OS. For one-shot interactive writes that must reach the child immediately, use `Process::writeStdin()` which writes and flushes in a single call.
 
 ```php
 use Opal\Process\StreamWriter;
@@ -488,7 +488,6 @@ $writer->writeChunked($largeData);
 
 // Configure the writer
 $writer = $writer
-    ->withAutoFlush()
     ->withBufferSize(4096)
     ->withLineEnding(Str::of("\r\n"));
 

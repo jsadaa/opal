@@ -58,7 +58,7 @@ final readonly class ProcessBuilder
         Platform::ensureUnix();
 
         return new self(
-            \is_string($command) ? Str::of($command) : $command,
+            $command instanceof Str ? $command : Str::of($command),
             Sequence::new(),
             Path::of(\getcwd() ?: '/'),
             Map::new(),
@@ -71,7 +71,7 @@ final readonly class ProcessBuilder
     {
         return new self(
             $this->command,
-            $this->args->add(\is_string($arg) ? Str::of($arg) : $arg),
+            $this->args->add($arg instanceof Str ? $arg : Str::of($arg)),
             $this->workingDirectory,
             $this->environment,
             $this->streams,
@@ -104,7 +104,7 @@ final readonly class ProcessBuilder
         return new self(
             $this->command,
             $this->args,
-            \is_string($path) ? Path::of($path) : $path,
+            $path instanceof Path ? $path : Path::of($path),
             $this->environment,
             $this->streams,
             $this->inheritEnv,
@@ -118,8 +118,8 @@ final readonly class ProcessBuilder
             $this->args,
             $this->workingDirectory,
             $this->environment->add(
-                \is_string($key) ? Str::of($key) : $key,
-                \is_string($value) ? Str::of($value) : $value,
+                $key instanceof Str ? $key : Str::of($key),
+                $value instanceof Str ? $value : Str::of($value),
             ),
             $this->streams,
             $this->inheritEnv,

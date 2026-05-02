@@ -114,7 +114,7 @@ final class StreamReader
      */
     public function readUntil(string | Str $delimiter, Duration $timeout): Result
     {
-        $delimiter = \is_string($delimiter) ? $delimiter : $delimiter->toString();
+        $delimiter = $delimiter instanceof Str ? $delimiter->toString() : $delimiter;
         $deadline = SystemTime::now()->add($timeout);
 
         if ($deadline->isErr()) {

@@ -140,8 +140,8 @@ final class File
      */
     public static function copy(string | Path $source, string | Path $destination): Result
     {
-        $sourcePath = \is_string($source) ? Path::of($source) : $source;
-        $destPath = \is_string($destination) ? Path::of($destination) : $destination;
+        $sourcePath = $source instanceof Path ? $source : Path::of($source);
+        $destPath = $destination instanceof Path ? $destination : Path::of($destination);
         $sourceStr = $sourcePath->toString();
         $destStr = $destPath->toString();
 
@@ -177,8 +177,8 @@ final class File
      */
     public static function rename(string | Path $source, string | Path $dest): Result
     {
-        $sourcePath = \is_string($source) ? Path::of($source) : $source;
-        $destPath = \is_string($dest) ? Path::of($dest) : $dest;
+        $sourcePath = $source instanceof Path ? $source : Path::of($source);
+        $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 
         if (!$sourcePath->exists()) {
             /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */

@@ -59,7 +59,7 @@ final class StreamWriter
         return new self(
             $this->stream,
             $this->bufferSize,
-            \is_string($ending) ? Str::of($ending) : $ending,
+            $ending instanceof Str ? $ending : Str::of($ending),
         );
     }
 
@@ -70,7 +70,7 @@ final class StreamWriter
      */
     public function write(string | Str $data): Result
     {
-        $dataStr = \is_string($data) ? $data : $data->toString();
+        $dataStr = $data instanceof Str ? $data->toString() : $data;
 
         if (\strlen($dataStr) === 0) {
             /** @var Result<int, StreamWriteFailed> */
@@ -95,7 +95,7 @@ final class StreamWriter
      */
     public function writeLine(string | Str $line): Result
     {
-        $line = \is_string($line) ? Str::of($line) : $line;
+        $line = $line instanceof Str ? $line : Str::of($line);
 
         return $this->write($line->append($this->lineEnding));
     }
@@ -136,7 +136,7 @@ final class StreamWriter
      */
     public function writeChunked(string | Str $data): Result
     {
-        $dataStr = \is_string($data) ? $data : $data->toString();
+        $dataStr = $data instanceof Str ? $data->toString() : $data;
         $totalWritten = 0;
         $offset = 0;
         $length = \strlen($dataStr);

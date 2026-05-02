@@ -49,7 +49,7 @@ final class StreamDescriptor
     {
         return new self(
             StreamType::PIPE,
-            \is_string($mode) ? Option::some(Str::of($mode)) : Option::some($mode),
+            Option::some($mode instanceof Str ? $mode : Str::of($mode)),
             Option::none(),
         );
     }
@@ -63,8 +63,8 @@ final class StreamDescriptor
     {
         return new self(
             StreamType::FILE,
-            \is_string($mode) ? Option::some(Str::of($mode)) : Option::some($mode),
-            \is_string($path) ? Option::some(Path::of($path)) : Option::some($path),
+            Option::some($mode instanceof Str ? $mode : Str::of($mode)),
+            Option::some($path instanceof Path ? $path : Path::of($path)),
         );
     }
 

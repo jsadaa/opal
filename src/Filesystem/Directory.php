@@ -36,7 +36,7 @@ final readonly class Directory
      */
     public static function create(string | Path $path): Result
     {
-        $pathObj = \is_string($path) ? Path::of($path) : $path;
+        $pathObj = $path instanceof Path ? $path : Path::of($path);
 
         if ($pathObj->isDir()) {
             /** @var Result<Unit, CreateFailed|AlreadyExists> */
@@ -65,7 +65,7 @@ final readonly class Directory
      */
     public static function createAll(string | Path $path): Result
     {
-        $path = \is_string($path) ? Path::of($path) : $path;
+        $path = $path instanceof Path ? $path : Path::of($path);
 
         $results = $path
             ->ancestors()
@@ -96,7 +96,7 @@ final readonly class Directory
      */
     public static function remove(string | Path $path): Result
     {
-        $pathObj = \is_string($path) ? Path::of($path) : $path;
+        $pathObj = $path instanceof Path ? $path : Path::of($path);
 
         if (!$pathObj->exists()) {
             /** @var Result<Unit, RemoveFailed|DirectoryNotEmpty|DirectoryNotFound|InvalidFileType> */
@@ -144,7 +144,7 @@ final readonly class Directory
      */
     public static function removeAll(string | Path $path): Result
     {
-        $path = \is_string($path) ? Path::of($path) : $path;
+        $path = $path instanceof Path ? $path : Path::of($path);
 
         if (!$path->exists()) {
             /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
@@ -296,7 +296,7 @@ final readonly class Directory
      */
     public static function read(string | Path $path): Result
     {
-        $path = \is_string($path) ? Path::of($path) : $path;
+        $path = $path instanceof Path ? $path : Path::of($path);
 
         if (!$path->exists()) {
             /** @var Result<Sequence<Path>, DirectoryNotFound|ReadFailed|InvalidFileType> */

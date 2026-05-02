@@ -76,8 +76,8 @@ final readonly class Link
     {
         Platform::ensureUnix();
 
-        $sourcePath = \is_string($source) ? Path::of($source) : $source;
-        $destPath = \is_string($dest) ? Path::of($dest) : $dest;
+        $sourcePath = $source instanceof Path ? $source : Path::of($source);
+        $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 
         if (!$sourcePath->exists()) {
             /** @var Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists> */
@@ -111,9 +111,9 @@ final readonly class Link
      */
     public static function read(string | Path $path): Result
     {
-        $path = \is_string($path) ? Path::of($path) : $path;
+        $path = $path instanceof Path ? $path : Path::of($path);
 
-        if (!$path->isSymlink()) {
+        if (!$path->isSymLink()) {
             /** @var Result<Path, InvalidFileType|ReadFailed> */
             return Result::err(new InvalidFileType(\sprintf('Path is not a link: %s', $path->toString())));
         }

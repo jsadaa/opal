@@ -230,7 +230,6 @@ final class CrossModuleFunctionalTest extends TestCase
             ->filter(static fn(Result $r) => $r->isErr())
             ->map(static fn(Result $r) => $r->unwrapErr());
 
-        $this->assertSame(3, $valid->size());
         $this->assertSame(2, $valid->size());
         $this->assertSame(3, $errors->size());
 

@@ -133,7 +133,7 @@ $port = IO::readLine(Str::of('Port: '))
     ->flatMap(fn(Str $s) => $s->trim()->parseInt())
     ->flatMap(fn(int $n) => $n > 0 && $n < 65536
         ? Result::ok($n)
-        : Result::err(new \InvalidArgumentException('Port must be 1-65535'))
+        : Result::err(new \InvalidArgumentException('Port must be 1-65535')),
     );
 
 $port->match(

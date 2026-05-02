@@ -183,7 +183,7 @@ Flattens a collection of collections into a single collection. If the collection
 $nested = Sequence::of(
     Sequence::of(1, 2),
     Sequence::of(3, 4),
-    5
+    5,
 );
 $flat = $nested->flatten(); // Sequence [1, 2, 3, 4, 5]
 ```
@@ -220,7 +220,7 @@ Sorts the collection using a custom comparator. The comparison function must ret
 $people = Sequence::of(
     ["name" => "Alice", "age" => 30],
     ["name" => "Bob", "age" => 25],
-    ["name" => "Charlie", "age" => 35]
+    ["name" => "Charlie", "age" => 35],
 );
 
 $sortedByAge = $people->sortBy(fn($a, $b) => $a["age"] <=> $b["age"]);

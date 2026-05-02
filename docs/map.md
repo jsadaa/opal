@@ -248,7 +248,7 @@ $baseConfig = Map::of('host', 'db.example.com')
 
 $staged = $baseConfig->flatMap(fn(string $key, string $value) =>
     Map::of('prod_' . $key, $value)
-        ->add('staging_' . $key, $value)
+        ->add('staging_' . $key, $value),
 );
 // Map { 'prod_host' => 'db.example.com', 'prod_port' => '5432',
 //        'staging_host' => 'db.example.com', 'staging_port' => '5432' }
@@ -336,13 +336,13 @@ $scores = Map::of('Alice', 95)
 // Sum all scores
 $total = $scores->fold(
     fn($acc, $name, $score) => $acc + $score,
-    0
+    0,
 ); // 265
 
 // Build a summary string
 $summary = $scores->fold(
     fn($acc, $name, $score) => $acc . "$name: $score\n",
-    ""
+    "",
 );
 ```
 

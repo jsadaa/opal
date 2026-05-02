@@ -146,11 +146,11 @@ $settings = File::withOpen(
     fn(File $file): Result => $file
         ->readAll() // Result<Str, ReadFailed>
         ->map(fn(Str $s) => $s->toString())
-        ->flatMap(fn(string $json) => Json::decode($json)) // Result<array, JsonDecodingError>
+        ->flatMap(fn(string $json) => Json::decode($json)), // Result<array, JsonDecodingError>
 )
     ->flatMap(fn(array $c) => isset($c['port'])
         ? Result::ok($c)
-        : Result::err(new \RuntimeException('Missing port'))
+        : Result::err(new \RuntimeException('Missing port')),
     )
     ->map(fn(array $c) => AppConfig::of($c)) // Result<AppConfig, ...>
     ->inspectErr(fn($e) => IO::eprintln($e->getMessage())); // Log error without breaking the chain

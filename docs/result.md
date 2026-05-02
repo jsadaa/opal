@@ -140,7 +140,7 @@ $result = validateUsername($input)
 // With flatMap: flat pipeline
 $result = validateUsername($input)
     ->flatMap(fn(string $name) => validateEmail($email)
-        ->map(fn(string $email) => ['name' => $name, 'email' => $email])
+        ->map(fn(string $email) => ['name' => $name, 'email' => $email]),
     );
 ```
 
@@ -174,11 +174,11 @@ $result = Str::of($userInput)
     ->parseInt() // Result<int, ParseError>
     ->flatMap(fn(int $n) => $n > 0
         ? Result::ok($n)
-        : Result::err('Must be positive')
+        : Result::err('Must be positive'),
     )
     ->flatMap(fn(int $n) => $n <= 100
         ? Result::ok($n)
-        : Result::err('Must be at most 100')
+        : Result::err('Must be at most 100'),
     );
 
 $result->match(

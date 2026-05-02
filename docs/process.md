@@ -166,7 +166,7 @@ $content = Command::of('cat')
     ->output()
     ->orElse(fn() => Command::of('cat')
         ->withArg('/etc/app.conf.default')
-        ->output()
+        ->output(),
     );
 ```
 
@@ -199,7 +199,7 @@ $result = Command::of('grep')
     ->map(fn(Output $output) => $output
         ->stdout()
         ->lines()
-        ->size()
+        ->size(),
     );
 ```
 

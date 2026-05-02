@@ -80,7 +80,7 @@ $config = File::withOpen(
     static fn(File $file): Result => $file
         ->readAll()
         ->map(fn(Str $content) => $content->toString())
-        ->flatMap(fn(string $json) => Json::decode($json))
+        ->flatMap(fn(string $json) => Json::decode($json)),
 );
 ```
 
@@ -91,7 +91,7 @@ Creates a file, passes it to a callback, and closes it automatically. The callba
 ```php
 $result = File::withCreate(
     '/path/to/output.txt', 
-    static fn(File $file): Result => $file->write('Hello, world!')
+    static fn(File $file): Result => $file->write('Hello, world!'),
 );
 ```
 
@@ -156,7 +156,7 @@ $isJpeg = File::withOpen(
 )
     ->map(static fn(Sequence $bytes) =>
         $bytes->get(0)->unwrapOr(0) === 0xFF
-        && $bytes->get(1)->unwrapOr(0) === 0xD8
+        && $bytes->get(1)->unwrapOr(0) === 0xD8,
     )
     ->unwrapOr(false);
 ```
@@ -512,7 +512,7 @@ Directory::read('/var/log')
             } elseif ($entry->isDir()) {
                 IO::println("Directory: {}", $name);
             }
-        }
+        },
     );
 
 // Filter for .log files
@@ -790,7 +790,7 @@ $totalSize = Directory::read('/var/log')
                     ->match(
                         fn(Metadata $metadata) => $metadata->modified()->gt($cutoff),
                         fn() => false,
-                    )
+                    ),
             )
             ->map(
                 fn(Path $path) => Metadata::of($path)

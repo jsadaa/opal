@@ -25,7 +25,7 @@ try {
 
 // After: one pipeline, auto-closed, each step is a Result
 $config = File::withOpen(
-    $path, 
+    $path,
     fn(File $file): Result => $file
         ->readAll()
         ->map(fn(Str $content) => $content->toString())
@@ -71,8 +71,9 @@ use Opal\Collection\Sequence;
 
 // No null, no IndexOutOfBounds — Option propagates through the chain
 Sequence::of('redis://cache', 'pgsql://db', 'smtp://mail')
-    ->find(fn(string $dsn) => str_starts_with($dsn, 'pgsql://'))  // Option<string>
-    ->map(fn(string $dsn) => new DatabaseConnection($dsn))
+    ->map(Str::of(...))
+    ->find(fn(Str $dsn) => $dsn->startsWith('pgsql://'))  // Option<string>
+    ->map(fn(Str $dsn) => new DatabaseConnection($dsn->toString()))  // Option<DatabaseConnection>
     ->match(
         fn($conn) => $conn->connect(),
         fn() => IO::eprintln('No database DSN configured'),
@@ -85,7 +86,7 @@ Sequence::of('redis://cache', 'pgsql://db', 'smtp://mail')
 use Opal\Collection\Sequence;
 
 // The original is never modified — every operation returns a new Sequence
-$users = Sequence::ofArray($allUsers);
+$users = Sequence::of(...$allUsers);
 $active = $users
     ->filter(fn(User $u) => $u->isActive())
     ->map(fn(User $u) => $u->getEmail())
@@ -97,30 +98,30 @@ $users->size(); // unchanged
 
 ## Types
 
-| Type | Purpose | Documentation |
-|---|---|---|
-| `Option<T>` | Optional value — `Some(value)` or `None` | [docs](./docs/option.md) |
-| `Result<T, E>` | Success or failure — `Ok(value)` or `Err(error)` | [docs](./docs/result.md) |
-| `Sequence<T>` | Ordered, immutable collection with functional operations | [docs](./docs/sequence.md) |
-| `Map<K, V>` | Immutable key-value collection with O(1) lookups | [docs](./docs/map.md) |
-| `Set<T>` | Immutable collection of unique values with set operations | [docs](./docs/set.md) |
-| `Str` | Immutable UTF-8 string with chainable operations | [docs](./docs/str.md) |
-| `Char` | Immutable Unicode character with classification | [docs](./docs/char.md) |
-| `Integer` | Overflow-safe integer arithmetic (opt-in toolbox) | [docs](./docs/integer.md) |
-| `Double` | Float with mathematical functions (opt-in toolbox) | [docs](./docs/double.md) |
-| `Pair<A, B>` | Immutable two-element tuple | [docs](./docs/pair.md) |
-| `Unit` | No meaningful value (like Rust's `()`) | — |
+| Type           | Purpose                                                   | Documentation              |
+| -------------- | --------------------------------------------------------- | -------------------------- |
+| `Option<T>`    | Optional value — `Some(value)` or `None`                  | [docs](./docs/option.md)   |
+| `Result<T, E>` | Success or failure — `Ok(value)` or `Err(error)`          | [docs](./docs/result.md)   |
+| `Sequence<T>`  | Ordered, immutable collection with functional operations  | [docs](./docs/sequence.md) |
+| `Map<K, V>`    | Immutable key-value collection with O(1) lookups          | [docs](./docs/map.md)      |
+| `Set<T>`       | Immutable collection of unique values with set operations | [docs](./docs/set.md)      |
+| `Str`          | Immutable UTF-8 string with chainable operations          | [docs](./docs/str.md)      |
+| `Char`         | Immutable Unicode character with classification           | [docs](./docs/char.md)     |
+| `Integer`      | Overflow-safe integer arithmetic (opt-in toolbox)         | [docs](./docs/integer.md)  |
+| `Double`       | Float with mathematical functions (opt-in toolbox)        | [docs](./docs/double.md)   |
+| `Pair<A, B>`   | Immutable two-element tuple                               | [docs](./docs/pair.md)     |
+| `Unit`         | No meaningful value (like Rust's `()`)                    | —                          |
 
 ## Modules
 
-| Module | Purpose | Documentation |
-|---|---|---|
+| Module     | Purpose                                                        | Documentation                                        |
+| ---------- | -------------------------------------------------------------- | ---------------------------------------------------- |
 | Filesystem | `File`, `Directory`, `Link`, `Path`, `Metadata`, `Permissions` | [docs](./docs/filesystem.md), [Path](./docs/path.md) |
-| Process | Safe process spawning, pipelines, stream I/O | [docs](./docs/process.md) |
-| Fmt | Rust-style `{}` string formatting | [docs](./docs/fmt.md) |
-| IO | Type-safe stdin/stdout/stderr | [docs](./docs/io.md) |
-| Json | JSON encoding/decoding/validation | [docs](./docs/json.md) |
-| Time | `SystemTime`, `Duration` with nanosecond precision | [docs](./docs/time.md) |
+| Process    | Safe process spawning, pipelines, stream I/O                   | [docs](./docs/process.md)                            |
+| Fmt        | Rust-style `{}` string formatting                              | [docs](./docs/fmt.md)                                |
+| IO         | Type-safe stdin/stdout/stderr                                  | [docs](./docs/io.md)                                 |
+| Json       | JSON encoding/decoding/validation                              | [docs](./docs/json.md)                               |
+| Time       | `SystemTime`, `Duration` with nanosecond precision             | [docs](./docs/time.md)                               |
 
 ## Design Philosophy
 

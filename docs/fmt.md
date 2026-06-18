@@ -41,13 +41,13 @@ $tpl = Fmt::str('Use {{}} for placeholders');
 
 ## Argument Resolution
 
-| Argument type | Resolution |
-|---|---|
-| `\Stringable` (Str, Path, Char, Integer, Double...) | Calls `__toString()` |
-| `string`, `int`, `float` | Cast to string |
-| `bool` | `'true'` or `'false'` |
-| `null` | `'null'` |
-| Other | `FormatError` exception |
+| Argument type                                       | Resolution              |
+| --------------------------------------------------- | ----------------------- |
+| `\Stringable` (Str, Path, Char, Integer, Double...) | Calls `__toString()`    |
+| `string`, `int`, `float`                            | Cast to string          |
+| `bool`                                              | `'true'` or `'false'`   |
+| `null`                                              | `'null'`                |
+| Other                                               | `FormatError` exception |
 
 All library types implement `\Stringable` and work directly:
 

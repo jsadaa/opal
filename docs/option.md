@@ -201,12 +201,14 @@ $content = File::withOpen('/optional.txt', fn(File $f): Result => $f->readAll())
 ## Best Practices
 
 **Do:**
+
 - Use `match()` to handle both cases explicitly
 - Use `unwrapOr()` for safe defaults
 - Use `flatMap()` when chaining operations that return `Option`
 - Use `toResult()` when absence should become an error
 
 **Avoid:**
+
 - `unwrap()` unless `None` is a bug
 - Option for error handling (use `Result` for operations that fail with a reason)
 - Deeply nested chains — if you're nesting more than 3-4 levels, consider extracting a function

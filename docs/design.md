@@ -44,7 +44,7 @@ The library makes a strict distinction between two categories of failure:
 - `unwrap()` on `None` or `Err` — the caller asserted a condition that wasn't met
 - `Fmt::str()` with wrong arity or a non-Stringable argument — the format template is misused
 
-The key question is: *can the caller reasonably anticipate and recover from this failure at runtime?* If yes, `Result`. If the failure indicates a bug in the calling code, `throw`.
+The key question is: _can the caller reasonably anticipate and recover from this failure at runtime?_ If yes, `Result`. If the failure indicates a bug in the calling code, `throw`.
 
 This means `Fmt::str()` deliberately throws rather than returning `Result`. Format templates are almost always literals — an arity mismatch is a programmer mistake, not an execution condition. Wrapping every formatting call in a `Result` would impose ceremony on a path that should never fail in correct code, and would degrade the ergonomics of `IO::println`, error messages, and all other formatting-heavy call sites.
 
@@ -79,21 +79,21 @@ A central pattern in this library is **monadic composition** — chaining operat
 
 ### The key methods
 
-| Method | On `Option` | On `Result` | Purpose |
-|---|---|---|---|
-| `map()` | `(T) -> U` | `(T) -> U` | Transform the inner value. Can't fail. |
-| `mapErr()` | — | `(E) -> F` | Transform the error without touching the value. |
-| `flatMap()` | `(T) -> Option<U>` | `(T) -> Result<U, E>` | Chain an operation that itself returns Option/Result (monadic bind). |
-| `filter()` | `(T) -> bool` | — | Keep Some only if predicate holds, else None. |
-| `flatten()` | `Option<Option<T>>` → `Option<T>` | `Result<Result<T,E>,E>` → `Result<T,E>` | Unwrap one level of nesting. |
-| `or()` | `Option<T>` | `Result<T, E>` | Return self if present/ok, otherwise the provided value (eager). |
-| `orElse()` | `() -> Option<T>` | `(E) -> Result<T, F>` | Provide a fallback on None/Err (lazy). |
-| `inspect()` | `(T) -> void` | `(T) -> void` | Execute a side effect without modifying the chain. |
-| `inspectErr()` | — | `(E) -> void` | Execute a side effect on the error path. |
-| `match()` | `(T)->U, ()->U` | `(T)->U, (E)->V` | Exhaustive pattern matching. |
-| `unwrapOr()` | `T` | `T` | Extract the value or return a default. Terminal. |
-| `toOption()` | — | → `Option<T>` | Drop the error, keep only presence. |
-| `toResult()` | → `Result<T, E>` | — | Attach an error to absence. |
+| Method         | On `Option`                       | On `Result`                             | Purpose                                                              |
+| -------------- | --------------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| `map()`        | `(T) -> U`                        | `(T) -> U`                              | Transform the inner value. Can't fail.                               |
+| `mapErr()`     | —                                 | `(E) -> F`                              | Transform the error without touching the value.                      |
+| `flatMap()`    | `(T) -> Option<U>`                | `(T) -> Result<U, E>`                   | Chain an operation that itself returns Option/Result (monadic bind). |
+| `filter()`     | `(T) -> bool`                     | —                                       | Keep Some only if predicate holds, else None.                        |
+| `flatten()`    | `Option<Option<T>>` → `Option<T>` | `Result<Result<T,E>,E>` → `Result<T,E>` | Unwrap one level of nesting.                                         |
+| `or()`         | `Option<T>`                       | `Result<T, E>`                          | Return self if present/ok, otherwise the provided value (eager).     |
+| `orElse()`     | `() -> Option<T>`                 | `(E) -> Result<T, F>`                   | Provide a fallback on None/Err (lazy).                               |
+| `inspect()`    | `(T) -> void`                     | `(T) -> void`                           | Execute a side effect without modifying the chain.                   |
+| `inspectErr()` | —                                 | `(E) -> void`                           | Execute a side effect on the error path.                             |
+| `match()`      | `(T)->U, ()->U`                   | `(T)->U, (E)->V`                        | Exhaustive pattern matching.                                         |
+| `unwrapOr()`   | `T`                               | `T`                                     | Extract the value or return a default. Terminal.                     |
+| `toOption()`   | —                                 | → `Option<T>`                           | Drop the error, keep only presence.                                  |
+| `toResult()`   | → `Result<T, E>`                  | —                                       | Attach an error to absence.                                          |
 
 ### `map()` vs `flatMap()` — when to use which
 
@@ -114,7 +114,7 @@ $seq
 Integer::of(10)
     ->div(2)
     ->map(fn(Integer $n) => $n->mul(3)); // Result<Integer, ...>
-    
+
 Integer::of(10)
     ->div(2)
     ->flatMap(fn(Integer $n) => $n->div(0)); // Result<Integer, ...>
@@ -174,10 +174,10 @@ Unlike Rust, where **mutability is explicit** (`mut`) and enforced by the owners
 
 ### Impact on the API — Key Divergences from Rust
 
-| Operation | Rust (Mutable) | Opal (Immutable) |
-| :-- | :-- | :-- |
+| Operation                 | Rust (Mutable)              | Opal (Immutable)                  |
+| :------------------------ | :-------------------------- | :-------------------------------- |
 | Add element to collection | `vec.push(item)` (in-place) | `$seq->add($item)` (new Sequence) |
-| String concatenation | `s1.push_str(&s2)` | `$s1->append($s2)` (new Str) |
+| String concatenation      | `s1.push_str(&s2)`          | `$s1->append($s2)` (new Str)      |
 
 ```php
 // Opal: Immutable chaining
@@ -201,9 +201,9 @@ While immutability is the default for all value types, some objects wrap **mutab
 
 The library addresses this with a **two-tier architecture**:
 
-| | Configuration (immutable) | OS Resource (mutable) |
-|---|---|---|
-| **[Process](./process.md)** | `Command` / `ProcessBuilder` | `Process` |
+|                                   | Configuration (immutable)        | OS Resource (mutable) |
+| --------------------------------- | -------------------------------- | --------------------- |
+| **[Process](./process.md)**       | `Command` / `ProcessBuilder`     | `Process`             |
 | **[Filesystem](./filesystem.md)** | `Directory`, `Link` (static ops) | `File` (handle-based) |
 
 **Immutable tier** — `Command` builds process configurations immutably (each `withArg()` returns a new instance). `Directory` and `Link` provide stateless static methods. `Permissions` is a pure value object for mode bits.

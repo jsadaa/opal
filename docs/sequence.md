@@ -200,6 +200,7 @@ $reversed = $seq->reverse(); // Sequence [3, 2, 1]
 ### Sort
 
 Sorts the collection using the default sorting algorithm. The sorting type is determined automatically based on the type of the first element:
+
 - Numbers are sorted numerically
 - Strings are sorted alphabetically
 - Other types use PHP's default comparison
@@ -212,6 +213,7 @@ $sorted = $seq->sort(); // Sequence [1, 2, 3]
 ### Sort By
 
 Sorts the collection using a custom comparator. The comparison function must return an integer:
+
 - Less than 0 if the first argument is less than the second
 - 0 if they are equal
 - Greater than 0 if the first argument is greater than the second

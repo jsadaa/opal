@@ -160,7 +160,7 @@ $result = Integer::of(100)
 
 ```php
 $result = File::withCreate(
-    '/path/to/config.json', 
+    '/path/to/config.json',
     fn(File $file): Result => $file
         ->write('{"debug": true}')
         ->flatMap(fn(int $bytes) => $file->setPermissions(Permissions::of(0644))),
@@ -223,6 +223,7 @@ The reverse — `Option` to `Result` — is `toResult()` on Option (see [Option 
 ## Best Practices
 
 **Do:**
+
 - Use `Result` for operations that can fail with a reason
 - Make error types specific and informative
 - Use `match()` to handle both paths explicitly
@@ -230,6 +231,7 @@ The reverse — `Option` to `Result` — is `toResult()` on Option (see [Option 
 - Use `mapErr()` to normalize error types at layer boundaries
 
 **Avoid:**
+
 - `unwrap()` unless `Err` is a bug
 - Overly generic error types (`string`, `\Exception`) — typed errors are more useful
 - Converting exceptions to `Result` when exceptions are the right tool (see [Design: When to Throw](./design.md#when-to-throw-vs-when-to-return-result))

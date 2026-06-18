@@ -48,10 +48,10 @@ $result->match(
 
 ### Parameters
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `$message` | `Str\|string` | (required) | The message or format template |
-| `...$args` | `mixed` | (none) | Optional format arguments (positional and/or named) |
+| Parameter  | Type          | Default    | Description                                         |
+| ---------- | ------------- | ---------- | --------------------------------------------------- |
+| `$message` | `Str\|string` | (required) | The message or format template                      |
+| `...$args` | `mixed`       | (none)     | Optional format arguments (positional and/or named) |
 
 ### print()
 
@@ -119,9 +119,9 @@ $result->match(
 
 ### Parameters
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `$prompt` | `Str\|null` | `null` | Optional prompt displayed before reading |
+| Parameter | Type        | Default | Description                              |
+| --------- | ----------- | ------- | ---------------------------------------- |
+| `$prompt` | `Str\|null` | `null`  | Optional prompt displayed before reading |
 
 ### Monadic chaining with readLine
 
@@ -158,21 +158,21 @@ $data = IO::readLine()
 
 ### Placeholder types
 
-| Syntax | Behavior |
-|---|---|
-| `{}` | Positional — consumes arguments in order |
-| `{name}` | Named — uses PHP named arguments |
-| `{{` / `}}` | Escaped literal braces |
+| Syntax      | Behavior                                 |
+| ----------- | ---------------------------------------- |
+| `{}`        | Positional — consumes arguments in order |
+| `{name}`    | Named — uses PHP named arguments         |
+| `{{` / `}}` | Escaped literal braces                   |
 
 ### Argument resolution
 
-| Argument type | Resolution |
-|---|---|
-| `\Stringable` (Str, Path, Char, Integer, Double...) | Calls `__toString()` |
-| `string`, `int`, `float` | Cast to string |
-| `bool` | `'true'` or `'false'` |
-| `null` | `'null'` |
-| Other | `WriteFailed` (the internal `FormatError` is wrapped) |
+| Argument type                                       | Resolution                                            |
+| --------------------------------------------------- | ----------------------------------------------------- |
+| `\Stringable` (Str, Path, Char, Integer, Double...) | Calls `__toString()`                                  |
+| `string`, `int`, `float`                            | Cast to string                                        |
+| `bool`                                              | `'true'` or `'false'`                                 |
+| `null`                                              | `'null'`                                              |
+| Other                                               | `WriteFailed` (the internal `FormatError` is wrapped) |
 
 ```php
 // Positional
@@ -191,4 +191,3 @@ IO::println('Ratio: {}', Double::of(3.14));
 IO::println('Use {{}} for placeholders');
 // stdout: "Use {} for placeholders\n"
 ```
-

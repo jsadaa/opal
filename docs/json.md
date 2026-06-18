@@ -52,11 +52,11 @@ if ($result->isOk()) {
 
 Both encoding methods accept:
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `$data` | `mixed` | (required) | The value to encode |
-| `$flags` | `int` | `0` | `json_encode` flags (e.g. `JSON_PRETTY_PRINT`) |
-| `$depth` | `int<1, 2147483647>` | `512` | Maximum nesting depth |
+| Parameter | Type                 | Default    | Description                                    |
+| --------- | -------------------- | ---------- | ---------------------------------------------- |
+| `$data`   | `mixed`              | (required) | The value to encode                            |
+| `$flags`  | `int`                | `0`        | `json_encode` flags (e.g. `JSON_PRETTY_PRINT`) |
+| `$depth`  | `int<1, 2147483647>` | `512`      | Maximum nesting depth                          |
 
 > [!TIP]
 > `JSON_THROW_ON_ERROR` is always added internally. You don't need to include it in your flags.
@@ -82,11 +82,11 @@ $result = Json::decode('{not valid}');
 
 ### Parameters
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `$json` | `string\|Str` | (required) | The JSON string to decode |
-| `$flags` | `int` | `0` | `json_decode` flags |
-| `$depth` | `int<1, 2147483647>` | `512` | Maximum nesting depth |
+| Parameter | Type                 | Default    | Description               |
+| --------- | -------------------- | ---------- | ------------------------- |
+| `$json`   | `string\|Str`        | (required) | The JSON string to decode |
+| `$flags`  | `int`                | `0`        | `json_decode` flags       |
+| `$depth`  | `int<1, 2147483647>` | `512`      | Maximum nesting depth     |
 
 ## Validation
 
@@ -112,4 +112,3 @@ Json::validate($input)->match(
 
 > [!TIP]
 > `json_validate()` (PHP 8.3+) is faster than `json_decode()` for validation only, as it doesn't allocate the decoded structure.
-

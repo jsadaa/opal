@@ -49,6 +49,7 @@ Ajouter les patterns manquants :
 ### Etape 3 : Creer le workflow de release automatise
 
 Creer `.github/workflows/release.yml` qui :
+
 - Se declenche quand un tag `v*` est pousse
 - Execute les checks (CS-Fixer, Psalm, PHPUnit) comme prerequis
 - Cree une release GitHub avec notes generees automatiquement depuis le CHANGELOG
@@ -60,7 +61,7 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
 permissions:
   contents: write

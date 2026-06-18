@@ -53,7 +53,7 @@ $zipped->forEach(
     function (Pair $entry) {
         echo $entry->first() . ': ' . $entry->second();
     });
-    
+
 // Alice: 95
 // Bob: 78
 // Charlie: 92

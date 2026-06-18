@@ -538,4 +538,3 @@ $result = Integer::of(10)
     ->add(5)        // 25
     ->sub(3);       // 22
 ```
-

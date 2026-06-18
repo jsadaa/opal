@@ -11,16 +11,16 @@ The Process module provides two builder APIs. The fundamental difference is **li
 
 Think of it like `file_get_contents()` vs `fopen()`/`fread()`/`fclose()` — one handles everything, the other gives you direct control.
 
-| | Command | ProcessBuilder |
-|---|---|---|
-| **Lifecycle** | Managed — `run()` handles spawn, output collection, and cleanup | Manual — `spawn()` returns a `Process` you must close yourself |
-| **Execution modes** | `run()`, `output()`, `spawn()` | `spawn()` only |
-| **Pipeline** | Built-in `pipe()` | Not available |
-| **Timeout** | Built-in (30s default) | Manual via `Process::wait()` / `Process::output()` |
-| **Environment isolation** | `withEnv()` only (always inherits parent) | `withEnv()`, `withoutInheritEnv()`, `clearEnv()` |
-| **Bulk arguments** | One at a time (`withArg()`) | `withArg()` and `withArgs(array)` |
-| **Stream config** | Named helpers (`fromFile`, `toFile`, `quiet`) | Per-stream (`withStdin`, `withStdout`, `withStderr`) |
-| **Real-time I/O** | Not available | Write to stdin, read stdout/stderr incrementally |
+|                           | Command                                                         | ProcessBuilder                                                 |
+| ------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Lifecycle**             | Managed — `run()` handles spawn, output collection, and cleanup | Manual — `spawn()` returns a `Process` you must close yourself |
+| **Execution modes**       | `run()`, `output()`, `spawn()`                                  | `spawn()` only                                                 |
+| **Pipeline**              | Built-in `pipe()`                                               | Not available                                                  |
+| **Timeout**               | Built-in (30s default)                                          | Manual via `Process::wait()` / `Process::output()`             |
+| **Environment isolation** | `withEnv()` only (always inherits parent)                       | `withEnv()`, `withoutInheritEnv()`, `clearEnv()`               |
+| **Bulk arguments**        | One at a time (`withArg()`)                                     | `withArg()` and `withArgs(array)`                              |
+| **Stream config**         | Named helpers (`fromFile`, `toFile`, `quiet`)                   | Per-stream (`withStdin`, `withStdout`, `withStderr`)           |
+| **Real-time I/O**         | Not available                                                   | Write to stdin, read stdout/stderr incrementally               |
 
 **Use `Command` when** you want to execute a command and get its result — the most common case.
 
@@ -627,4 +627,3 @@ $status->stopSignal(); // int
 $status->isSuccess();  // bool (exitCode == 0)
 $status->isFailure();  // bool (exitCode != 0)
 ```
-

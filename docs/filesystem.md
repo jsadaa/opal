@@ -64,7 +64,7 @@ Opens a file, passes it to a callback, and closes it automatically. The callback
 ```php
 // Read and transform in one expression
 $upper = File::withOpen(
-    '/path/to/data.txt', 
+    '/path/to/data.txt',
     static fn(File $file): Result => $file
         ->readAll()
         ->map(
@@ -76,7 +76,7 @@ $upper = File::withOpen(
 
 // Open -> read -> parse JSON via flatMap
 $config = File::withOpen(
-    '/path/to/config.json', 
+    '/path/to/config.json',
     static fn(File $file): Result => $file
         ->readAll()
         ->map(fn(Str $content) => $content->toString())
@@ -90,7 +90,7 @@ Creates a file, passes it to a callback, and closes it automatically. The callba
 
 ```php
 $result = File::withCreate(
-    '/path/to/output.txt', 
+    '/path/to/output.txt',
     static fn(File $file): Result => $file->write('Hello, world!'),
 );
 ```
@@ -105,10 +105,9 @@ Reads the entire file content from the beginning. Rewinds to the start, reads ev
 $content = File::open('/path/to/data.txt')
     ->flatMap(fn(File $file) => $file->readAll())
     ->unwrapOr(Str::new());
-    
+
 IO::println($content);
 ```
-
 
 #### Read Line
 
@@ -292,7 +291,7 @@ Gets the file size using the open handle (via `fstat`).
 
 ```php
 File::withOpen(
-    '/path/to/document.pdf', 
+    '/path/to/document.pdf',
     static fn(File $file) => $file->size(),
 )
     ->match(
@@ -506,7 +505,7 @@ Directory::read('/var/log')
     ->forEach(
         static function (Path $entry) {
             $name = $entry->fileName()->unwrapOr(Str::of('[No Name]'));
-    
+
             if ($entry->isFile()) {
                 IO::println("File: {}", $name);
             } elseif ($entry->isDir()) {
@@ -781,7 +780,7 @@ $totalSize = Directory::read('/var/log')
                 fn(Path $path) => $path->isFile() && $path
                     ->extension()
                     ->match(
-                        fn(Str $ext) => $ext->eq('log'), 
+                        fn(Str $ext) => $ext->eq('log'),
                         fn() => false,
                     ),
             )
@@ -810,7 +809,7 @@ Read existing config, modify it, write back atomically — the original file is 
 
 ```php
 $updated = File::withOpen(
-    '/etc/app/config.json', 
+    '/etc/app/config.json',
     static fn(File $file): Result => $file
         ->readAll()
         ->map(fn(Str $content) => $content->toString())
@@ -828,7 +827,7 @@ $updated->match(
 
 ## Architecture
 
-| | Configuration (immutable) | OS Resource (mutable) |
-|---|---|---|
-| **Process** | `Command` / `ProcessBuilder` | `Process` |
+|                | Configuration (immutable)        | OS Resource (mutable) |
+| -------------- | -------------------------------- | --------------------- |
+| **Process**    | `Command` / `ProcessBuilder`     | `Process`             |
 | **Filesystem** | `Directory`, `Link` (static ops) | `File` (handle-based) |

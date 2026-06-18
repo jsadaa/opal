@@ -215,7 +215,6 @@ $duration = Duration::ofHours(2); // 7200 seconds
 $duration = Duration::ofMinutes(30); // 1800 seconds
 ```
 
-
 #### From Days
 
 ```php

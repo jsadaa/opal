@@ -266,6 +266,7 @@ $normalized = $str->normalize()->unwrap(); // 'café' (with é as a single chara
 ```
 
 **Supported forms:**
+
 - `NFC`: Canonical Decomposition, followed by Canonical Composition (default)
 - `NFD`: Canonical Decomposition
 - `NFKC`: Compatibility Decomposition, followed by Canonical Composition
@@ -766,4 +767,3 @@ $str->eq('Hello'); // true
 $str->eq(Str::of('Hello')); // true
 $str->eq('World'); // false
 ```
-

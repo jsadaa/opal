@@ -110,6 +110,30 @@ final class StrConversionTest extends TestCase
         $this->assertInstanceOf(ParseError::class, $result->unwrapErr());
     }
 
+    public function testParseIntWithLeadingZerosAndSignedZero(): void
+    {
+        $this->assertSame(7, Str::of('007')->parseInt()->unwrap());
+        $this->assertSame(0, Str::of('-0')->parseInt()->unwrap());
+        $this->assertSame(0, Str::of('+000')->parseInt()->unwrap());
+    }
+
+    public function testParseIntAtIntegerBounds(): void
+    {
+        $this->assertSame(\PHP_INT_MAX, Str::of('9223372036854775807')->parseInt()->unwrap());
+        $this->assertSame(\PHP_INT_MIN, Str::of('-9223372036854775808')->parseInt()->unwrap());
+        $this->assertTrue(Str::of('9223372036854775808')->parseInt()->isErr());
+        $this->assertTrue(Str::of('-9223372036854775809')->parseInt()->isErr());
+        $this->assertTrue(Str::of('00009223372036854775808')->parseInt()->isErr());
+    }
+
+    public function testParseIntRejectsTrailingNewline(): void
+    {
+        $result = Str::of("42\n")->parseInt();
+
+        $this->assertTrue($result->isErr());
+        $this->assertStringContainsString('does not represent a valid integer', $result->unwrapErr()->getMessage());
+    }
+
     public function testParseIntNativeWithPlusSign(): void
     {
         $result = Str::of('+42')->parseInt();

@@ -820,7 +820,7 @@ final readonly class Str implements \Stringable
             );
         }
 
-        if (!\preg_match('/^[+-]?\d+$/', $this->value)) {
+        if (!\preg_match('/\A([+-]?)0*(\d+)\z/', $this->value, $matches)) {
             /** @var Result<int, ParseError> */
             return Result::err(
                 new ParseError(
@@ -829,10 +829,11 @@ final readonly class Str implements \Stringable
             );
         }
 
-        $value = (int) $this->value;
-        $normalized = \ltrim($this->value, '+');
+        [, $sign, $digits] = $matches;
+        $limit = $sign === '-' ? '9223372036854775808' : '9223372036854775807';
 
-        if ((string) $value !== $normalized && \is_numeric($this->value)) {
+        // Compared as strings: the value may not fit in an int, and numeric strings compare as floats.
+        if (\strlen($digits) > \strlen($limit) || (\strlen($digits) === \strlen($limit) && \strcmp($digits, $limit) > 0)) {
             /** @var Result<int, ParseError> */
             return Result::err(
                 new ParseError(
@@ -845,6 +846,8 @@ final readonly class Str implements \Stringable
                 ),
             );
         }
+
+        $value = (int) ($sign . $digits);
 
         /** @var Result<int, ParseError> */
         return Result::ok($value);

@@ -20,7 +20,7 @@ use Opal\Tests\Filesystem\FilesystemTestTrait;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 
-final class FileSystemFunctionalTest extends TestCase
+final class FilesystemFunctionalTest extends TestCase
 {
     use FilesystemTestTrait;
 

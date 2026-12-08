@@ -1,0 +1,12 @@
+# Keep release archives and Composer installs from GitHub down to the library itself.
+/.github export-ignore
+/docs export-ignore
+/tests export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/composer.lock export-ignore
+/CONTRIBUTING.md export-ignore
+/Makefile export-ignore
+/phpunit.xml export-ignore
+/psalm.xml export-ignore

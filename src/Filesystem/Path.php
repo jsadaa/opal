@@ -144,11 +144,9 @@ final readonly class Path
         $canonicalPath = \realpath($this->path);
 
         if ($canonicalPath === false) {
-            /** @var Result<Path, InvalidPath> */
             return Result::err(new InvalidPath(\sprintf("Failed to canonicalize path '%s'", $this->path)));
         }
 
-        /** @var Result<Path, InvalidPath> */
         return Result::ok(new self($canonicalPath));
     }
 
@@ -251,7 +249,6 @@ final readonly class Path
     public function stripPrefix(string $prefix): Result
     {
         if ($prefix === '') {
-            /** @var Result<Path, PrefixNotFound> */
             return Result::ok(new self($this->path));
         }
 
@@ -261,7 +258,6 @@ final readonly class Path
         $prefixParts = self::components($prefix);
 
         if ($selfAbsolute !== $prefixAbsolute || \count($prefixParts) > \count($selfParts)) {
-            /** @var Result<Path, PrefixNotFound> */
             return Result::err(new PrefixNotFound(\sprintf(
                 "Prefix '%s' not found in path '%s'",
                 $prefix,
@@ -271,7 +267,6 @@ final readonly class Path
 
         foreach ($prefixParts as $i => $component) {
             if ($selfParts[$i] !== $component) {
-                /** @var Result<Path, PrefixNotFound> */
                 return Result::err(new PrefixNotFound(\sprintf(
                     "Prefix '%s' not found in path '%s'",
                     $prefix,
@@ -282,7 +277,6 @@ final readonly class Path
 
         $remaining = \array_slice($selfParts, \count($prefixParts));
 
-        /** @var Result<Path, PrefixNotFound> */
         return Result::ok(new self(\implode('/', $remaining)));
     }
 

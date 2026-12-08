@@ -61,11 +61,9 @@ final readonly class Integer implements \Stringable {
     public function abs(): Result
     {
         if ($this->value === \PHP_INT_MIN) {
-            /** @var Result<self, IntegerOverflow> */
             return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, IntegerOverflow> */
         return Result::ok(new self(\abs($this->value)));
     }
 
@@ -87,16 +85,13 @@ final readonly class Integer implements \Stringable {
         $diff = $this->value - $other;
 
         if (\is_float($diff)) {
-            /** @var Result<self, IntegerOverflow> */
             return Result::err(new IntegerOverflow());
         }
 
         if ($diff === \PHP_INT_MIN) {
-            /** @var Result<self, IntegerOverflow> */
             return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, IntegerOverflow> */
         return Result::ok(new self(\abs($diff)));
     }
 
@@ -115,18 +110,15 @@ final readonly class Integer implements \Stringable {
         }
 
         if ($exponent < 0) {
-            /** @var Result<self, NegativeExponent|IntegerOverflow> */
             return Result::err(new NegativeExponent());
         }
 
         $power = $this->value ** $exponent;
 
         if (\is_float($power)) {
-            /** @var Result<self, NegativeExponent|IntegerOverflow> */
             return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, NegativeExponent|IntegerOverflow> */
         return Result::ok(new self($power));
     }
 
@@ -223,16 +215,13 @@ final readonly class Integer implements \Stringable {
         }
 
         if ($other === 0) {
-            /** @var Result<self, DivisionByZero> */
             return Result::err(new DivisionByZero());
         }
 
         if (self::overflowsOnDivision($this->value, $other)) {
-            /** @var Result<self, DivisionByZero> */
             return Result::ok(new self(\PHP_INT_MIN));
         }
 
-        /** @var Result<self, DivisionByZero> */
         return Result::ok(new self(\intdiv($this->value, $other)));
     }
 
@@ -252,12 +241,10 @@ final readonly class Integer implements \Stringable {
         }
 
         if ($other === 0) {
-            /** @var Result<self, DivisionByZero> */
             return Result::err(new DivisionByZero());
         }
 
         if (self::overflowsOnDivision($this->value, $other)) {
-            /** @var Result<self, DivisionByZero> */
             return Result::ok(new self(\PHP_INT_MIN));
         }
 
@@ -267,7 +254,6 @@ final readonly class Integer implements \Stringable {
             $quotient--;
         }
 
-        /** @var Result<self, DivisionByZero> */
         return Result::ok(new self($quotient));
     }
 
@@ -287,12 +273,10 @@ final readonly class Integer implements \Stringable {
         }
 
         if ($other === 0) {
-            /** @var Result<self, DivisionByZero> */
             return Result::err(new DivisionByZero());
         }
 
         if (self::overflowsOnDivision($this->value, $other)) {
-            /** @var Result<self, DivisionByZero> */
             return Result::ok(new self(\PHP_INT_MIN));
         }
 
@@ -302,7 +286,6 @@ final readonly class Integer implements \Stringable {
             $quotient++;
         }
 
-        /** @var Result<self, DivisionByZero> */
         return Result::ok(new self($quotient));
     }
 
@@ -322,11 +305,9 @@ final readonly class Integer implements \Stringable {
         $sum = $this->value + $other;
 
         if (\is_float($sum)) {
-            /** @var Result<self, IntegerOverflow> */
             return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, IntegerOverflow> */
         return Result::ok(new self($sum));
     }
 
@@ -346,11 +327,9 @@ final readonly class Integer implements \Stringable {
         $diff = $this->value - $other;
 
         if (\is_float($diff)) {
-            /** @var Result<self, IntegerOverflow> */
             return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, IntegerOverflow> */
         return Result::ok(new self($diff));
     }
 
@@ -370,11 +349,9 @@ final readonly class Integer implements \Stringable {
         $product = $this->value * $other;
 
         if (\is_float($product)) {
-            /** @var Result<self, IntegerOverflow> */
             return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, IntegerOverflow> */
         return Result::ok(new self($product));
     }
 
@@ -392,16 +369,13 @@ final readonly class Integer implements \Stringable {
         }
 
         if ($other === 0) {
-            /** @var Result<self, IntegerOverflow|DivisionByZero> */
             return Result::err(new DivisionByZero());
         }
 
         if (self::overflowsOnDivision($this->value, $other)) {
-            /** @var Result<self, IntegerOverflow|DivisionByZero> */
             return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, IntegerOverflow|DivisionByZero> */
         return Result::ok(new self(\intdiv($this->value, $other)));
     }
 
@@ -494,16 +468,13 @@ final readonly class Integer implements \Stringable {
         }
 
         if ($other === 0) {
-            /** @var Result<self, DivisionByZero> */
             return Result::err(new DivisionByZero());
         }
 
         if (self::overflowsOnDivision($this->value, $other)) {
-            /** @var Result<self, DivisionByZero> */
             return Result::ok(new self(\PHP_INT_MAX));
         }
 
-        /** @var Result<self, DivisionByZero> */
         return Result::ok(new self(\intdiv($this->value, $other)));
     }
 
@@ -517,13 +488,11 @@ final readonly class Integer implements \Stringable {
     public function log(float $base = \M_E): Result
     {
         if ($this->value <= 0 || $base <= 0 || \abs($base - 1.0) < 1e-9) {
-            /** @var Result<self, InvalidLogarithmInput> */
             return Result::err(new InvalidLogarithmInput());
         }
 
         // A base at or beyond PHP_INT_MAX exceeds every int value.
         if ($base >= \PHP_INT_MAX) {
-            /** @var Result<self, InvalidLogarithmInput> */
             return Result::ok(new self(0));
         }
 
@@ -531,11 +500,9 @@ final readonly class Integer implements \Stringable {
             /** @var int<2, max> $intBase */
             $intBase = (int) $base;
 
-            /** @var Result<self, InvalidLogarithmInput> */
             return Result::ok(new self(self::integerLog($this->value, $intBase)));
         }
 
-        /** @var Result<self, InvalidLogarithmInput> */
         return Result::ok(new self((int) (\floor(\log((float) ($this->value), $base)))));
     }
 
@@ -548,11 +515,9 @@ final readonly class Integer implements \Stringable {
     public function log2(): Result
     {
         if ($this->value <= 0) {
-            /** @var Result<self, InvalidLogarithmInput> */
             return Result::err(new InvalidLogarithmInput());
         }
 
-        /** @var Result<self, InvalidLogarithmInput> */
         return Result::ok(new self(self::integerLog($this->value, 2)));
     }
 
@@ -565,11 +530,9 @@ final readonly class Integer implements \Stringable {
     public function log10(): Result
     {
         if ($this->value <= 0) {
-            /** @var Result<self, InvalidLogarithmInput> */
             return Result::err(new InvalidLogarithmInput());
         }
 
-        /** @var Result<self, InvalidLogarithmInput> */
         return Result::ok(new self(self::integerLog($this->value, 10)));
     }
 
@@ -582,7 +545,6 @@ final readonly class Integer implements \Stringable {
     public function sqrt(): Result
     {
         if ($this->value < 0) {
-            /** @var Result<self, NegativeSqrtInput> */
             return Result::err(new NegativeSqrtInput());
         }
 
@@ -597,7 +559,6 @@ final readonly class Integer implements \Stringable {
             $root++;
         }
 
-        /** @var Result<self, NegativeSqrtInput> */
         return Result::ok(new self($root));
     }
 

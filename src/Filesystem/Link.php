@@ -39,23 +39,19 @@ final readonly class Link
         $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 
         if (!$sourcePath->exists()) {
-            /** @var Result<Unit, FileNotFound|AlreadyExists|LinkFailed> */
             return Result::err(new FileNotFound(\sprintf('File not found: %s', $sourcePath->toString())));
         }
 
         if ($destPath->exists()) {
-            /** @var Result<Unit, FileNotFound|AlreadyExists|LinkFailed> */
             return Result::err(new AlreadyExists(\sprintf('Destination file already exists: %s', $destPath->toString())));
         }
 
         $result = @\link($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
-            /** @var Result<Unit, FileNotFound|AlreadyExists|LinkFailed> */
             return Result::err(new LinkFailed(\sprintf('Failed to create hard link: %s to %s', $sourcePath, $destPath)));
         }
 
-        /** @var Result<Unit, FileNotFound|AlreadyExists|LinkFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -80,23 +76,19 @@ final readonly class Link
         $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 
         if (!$sourcePath->exists()) {
-            /** @var Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists> */
             return Result::err(new FileNotFound(\sprintf('Source path "%s" does not exist', $sourcePath->toString())));
         }
 
         if ($destPath->exists()) {
-            /** @var Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists> */
             return Result::err(new AlreadyExists(\sprintf('Destination path "%s" already exists', $destPath->toString())));
         }
 
         $result = @\symlink($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
-            /** @var Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists> */
             return Result::err(new SymlinkFailed(\sprintf('Failed to create symbolic link: %s to %s', $sourcePath->toString(), $destPath->toString())));
         }
 
-        /** @var Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists> */
         return Result::ok(Unit::new());
     }
 
@@ -114,18 +106,15 @@ final readonly class Link
         $path = $path instanceof Path ? $path : Path::of($path);
 
         if (!$path->isSymLink()) {
-            /** @var Result<Path, InvalidFileType|ReadFailed> */
             return Result::err(new InvalidFileType(\sprintf('Path is not a link: %s', $path->toString())));
         }
 
         $concretePath = @\readlink($path->toString());
 
         if ($concretePath === false) {
-            /** @var Result<Path, InvalidFileType|ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to read link: %s', $path->toString())));
         }
 
-        /** @var Result<Path, InvalidFileType|ReadFailed> */
         return Result::ok(Path::of($concretePath));
     }
 }

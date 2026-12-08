@@ -14,6 +14,7 @@ use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
 use Opal\Time\Exception\TimeOverflow;
+use Opal\Time\Exception\TimeUnderflow;
 use Opal\Type\Str;
 use Time\Duration;
 
@@ -184,7 +185,7 @@ final readonly class Command
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      *
-     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
      */
     public function run(): Result
     {
@@ -204,11 +205,9 @@ final readonly class Command
     public function spawn(): Result
     {
         if (!$this->pipeline->isEmpty()) {
-            /** @var Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|PipelineSpawnNotAllowed> */
             return Result::err(new PipelineSpawnNotAllowed());
         }
 
-        /** @var Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|PipelineSpawnNotAllowed> */
         return $this->builder->spawn();
     }
 
@@ -228,18 +227,15 @@ final readonly class Command
         $result = $this->run();
 
         if ($result->isErr()) {
-            /** @var Result<Str, Str> */
             return Result::err(Str::of($result->unwrapErr()->getMessage()));
         }
 
         $output = $result->unwrap();
 
         if (!$output->isSuccess()) {
-            /** @var Result<Str, Str> */
             return Result::err(Str::of($output->stderr()->toString()));
         }
 
-        /** @var Result<Str, Str> */
         return Result::ok($output->stdout());
     }
 
@@ -255,14 +251,13 @@ final readonly class Command
      * @psalm-suppress ImpureMethodCall
      * @psalm-suppress ImpureFunctionCall
      *
-     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
      */
     private function runSingle(): Result
     {
         $processResult = $this->builder->spawn();
 
         if ($processResult->isErr()) {
-            /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
             return Result::err($processResult->unwrapErr());
         }
 
@@ -271,11 +266,9 @@ final readonly class Command
         $process->close();
 
         if ($outputResult->isErr()) {
-            /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
             return Result::err($outputResult->unwrapErr());
         }
 
-        /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
         return Result::ok($outputResult->unwrap());
     }
 
@@ -284,7 +277,7 @@ final readonly class Command
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress InvalidPassByReference
      *
-     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
      */
     private function runPipeline(): Result
     {
@@ -331,7 +324,6 @@ final readonly class Command
             if ($processResult->isErr()) {
                 $this->cleanupProcesses($processes);
 
-                /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
                 return Result::err($processResult->unwrapErr());
             }
 
@@ -362,11 +354,9 @@ final readonly class Command
         $this->cleanupProcesses($processes);
 
         if ($outputResult->isErr()) {
-            /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
             return Result::err($outputResult->unwrapErr());
         }
 
-        /** @var Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow> */
         return Result::ok($outputResult->unwrap());
     }
 

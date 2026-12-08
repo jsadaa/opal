@@ -32,7 +32,6 @@ final readonly class Fmt
      */
     public static function str(string $template, mixed ...$args): Str
     {
-        /** @var Result<Str, FormatError> $result */
         $result = self::tryStr($template, ...$args);
 
         if ($result->isErr()) {
@@ -127,16 +126,13 @@ final readonly class Fmt
 
         /** @var FormatError|null $formatError */
         if ($formatError !== null) {
-            /** @var Result<Str, FormatError> */
             return Result::err($formatError);
         }
 
         if ($result === null) {
-            /** @var Result<Str, FormatError> */
             return Result::err(new FormatError('Internal regex error while parsing format template'));
         }
 
-        /** @var Result<Str, FormatError> */
         return Result::ok(Str::of($result));
     }
 

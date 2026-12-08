@@ -11,6 +11,7 @@ use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
 use Opal\Time\Exception\TimeOverflow;
+use Opal\Time\Exception\TimeUnderflow;
 use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use Opal\Type\Unit;
@@ -89,18 +90,16 @@ final class Process
         $pid = $this->status()->pid();
 
         if ($pid > 0) {
-            /** @var Result<int, ProcessNotStarted> */
             return Result::ok($pid);
         }
 
-        /** @var Result<int, ProcessNotStarted> */
         return Result::err(new ProcessNotStarted());
     }
 
     /**
      * Waits for the process to finish with optional timeout.
      *
-     * @return Result<Status, ProcessTimeout|TimeOverflow>
+     * @return Result<Status, ProcessTimeout|TimeOverflow|TimeUnderflow>
      */
     public function wait(?Duration $timeout = null): Result
     {
@@ -109,8 +108,7 @@ final class Process
             : null;
 
         if ($deadline !== null && $deadline->isErr()) {
-            /** @var Result<Status, ProcessTimeout|TimeOverflow> */
-            return $deadline;
+            return Result::err($deadline->unwrapErr());
         }
 
         while ($this->isRunning()) {
@@ -118,7 +116,6 @@ final class Process
                 $now = SystemTime::now();
 
                 if ($now->ge($deadline->unwrap())) {
-                    /** @var Result<Status, ProcessTimeout|TimeOverflow> */
                     return Result::err(new ProcessTimeout('Process wait timed out'));
                 }
             }
@@ -126,7 +123,6 @@ final class Process
             \usleep(10000); // 10ms
         }
 
-        /** @var Result<Status, ProcessTimeout|TimeOverflow> */
         return Result::ok($this->status());
     }
 
@@ -138,18 +134,15 @@ final class Process
     public function kill(int $signal = \SIGTERM): Result
     {
         if (!$this->isRunning()) {
-            /** @var Result<Unit, ProcessSignalFailed> */
             return Result::ok(Unit::new());
         }
 
         $result = \proc_terminate($this->handle, $signal);
 
         if ($result) {
-            /** @var Result<Unit, ProcessSignalFailed> */
             return Result::ok(Unit::new());
         }
 
-        /** @var Result<Unit, ProcessSignalFailed> */
         return Result::err(new ProcessSignalFailed());
     }
 
@@ -187,11 +180,9 @@ final class Process
         $stdin = $this->stdin();
 
         if ($stdin->isSome()) {
-            /** @var Result<StreamWriter, StreamReadFailed> */
             return Result::ok(StreamWriter::of($stdin->unwrap()));
         }
 
-        /** @var Result<StreamWriter, StreamReadFailed> */
         return Result::err(new StreamReadFailed('Failed to get stdin'));
     }
 
@@ -205,25 +196,21 @@ final class Process
         $writer = $this->stdinWriter();
 
         if ($writer->isErr()) {
-            /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
             return Result::err($writer->unwrapErr());
         }
 
         $writeResult = $writer->unwrap()->write($data);
 
         if ($writeResult->isErr()) {
-            /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
             return $writeResult;
         }
 
         $flushResult = $writer->unwrap()->flush();
 
         if ($flushResult->isErr()) {
-            /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
             return Result::err($flushResult->unwrapErr());
         }
 
-        /** @var Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed> */
         return $writeResult;
     }
 
@@ -237,7 +224,6 @@ final class Process
         $stdout = $this->stdout();
 
         if ($stdout->isNone()) {
-            /** @var Result<Str, StreamReadFailed> */
             return Result::err(new StreamReadFailed('Failed to get stdout'));
         }
 
@@ -245,11 +231,9 @@ final class Process
         $data = \stream_get_contents($stdout->unwrap());
 
         if ($data !== false) {
-            /** @var Result<Str, StreamReadFailed> */
             return Result::ok(Str::of($data));
         }
 
-        /** @var Result<Str, StreamReadFailed> */
         return Result::err(new StreamReadFailed());
     }
 
@@ -263,7 +247,6 @@ final class Process
         $stderr = $this->stderr();
 
         if ($stderr->isNone()) {
-            /** @var Result<Str, StreamReadFailed> */
             return Result::err(new StreamReadFailed('Failed to get stderr'));
         }
 
@@ -271,11 +254,9 @@ final class Process
         $data = \stream_get_contents($stderr->unwrap());
 
         if ($data !== false) {
-            /** @var Result<Str, StreamReadFailed> */
             return Result::ok(Str::of($data));
         }
 
-        /** @var Result<Str, StreamReadFailed> */
         return Result::err(new StreamReadFailed());
     }
 
@@ -286,7 +267,7 @@ final class Process
      * no pipe exists for that stream. In that case the corresponding output
      * is returned as an empty string — the data went where the caller asked.
      *
-     * @return Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow>
+     * @return Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
      */
     public function output(Duration $timeout): Result
     {
@@ -310,11 +291,9 @@ final class Process
             if ($waitResult->isErr()) {
                 $this->kill(\SIGKILL);
 
-                /** @var Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow> */
                 return Result::err($waitResult->unwrapErr());
             }
 
-            /** @var Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow> */
             return Result::ok(Output::of(Str::of(''), Str::of(''), $this->status()));
         }
 
@@ -329,8 +308,7 @@ final class Process
         $deadline = SystemTime::now()->add($timeout);
 
         if ($deadline->isErr()) {
-            /** @var Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow> */
-            return $deadline;
+            return Result::err($deadline->unwrapErr());
         }
 
         $stdout = '';
@@ -340,7 +318,6 @@ final class Process
             if (SystemTime::now()->ge($deadline->unwrap())) {
                 $this->kill(\SIGKILL);
 
-                /** @var Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow> */
                 return Result::err(new ProcessTimeout());
             }
 
@@ -402,7 +379,6 @@ final class Process
             \fclose($stderrStream);
         }
 
-        /** @var Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow> */
         return Result::ok(Output::of(
             Str::of($stdout),
             Str::of($stderr),

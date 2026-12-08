@@ -73,18 +73,15 @@ final class StreamWriter
         $dataStr = $data instanceof Str ? $data->toString() : $data;
 
         if (\strlen($dataStr) === 0) {
-            /** @var Result<int, StreamWriteFailed> */
             return Result::ok(0);
         }
 
         $written = @\fwrite($this->stream, $dataStr);
 
         if ($written === false) {
-            /** @var Result<int, StreamWriteFailed> */
             return Result::err(new StreamWriteFailed());
         }
 
-        /** @var Result<int, StreamWriteFailed> */
         return Result::ok($written);
     }
 
@@ -118,14 +115,12 @@ final class StreamWriter
             $result = $this->writeLine($line);
 
             if ($result->isErr()) {
-                /** @var Result<int, StreamWriteFailed> */
                 return $result;
             }
 
             $totalWritten += $result->unwrap();
         }
 
-        /** @var Result<int, StreamWriteFailed> */
         return Result::ok($totalWritten);
     }
 
@@ -147,7 +142,6 @@ final class StreamWriter
             $result = $this->write($chunk);
 
             if ($result->isErr()) {
-                /** @var Result<int, StreamWriteFailed> */
                 return $result;
             }
 
@@ -156,7 +150,6 @@ final class StreamWriter
             $offset += $written;
         }
 
-        /** @var Result<int, StreamWriteFailed> */
         return Result::ok($totalWritten);
     }
 
@@ -170,11 +163,9 @@ final class StreamWriter
         $result = @\fflush($this->stream);
 
         if ($result !== false) {
-            /** @var Result<null, StreamFlushFailed> */
             return Result::ok(null);
         }
 
-        /** @var Result<null, StreamFlushFailed> */
         return Result::err(new StreamFlushFailed());
     }
 }

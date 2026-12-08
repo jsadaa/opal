@@ -227,7 +227,6 @@ final readonly class Str implements \Stringable
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
 
         if ($pattern === '') {
-            /** @var Result<self, RegexError> */
             return Result::ok(new self($this->value));
         }
 
@@ -239,11 +238,9 @@ final readonly class Str implements \Stringable
 
         if ($newValue === null) {
             /** @psalm-suppress ImpureFunctionCall */
-            /** @var Result<self, RegexError> */
             return Result::err(new RegexError(\preg_last_error_msg()));
         }
 
-        /** @var Result<self, RegexError> */
         return Result::ok(new self($newValue));
     }
 
@@ -310,7 +307,6 @@ final readonly class Str implements \Stringable
         $replace = $replace instanceof self ? $replace->toString() : $replace;
 
         if ($pattern === '') {
-            /** @var Result<self, RegexError> */
             return Result::ok(new self($this->value));
         }
 
@@ -322,11 +318,9 @@ final readonly class Str implements \Stringable
 
         if ($result === null) {
             /** @psalm-suppress ImpureFunctionCall */
-            /** @var Result<self, RegexError> */
             return Result::err(new RegexError(\preg_last_error_msg()));
         }
 
-        /** @var Result<self, RegexError> */
         return Result::ok(new self($result));
     }
 
@@ -814,14 +808,12 @@ final readonly class Str implements \Stringable
     public function parseInt(): Result
     {
         if ($this->isEmpty()) {
-            /** @var Result<int, ParseError> */
             return Result::err(
                 new ParseError('Cannot convert empty string to integer - string must contain numeric digits'),
             );
         }
 
         if (!\preg_match('/\A([+-]?)0*(\d+)\z/', $this->value, $matches)) {
-            /** @var Result<int, ParseError> */
             return Result::err(
                 new ParseError(
                     \sprintf('String "%s" does not represent a valid integer - must be a whole number with optional sign', $this->value),
@@ -834,7 +826,6 @@ final readonly class Str implements \Stringable
 
         // Compared as strings: the value may not fit in an int, and numeric strings compare as floats.
         if (\strlen($digits) > \strlen($limit) || (\strlen($digits) === \strlen($limit) && \strcmp($digits, $limit) > 0)) {
-            /** @var Result<int, ParseError> */
             return Result::err(
                 new ParseError(
                     \sprintf(
@@ -849,7 +840,6 @@ final readonly class Str implements \Stringable
 
         $value = (int) ($sign . $digits);
 
-        /** @var Result<int, ParseError> */
         return Result::ok($value);
     }
 
@@ -861,14 +851,12 @@ final readonly class Str implements \Stringable
     public function parseFloat(): Result
     {
         if ($this->isEmpty()) {
-            /** @var Result<float, ParseError> */
             return Result::err(
                 new ParseError('Cannot convert empty string to float - string must contain a numeric value'),
             );
         }
 
         if (!\is_numeric($this->value)) {
-            /** @var Result<float, ParseError> */
             return Result::err(
                 new ParseError(
                     \sprintf('String "%s" does not represent a valid float - expected format is [-+]?[0-9]*\.?[0-9]+', $this->value),
@@ -879,7 +867,6 @@ final readonly class Str implements \Stringable
         $floatValue = (float) $this->value;
 
         if (\is_infinite($floatValue)) {
-            /** @var Result<float, ParseError> */
             return Result::err(
                 new ParseError(
                     \sprintf('Value "%s" is too large for a float (resulted in INF)', $this->value),
@@ -888,7 +875,6 @@ final readonly class Str implements \Stringable
         }
 
         if (\is_nan($floatValue)) {
-            /** @var Result<float, ParseError> */
             return Result::err(
                 new ParseError(
                     \sprintf('Value "%s" resulted in NaN which is not a valid float', $this->value),
@@ -896,7 +882,6 @@ final readonly class Str implements \Stringable
             );
         }
 
-        /** @var Result<float, ParseError> */
         return Result::ok($floatValue);
     }
 
@@ -911,7 +896,6 @@ final readonly class Str implements \Stringable
     public function parseBool(): Result
     {
         if ($this->isEmpty()) {
-            /** @var Result<bool, ParseError> */
             return Result::err(
                 new ParseError('Cannot convert empty string to boolean - expected values: true/false, 1/0'),
             );
@@ -920,16 +904,13 @@ final readonly class Str implements \Stringable
         $lower = \mb_strtolower($this->value, self::UTF8);
 
         if (\in_array($lower, ['true', '1'], true)) {
-            /** @var Result<bool, ParseError> */
             return Result::ok(true);
         }
 
         if (\in_array($lower, ['false', '0'], true)) {
-            /** @var Result<bool, ParseError> */
             return Result::ok(false);
         }
 
-        /** @var Result<bool, ParseError> */
         return Result::err(
             new ParseError(
                 \sprintf('String "%s" does not represent a valid boolean - expected values: true/false, 1/0', $this->value),
@@ -1067,14 +1048,12 @@ final readonly class Str implements \Stringable
     public function normalize(string $form = 'NFC'): Result
     {
         if (!\extension_loaded('intl')) {
-            /** @var Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException> */
             return Result::err(new \RuntimeException('The intl extension is required for Unicode normalization'));
         }
 
         $validForms = ['NFC', 'NFD', 'NFKC', 'NFKD'];
 
         if (!\in_array($form, $validForms, true)) {
-            /** @var Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException> */
             return Result::err(new InvalidNormalizationForm(
                 "Invalid normalization form: $form. Valid options are: " .
                 \implode(', ', $validForms),
@@ -1090,7 +1069,6 @@ final readonly class Str implements \Stringable
 
         /** @psalm-suppress ImpureFunctionCall */
         if (\normalizer_is_normalized($this->value, $formConstants[$form])) {
-            /** @var Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException> */
             return Result::ok(new self($this->value));
         }
 
@@ -1100,11 +1078,9 @@ final readonly class Str implements \Stringable
         );
 
         if ($normalized === false) {
-            /** @var Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException> */
             return Result::err(new NormalizationError('Unicode normalization failed'));
         }
 
-        /** @var Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException> */
         return Result::ok(new self($normalized));
     }
 
@@ -1552,15 +1528,7 @@ final readonly class Str implements \Stringable
      */
     public function forceUtf8(?string $sourceEncoding = null): Result
     {
-        $result = $this->encode($this->value, $sourceEncoding);
-
-        if ($result->isErr()) {
-            /** @var Result<Str, InvalidSourceCharacters|InvalidUTF8Sequences> */
-            return $result;
-        }
-
-        /** @var Result<Str, InvalidSourceCharacters|InvalidUTF8Sequences> */
-        return $result->map(static fn(string $encoded) => Str::of($encoded));
+        return $this->encode($this->value, $sourceEncoding)->map(static fn(string $encoded) => Str::of($encoded));
     }
 
     /**
@@ -1691,7 +1659,6 @@ final readonly class Str implements \Stringable
         ?string $sourceEncoding = null,
     ): Result {
         if ($value === '') {
-            /** @var Result<string, InvalidSourceCharacters|InvalidUTF8Sequences> */
             return Result::ok('');
         }
 
@@ -1704,7 +1671,6 @@ final readonly class Str implements \Stringable
                 $value = \substr($value, 3);
             }
 
-            /** @var Result<string, InvalidSourceCharacters|InvalidUTF8Sequences> */
             return Result::ok($value);
         }
 
@@ -1766,7 +1732,6 @@ final readonly class Str implements \Stringable
         );
 
         if ($convertedString === false) {
-            /** @var Result<string, InvalidSourceCharacters|InvalidUTF8Sequences> */
             return Result::err(
                 new InvalidSourceCharacters(
                     \sprintf(
@@ -1779,7 +1744,6 @@ final readonly class Str implements \Stringable
 
         // Validate UTF-8 -- if conversion produced invalid sequences, report error
         if (!self::isUtf8($convertedString)) {
-            /** @var Result<string, InvalidSourceCharacters|InvalidUTF8Sequences> */
             return Result::err(
                 new InvalidUTF8Sequences(
                     \sprintf(
@@ -1790,7 +1754,6 @@ final readonly class Str implements \Stringable
             );
         }
 
-        /** @var Result<string, InvalidSourceCharacters|InvalidUTF8Sequences> */
         return Result::ok($convertedString);
     }
 }

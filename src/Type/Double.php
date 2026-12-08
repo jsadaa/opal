@@ -146,11 +146,9 @@ final readonly class Double implements \Stringable
         $otherValue = $other instanceof self ? $other->value : (float) $other;
 
         if ($otherValue === 0.0) {
-            /** @var Result<Double, DivisionByZero> */
             return Result::err(new DivisionByZero());
         }
 
-        /** @var Result<Double, DivisionByZero> */
         return Result::ok(new self($this->value / $otherValue));
     }
 

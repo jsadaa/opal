@@ -64,17 +64,14 @@ final class File
         $pathStr = $path->toString();
 
         if (!\file_exists($pathStr)) {
-            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
             return Result::err(new FileNotFound(\sprintf('File not found: %s', $pathStr)));
         }
 
         if (!\is_file($pathStr)) {
-            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
             return Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $pathStr)));
         }
 
         if (!\is_readable($pathStr) || !\is_writable($pathStr)) {
-            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
             return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
         }
 
@@ -87,15 +84,12 @@ final class File
             $message = $error['message'] ?? '';
 
             if (\stripos($message, 'permission denied') !== false) {
-                /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
                 return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
             }
 
-            /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
             return Result::err(new FileNotFound(\sprintf('Failed to open file: %s', $pathStr)));
         }
 
-        /** @var Result<self, FileNotFound|InvalidFileType|PermissionDenied> */
         return Result::ok(new self($handle, $path));
     }
 
@@ -116,15 +110,12 @@ final class File
 
         if ($handle === false) {
             if (\file_exists($pathStr)) {
-                /** @var Result<self, AlreadyExists|CreateFailed> */
                 return Result::err(new AlreadyExists(\sprintf('File already exists: %s', $pathStr)));
             }
 
-            /** @var Result<self, AlreadyExists|CreateFailed> */
             return Result::err(new CreateFailed(\sprintf('Failed to create file: %s', $pathStr)));
         }
 
-        /** @var Result<self, AlreadyExists|CreateFailed> */
         return Result::ok(new self($handle, $path));
     }
 
@@ -146,21 +137,17 @@ final class File
         $destStr = $destPath->toString();
 
         if (!\file_exists($sourceStr)) {
-            /** @var Result<Unit, FileNotFound|InvalidFileType|WriteFailed> */
             return Result::err(new FileNotFound(\sprintf('Source file does not exist: %s', $sourceStr)));
         }
 
         if (!\is_file($sourceStr)) {
-            /** @var Result<Unit, FileNotFound|InvalidFileType|WriteFailed> */
             return Result::err(new InvalidFileType(\sprintf('Source is not a regular file: %s', $sourceStr)));
         }
 
         if (!@\copy($sourceStr, $destStr)) {
-            /** @var Result<Unit, FileNotFound|InvalidFileType|WriteFailed> */
             return Result::err(new WriteFailed(\sprintf('Failed to copy %s to %s', $sourceStr, $destStr)));
         }
 
-        /** @var Result<Unit, FileNotFound|InvalidFileType|WriteFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -181,12 +168,10 @@ final class File
         $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 
         if (!$sourcePath->exists()) {
-            /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
             return Result::err(new FileNotFound(\sprintf('Source file does not exist: %s', $sourcePath->toString())));
         }
 
         if (!$sourcePath->isFile()) {
-            /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
             return Result::err(new InvalidFileType(\sprintf('Source file is not a file: %s', $sourcePath->toString())));
         }
 
@@ -195,15 +180,12 @@ final class File
         if ($result === false) {
             // Renaming needs write access to both parent directories, not to the file itself.
             if (!\is_writable(\dirname($sourcePath->toString())) || !\is_writable(\dirname($destPath->toString()))) {
-                /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
                 return Result::err(new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
             }
 
-            /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
             return Result::err(new RenameFailed(\sprintf('Failed to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
         }
 
-        /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
         return Result::ok(Unit::new());
     }
 
@@ -220,12 +202,10 @@ final class File
         $path = $path instanceof Path ? $path : Path::of($path);
 
         if (!$path->exists()) {
-            /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
             return Result::err(new FileNotFound(\sprintf('File does not exist: %s', $path)));
         }
 
         if (!$path->isFile()) {
-            /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
             return Result::err(new InvalidFileType(\sprintf('Path is not a file: %s', $path)));
         }
 
@@ -234,15 +214,12 @@ final class File
         if ($result === false) {
             // Removing needs write access to the parent directory, not to the file itself.
             if (!\is_writable(\dirname($path->toString()))) {
-                /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
                 return Result::err(new PermissionDenied(\sprintf('Permission denied to remove file: %s', $path)));
             }
 
-            /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
             return Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
         }
 
-        /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
         return Result::ok(Unit::new());
     }
 
@@ -258,7 +235,6 @@ final class File
         $pathStr = $path instanceof Path ? $path->toString() : $path;
 
         if (!@\chmod($pathStr, $permissions->mode())) {
-            /** @var Result<Unit, PermissionDenied> */
             return Result::err(
                 new PermissionDenied(\sprintf(
                     'Failed to set permissions %o on %s',
@@ -268,7 +244,6 @@ final class File
             );
         }
 
-        /** @var Result<Unit, PermissionDenied> */
         return Result::ok(Unit::new());
     }
 
@@ -283,23 +258,19 @@ final class File
         $pathStr = $path instanceof Path ? $path->toString() : $path;
 
         if (!\file_exists($pathStr)) {
-            /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
             return Result::err(new FileNotFound(\sprintf('File not found: %s', $pathStr)));
         }
 
         if (!\is_file($pathStr)) {
-            /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
             return Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $pathStr)));
         }
 
         $content = @\file_get_contents($pathStr);
 
         if ($content === false) {
-            /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $pathStr)));
         }
 
-        /** @var Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
         return Result::ok(Str::of($content));
     }
 
@@ -318,11 +289,9 @@ final class File
         $result = @\file_put_contents($pathStr, $dataStr);
 
         if ($result === false) {
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf('Failed to write file: %s', $pathStr)));
         }
 
-        /** @var Result<Unit, WriteFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -341,11 +310,9 @@ final class File
         $result = @\file_put_contents($pathStr, $dataStr, \FILE_APPEND);
 
         if ($result === false) {
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf('Failed to append to file: %s', $pathStr)));
         }
 
-        /** @var Result<Unit, WriteFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -362,11 +329,9 @@ final class File
         $content = @\stream_get_contents($this->handle);
 
         if ($content === false) {
-            /** @var Result<Str, ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $this->path->toString())));
         }
 
-        /** @var Result<Str, ReadFailed> */
         return Result::ok(Str::of($content));
     }
 
@@ -380,7 +345,6 @@ final class File
     public function readLine(): Result
     {
         if (\feof($this->handle)) {
-            /** @var Result<Option<Str>, ReadFailed> */
             return Result::ok(Option::none());
         }
 
@@ -388,15 +352,12 @@ final class File
 
         if ($line === false) {
             if (\feof($this->handle)) {
-                /** @var Result<Option<Str>, ReadFailed> */
                 return Result::ok(Option::none());
             }
 
-            /** @var Result<Option<Str>, ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to read line from: %s', $this->path->toString())));
         }
 
-        /** @var Result<Option<Str>, ReadFailed> */
         return Result::ok(Option::some(Str::of($line)));
     }
 
@@ -412,11 +373,9 @@ final class File
         $data = @\fread($this->handle, $size);
 
         if ($data === false) {
-            /** @var Result<Str, ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to read chunk from: %s', $this->path->toString())));
         }
 
-        /** @var Result<Str, ReadFailed> */
         return Result::ok(Str::of($data));
     }
 
@@ -432,25 +391,25 @@ final class File
         $readResult = $this->readAll();
 
         if ($readResult->isErr()) {
-            /** @var Result<Sequence<int>, ReadFailed> */
             return Result::err($readResult->unwrapErr());
         }
 
         $content = $readResult->unwrap()->toString();
 
         if ($content === '') {
-            /** @var Result<Sequence<int>, ReadFailed> */
-            return Result::ok(Sequence::ofArray([]));
+            /** @var Sequence<int> $empty */
+            $empty = Sequence::new();
+
+            return Result::ok($empty);
         }
 
+        /** @var array<int, int>|false $bytes */
         $bytes = \unpack('C*', $content);
 
         if ($bytes === false) {
-            /** @var Result<Sequence<int>, ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to unpack bytes from: %s', $this->path->toString())));
         }
 
-        /** @var Result<Sequence<int>, ReadFailed> */
         return Result::ok(Sequence::ofArray($bytes));
     }
 
@@ -465,11 +424,9 @@ final class File
         $bytes = @\fwrite($this->handle, $data);
 
         if ($bytes === false) {
-            /** @var Result<int, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf('Failed to write to: %s', $this->path->toString())));
         }
 
-        /** @var Result<int, WriteFailed> */
         return Result::ok($bytes);
     }
 
@@ -528,11 +485,9 @@ final class File
     public function flush(): Result
     {
         if (!@\fflush($this->handle)) {
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf('Failed to flush: %s', $this->path->toString())));
         }
 
-        /** @var Result<Unit, WriteFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -544,11 +499,9 @@ final class File
     public function seek(int $offset): Result
     {
         if (\fseek($this->handle, $offset) === -1) {
-            /** @var Result<Unit, ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to seek in: %s', $this->path->toString())));
         }
 
-        /** @var Result<Unit, ReadFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -560,11 +513,9 @@ final class File
     public function rewind(): Result
     {
         if (!\rewind($this->handle)) {
-            /** @var Result<Unit, ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to rewind: %s', $this->path->toString())));
         }
 
-        /** @var Result<Unit, ReadFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -583,7 +534,6 @@ final class File
      */
     public function metadata(): Result
     {
-        /** @var Result<Metadata, FileNotFound|InvalidMetadata> */
         return Metadata::of($this->path);
     }
 
@@ -597,11 +547,9 @@ final class File
         $stat = @\fstat($this->handle);
 
         if ($stat === false) {
-            /** @var Result<int, ReadFailed> */
             return Result::err(new ReadFailed(\sprintf('Failed to get size of: %s', $this->path->toString())));
         }
 
-        /** @var Result<int, ReadFailed> */
         return Result::ok($stat['size']);
     }
 
@@ -644,7 +592,6 @@ final class File
         $modified = $times->modified();
 
         if ($accessed->isNone() && $modified->isNone()) {
-            /** @var Result<Unit, TimestampFailed> */
             return Result::ok(Unit::new());
         }
 
@@ -652,11 +599,9 @@ final class File
         $modifiedTimestamp = $modified->isSome() ? $modified->unwrap()->seconds() : $currentModified;
 
         if (!@\touch($pathStr, $modifiedTimestamp, $accessedTimestamp)) {
-            /** @var Result<Unit, TimestampFailed> */
             return Result::err(new TimestampFailed(\sprintf('Failed to set timestamps for: %s', $pathStr)));
         }
 
-        /** @var Result<Unit, TimestampFailed> */
         return Result::ok(Unit::new());
     }
 
@@ -683,21 +628,19 @@ final class File
      * @template T
      * @template E
      * @param callable(File): Result<T, E> $callback
-     * @return Result<T, FileNotFound|InvalidFileType|E>
+     * @return Result<T, FileNotFound|InvalidFileType|PermissionDenied|E>
      */
     public static function withOpen(string | Path $path, callable $callback): Result
     {
         $fileResult = self::open($path);
 
         if ($fileResult->isErr()) {
-            /** @var Result<T, FileNotFound|InvalidFileType|E> */
-            return $fileResult;
+            return Result::err($fileResult->unwrapErr());
         }
 
         $file = $fileResult->unwrap();
 
         try {
-            /** @var Result<T, FileNotFound|InvalidFileType|E> */
             return $callback($file);
         } finally {
             $file->close();
@@ -719,14 +662,12 @@ final class File
         $fileResult = self::create($path);
 
         if ($fileResult->isErr()) {
-            /** @var Result<T, AlreadyExists|CreateFailed|E> */
-            return $fileResult;
+            return Result::err($fileResult->unwrapErr());
         }
 
         $file = $fileResult->unwrap();
 
         try {
-            /** @var Result<T, AlreadyExists|CreateFailed|E> */
             return $callback($file);
         } finally {
             $file->close();
@@ -746,7 +687,6 @@ final class File
         $temp = @\fopen($tempPath, 'xb');
 
         if ($temp === false) {
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf(
                 'Failed to create temp file during atomic write: %s',
                 $pathStr,
@@ -766,7 +706,6 @@ final class File
         if (!$written) {
             @\unlink($tempPath);
 
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf(
                 'Failed to write temp file during atomic write: %s',
                 $pathStr,
@@ -787,7 +726,6 @@ final class File
                 $this->handle = $reopen;
             }
 
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf(
                 'Failed to rename temp file during atomic write: %s',
                 $pathStr,
@@ -798,7 +736,6 @@ final class File
         $newHandle = @\fopen($pathStr, 'r+b');
 
         if ($newHandle === false) {
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed(\sprintf(
                 'Failed to reopen file after atomic write: %s',
                 $pathStr,
@@ -807,7 +744,6 @@ final class File
 
         $this->handle = $newHandle;
 
-        /** @var Result<Unit, WriteFailed> */
         return Result::ok(Unit::new());
     }
 }

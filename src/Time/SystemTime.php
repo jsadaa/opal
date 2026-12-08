@@ -104,14 +104,12 @@ final readonly class SystemTime {
         $timestamp = (int)$datetime->format('U');
 
         if ($timestamp < 0) {
-            /** @var Result<SystemTime, TimeBeforeUnixEpoch> */
             return Result::err(new TimeBeforeUnixEpoch('DateTimeImmutable represents a time before Unix epoch'));
         }
 
         $microseconds = (int)$datetime->format('u');
         $nanos = $microseconds * self::NANOS_PER_MICRO;
 
-        /** @var Result<SystemTime, TimeBeforeUnixEpoch> */
         return Result::ok(new self($timestamp, $nanos));
     }
 
@@ -144,7 +142,6 @@ final readonly class SystemTime {
     public function durationSince(self $earlier): Result
     {
         if ($this->lt($earlier)) {
-            /** @var Result<Duration, TimeReversal|TimeOverflow> */
             return Result::err(new TimeReversal('Second time is later than self'));
         }
 
@@ -157,10 +154,8 @@ final readonly class SystemTime {
         }
 
         try {
-            /** @var Result<Duration, TimeReversal|TimeOverflow> */
             return Result::ok(Duration::fromSeconds($seconds, $nanos));
         } catch (TimeException $e) {
-            /** @var Result<Duration, TimeReversal|TimeOverflow> */
             return Result::err(new TimeOverflow($e->getMessage(), 0, $e));
         }
     }
@@ -266,11 +261,9 @@ final readonly class SystemTime {
         $datetime = \DateTimeImmutable::createFromFormat('U.u', \sprintf('%d.%06d', $this->seconds, $microseconds));
 
         if ($datetime === false) {
-            /** @var Result<\DateTimeImmutable, DateTimeConversionFailed> */
             return Result::err(new DateTimeConversionFailed('Failed to create DateTimeImmutable from SystemTime'));
         }
 
-        /** @var Result<\DateTimeImmutable, DateTimeConversionFailed> */
         return Result::ok($datetime);
     }
 
@@ -295,16 +288,13 @@ final readonly class SystemTime {
         $seconds = self::checkedAdd($this->seconds, $sign * $duration->seconds + $carry);
 
         if ($seconds->isErr()) {
-            /** @var Result<self, TimeOverflow|TimeUnderflow> */
-            return $seconds;
+            return Result::err($seconds->unwrapErr());
         }
 
         if ($seconds->unwrap() < 0) {
-            /** @var Result<self, TimeOverflow|TimeUnderflow> */
             return Result::err(new TimeUnderflow('Result time would be before the Unix epoch'));
         }
 
-        /** @var Result<self, TimeOverflow|TimeUnderflow> */
         return Result::ok(new self($seconds->unwrap(), $nanos));
     }
 
@@ -316,11 +306,9 @@ final readonly class SystemTime {
     private static function checkedAdd(int $a, int $b): Result
     {
         if (($b > 0 && $a > \PHP_INT_MAX - $b) || ($b < 0 && $a < \PHP_INT_MIN - $b)) {
-            /** @var Result<int, TimeOverflow> */
             return Result::err(new TimeOverflow('Overflow on addition'));
         }
 
-        /** @var Result<int, TimeOverflow> */
         return Result::ok($a + $b);
     }
 }

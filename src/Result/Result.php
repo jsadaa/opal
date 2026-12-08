@@ -220,11 +220,12 @@ final readonly class Result
      *
      * @template F
      * @param F $error The error value
-     * @return Result<T, F> A new Result with an error
+     * @return Result<never, F> A new Result with an error
      * @psalm-pure
      */
     public static function err(mixed $error): self
     {
+        /** @var Result<never, F> */
         return new self(Err::of($error));
     }
 
@@ -233,11 +234,12 @@ final readonly class Result
      *
      * @template U
      * @param U $value The success value
-     * @return Result<U, E> A new Result with a success value
+     * @return Result<U, never> A new Result with a success value
      * @psalm-pure
      */
     public static function ok(mixed $value): self
     {
+        /** @var Result<U, never> */
         return new self(Ok::of($value));
     }
 
@@ -257,10 +259,8 @@ final readonly class Result
             /** @psalm-suppress ImpureFunctionCall */
             $value = $callback();
 
-            /** @var Result<U, \Throwable> */
             return self::ok($value);
         } catch (\Throwable $e) {
-            /** @var Result<U, \Throwable> */
             return self::err($e);
         }
     }

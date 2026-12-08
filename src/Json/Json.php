@@ -28,13 +28,12 @@ final readonly class Json
      */
     public static function encode(mixed $data, int $flags = 0, int $depth = 512): Result {
         try {
+            /** @var string $encoded JSON_THROW_ON_ERROR: json_encode() throws instead of returning false */
             $encoded = \json_encode($data instanceof Str ? $data->toString() : $data, $flags | \JSON_THROW_ON_ERROR, $depth);
         } catch (\JsonException $e) {
-            /** @var Result<string, JsonEncodingError> */
             return Result::err(new JsonEncodingError($e->getMessage(), $e->getCode(), $e));
         }
 
-        /** @var Result<string, JsonEncodingError> */
         return Result::ok($encoded);
     }
 
@@ -50,14 +49,12 @@ final readonly class Json
         try {
             $encoded = \json_encode($data instanceof Str ? $data->toString() : $data, $flags | \JSON_THROW_ON_ERROR, $depth);
         } catch (\JsonException $e) {
-            /** @var Result<Str, JsonEncodingError> */
             return Result::err(new JsonEncodingError($e->getMessage(), $e->getCode(), $e));
         }
 
         // At this point, $encoded is necessarily a string as we pass JSON_THROW_ON_ERROR flag, but psalm does not understand that
         \assert(\is_string($encoded));
 
-        /** @var Result<Str, JsonEncodingError> */
         return Result::ok(Str::of($encoded));
     }
 
@@ -74,11 +71,9 @@ final readonly class Json
             /** @var mixed $decoded */
             $decoded = \json_decode($json instanceof Str ? $json->toString() : $json, true, $depth, $flags | \JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            /** @var Result<mixed, JsonDecodingError> */
             return Result::err(new JsonDecodingError($e->getMessage(), $e->getCode(), $e));
         }
 
-        /** @var Result<mixed, JsonDecodingError> */
         return Result::ok($decoded);
     }
 
@@ -91,10 +86,7 @@ final readonly class Json
      * @return Result<Unit, JsonValidationError> The validation result
      */
     public static function validate(string | Str $json, int $flags = 0, int $depth = 512): Result {
-        /**
-         * @var Result<Unit, JsonValidationError>
-         * @psalm-suppress ImpureFunctionCall
-         */
+        /** @psalm-suppress ImpureFunctionCall */
         return \json_validate($json instanceof Str ? $json->toString() : $json, $depth, $flags)
             ? Result::ok(Unit::new())
             : Result::err(new JsonValidationError(\json_last_error_msg()));

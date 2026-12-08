@@ -90,7 +90,6 @@ final readonly class IO
         }
 
         if ($input === false) {
-            /** @var Result<Str, ReadFailed> */
             return Result::err(new ReadFailed());
         }
 
@@ -99,7 +98,6 @@ final readonly class IO
             $input = \rtrim($input, "\n\r");
         }
 
-        /** @var Result<Str, ReadFailed> */
         return Result::ok(Str::of($input));
     }
 
@@ -120,7 +118,6 @@ final readonly class IO
             $formatResult = Fmt::tryStr($output, ...$args);
 
             if ($formatResult->isErr()) {
-                /** @var Result<Unit, WriteFailed> */
                 return Result::err(new WriteFailed($formatResult->unwrapErr()->getMessage()));
             }
 
@@ -133,11 +130,9 @@ final readonly class IO
         $written = @\fwrite($stream, $text);
 
         if ($written === false) {
-            /** @var Result<Unit, WriteFailed> */
             return Result::err(new WriteFailed());
         }
 
-        /** @var Result<Unit, WriteFailed> */
         return Result::ok(Unit::new());
     }
 }

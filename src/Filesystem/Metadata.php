@@ -48,18 +48,13 @@ final readonly class Metadata {
 
         if ($stat === false) {
             if (!\file_exists($pathStr) && !\is_link($pathStr)) {
-                /** @var Result<self, FileNotFound|InvalidMetadata> */
                 return Result::err(new FileNotFound(\sprintf('Path does not exist: %s', $pathStr)));
             }
 
-            /** @var Result<self, FileNotFound|InvalidMetadata> */
             return Result::err(new InvalidMetadata(\sprintf('Failed to read metadata for: %s', $pathStr)));
         }
 
-        /**
-         * @var Result<self, FileNotFound|InvalidMetadata>
-         * @psalm-suppress ArgumentTypeCoercion lstat() timestamps are always >= 0
-         */
+        /** @psalm-suppress ArgumentTypeCoercion lstat() timestamps are always >= 0 */
         return Result::ok(new self(
             $path,
             FileType::ofMode($stat['mode']),

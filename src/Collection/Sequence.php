@@ -754,13 +754,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     {
         /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
         if ($index1 < 0 || $index1 >= $this->size()) {
-            /** @var Result<self<T>, IndexOutOfBounds> */
             return Result::err(new IndexOutOfBounds($index1, $this->size()));
         }
 
         /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
         if ($index2 < 0 || $index2 >= $this->size()) {
-            /** @var Result<self<T>, IndexOutOfBounds> */
             return Result::err(new IndexOutOfBounds($index2, $this->size()));
         }
 
@@ -769,7 +767,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         $collection[$index1] = $collection[$index2];
         $collection[$index2] = $temp;
 
-        /** @var Result<self<T>, IndexOutOfBounds> */
         return Result::ok(new self($collection));
     }
 

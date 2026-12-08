@@ -8,6 +8,7 @@ use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
 use Opal\Time\Exception\TimeOverflow;
+use Opal\Time\Exception\TimeUnderflow;
 use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use Time\Duration;
@@ -50,26 +51,23 @@ final class StreamReader
         $data = \fread($this->stream, $this->bufferSize);
 
         if ($data === false) {
-            /** @var Result<Str, StreamReadFailed> */
             return Result::err(new StreamReadFailed());
         }
 
-        /** @var Result<Str, StreamReadFailed> */
         return Result::ok(Str::of($data));
     }
 
     /**
      * Reads until EOF or timeout using stream_select for efficiency.
      *
-     * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow>
+     * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow|TimeUnderflow>
      */
     public function readAll(Duration $timeout): Result
     {
         $deadline = SystemTime::now()->add($timeout);
 
         if ($deadline->isErr()) {
-            /** @var Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow> */
-            return $deadline;
+            return Result::err($deadline->unwrapErr());
         }
 
         $result = '';
@@ -78,7 +76,6 @@ final class StreamReader
 
         while (true) {
             if (SystemTime::now()->ge($deadline->unwrap())) {
-                /** @var Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow> */
                 return Result::err(new ProcessTimeout('Read timeout exceeded'));
             }
 
@@ -95,7 +92,6 @@ final class StreamReader
                 $data = \fread($this->stream, $this->bufferSize);
 
                 if ($data === false) {
-                    /** @var Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow> */
                     return Result::err(new StreamReadFailed());
                 }
 
@@ -103,14 +99,13 @@ final class StreamReader
             }
         }
 
-        /** @var Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow> */
         return Result::ok(Str::of($result));
     }
 
     /**
      * Reads until a delimiter is found or timeout.
      *
-     * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow>
+     * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow|TimeUnderflow>
      */
     public function readUntil(string | Str $delimiter, Duration $timeout): Result
     {
@@ -118,8 +113,7 @@ final class StreamReader
         $deadline = SystemTime::now()->add($timeout);
 
         if ($deadline->isErr()) {
-            /** @var Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow> */
-            return $deadline;
+            return Result::err($deadline->unwrapErr());
         }
 
         $result = '';
@@ -128,7 +122,6 @@ final class StreamReader
 
         while (true) {
             if (SystemTime::now()->ge($deadline->unwrap())) {
-                /** @var Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow> */
                 return Result::err(new ProcessTimeout('Read timeout exceeded'));
             }
 
@@ -156,7 +149,6 @@ final class StreamReader
             }
         }
 
-        /** @var Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow> */
         return Result::ok(Str::of($result));
     }
 

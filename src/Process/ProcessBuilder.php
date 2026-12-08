@@ -226,12 +226,10 @@ final readonly class ProcessBuilder
     public function spawn(): Result
     {
         if ($this->command->isEmpty()) {
-            /** @var Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed> */
             return Result::err(new InvalidCommand());
         }
 
         if (!$this->workingDirectory->isDir()) {
-            /** @var Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed> */
             return Result::err(new InvalidWorkingDirectory($this->workingDirectory->toString()));
         }
 
@@ -250,14 +248,12 @@ final readonly class ProcessBuilder
         );
 
         if (!\is_resource($handle)) {
-            /** @var Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed> */
             return Result::err(new ProcessSpawnFailed());
         }
 
         /** @var array<int, resource> $typedPipes */
         $typedPipes = $pipes;
 
-        /** @var Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed> */
         return Result::ok(Process::ofHandle($handle, $typedPipes));
     }
 

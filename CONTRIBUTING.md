@@ -1,14 +1,11 @@
 # Contributing to Opal
 
-Thank you for your interest in contributing to Opal.
-
 ## Requirements
 
-- PHP 8.6+
-- Required extensions: `mbstring`, `intl`
-- `pcntl` for `Process::kill()` and process timeouts
-- `posix` to run the test suite
-- Composer
+- PHP 8.6 or later, with `mbstring` and `intl`.
+- `pcntl` for `Process::kill()` and process timeouts.
+- `posix` to run the test suite.
+- Composer.
 
 ## Setup
 
@@ -18,61 +15,39 @@ cd opal
 composer install
 ```
 
-## Development workflow
+## Checks
 
-### Full check (code style + static analysis + tests)
+| Command           | Runs                                               |
+| ----------------- | -------------------------------------------------- |
+| `make check`      | All of the below. Must pass before a pull request. |
+| `make test`       | PHPUnit.                                           |
+| `make pretty`     | PHP-CS-Fixer, dry run.                             |
+| `make pretty-fix` | PHP-CS-Fixer, fixing the files.                    |
+| `make static`     | Psalm level 1, with taint analysis.                |
 
-```bash
-make check
-```
+## Code standards
 
-### Individual tools
+- Classes are `final readonly` and immutable, except the types that own an OS resource or handle (files, process descriptors, streams).
+- `Result<T, E>` for operations that can fail, `Option<T>` instead of a nullable return.
+- PHPDoc on public methods carries the Psalm types the native signature cannot express (`@template`, generics, `int<0, max>`, callable signatures). Add a sentence only for what the signature does not say: behavior at the bounds, cost, side effects, a non-obvious choice. PHP-CS-Fixer removes the tags that repeat the native type.
+- Generic names: `T`, `K`, `V`, `E` at class level; `U`, `R`… at method level.
+- Exceptions live in an `Exception/` folder next to their unit: one per multi-class module (`Filesystem/Exception/`), one per single-type module (`Result/Exception/`, `Type/Str/Exception/`).
+- Exception messages: a short literal for a programming error (`'Cannot call unwrap() on None'`), the offending value for a validation error (`sprintf('File not found: %s', $path)`).
+- Psalm level 1 and PHP-CS-Fixer pass with no error.
 
-```bash
-# Unit tests
-make test
+## Tests
 
-# Code style check (dry-run)
-make pretty
+- `tests/` mirrors `src/`, split into `Unit/` and `Functional/`.
+- PHPUnit 12, `extends TestCase`, methods named `testMethodNameBehavior`.
+- `IO` tests run each call in a subprocess to capture STDOUT and STDERR, so coverage tools may report 0% on `Opal\Io\IO`.
 
-# Code style auto-fix
-make pretty-fix
+## Pull requests
 
-# Static analysis (Psalm level 1 + taint analysis)
-make static
-```
+1. Branch from `main`, or fork the repository if you cannot push to it.
+2. Add tests for your change.
+3. Make sure `make check` passes.
+4. Open a pull request that says what changes and why.
 
-### Code standards
+Report bugs and request features on [GitHub Issues](https://github.com/jsadaa/opal/issues).
 
-- Classes should be `final readonly` and immutable when possible. Exceptions apply for types that manage handles or mutable resources (e.g. process descriptors, streams).
-- Use `Result<T, E>` for fallible operations instead of exceptions
-- Use `Option<T>` instead of nullable returns
-- All public methods must have Psalm-compatible PHPDoc annotations (`@template`, `@param`, `@return`)
-- Generic templates: `T`, `K`, `V`, `E` are reserved for class-level generics ; method-local templates use `U`, `R`, etc.
-- Exceptions live in a sibling `Exception/` folder per functional unit (one folder per multi-class module like `Filesystem/Exception/`, or per single-type module like `Result/Exception/`, `Type/Str/Exception/`).
-- Exception messages: short literal for programmer errors (`'Cannot call unwrap() on None'`), include the offending value for validation errors (`sprintf('File not found: %s', $path)`).
-- Psalm level 1 must pass with zero errors
-- PHP-CS-Fixer must pass
-
-### Test conventions
-
-- Tests are organized under `tests/` mirroring the `src/` structure
-- Separate `Unit/` and `Functional/` directories where applicable
-- Use PHPUnit 12 with `extends TestCase`
-- Test method naming: `testMethodNameBehavior`
-- IO tests run each call in a subprocess to capture STDOUT/STDERR; coverage tools may report 0% on `Opal\Io\IO` despite full functional coverage.
-
-## Submitting changes
-
-1. Create a feature branch from `main` (or fork the repository if you don't have write access)
-2. Write tests for your changes
-3. Ensure `make check` passes
-4. Submit a pull request with a clear description
-
-## Reporting issues
-
-Use [GitHub Issues](https://github.com/jsadaa/opal/issues) to report bugs or request features.
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).

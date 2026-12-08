@@ -1,841 +1,221 @@
-# Filesystem Module
+# Filesystem
 
-> [!WARNING]
-> Unix-only. `Link::hard()` and `Link::sym()` fail with `\RuntimeException` on Windows; the rest of the module assumes a POSIX-style filesystem.
+Files, directories, links and metadata, on Unix only. Every operation that can fail returns a `Result`, every path argument accepts `string` or [`Path`](./path.md), and the errors live in `Opal\Filesystem\Exception`.
 
-Types for files, directories, links, and filesystem metadata. `File` wraps an OS handle for streaming I/O; `Directory` and `Link` are static-method classes; `Metadata` is a point-in-time `lstat` snapshot; `Permissions` is a pure value object. All fallible operations return `Result`. See [Design: Mutable Resource Handles](./design.md#the-exception-mutable-handles-for-os-resources) for why `File` is not immutable.
-
-## Table of Contents
-
-- [File](#file)
-- [Directory](#directory)
-- [Link](#link)
-- [FileTimes](#filetimes)
-- [FileType](#filetype)
-- [Metadata](#metadata)
-- [Permissions](#permissions)
-- [Real-World Examples](#real-world-examples)
-- [Architecture](#architecture)
+`File` wraps an open OS handle and is mutable, like `Process`; [design.md](./design.md#the-exception-mutable-handles-for-os-resources) explains why. `Directory` and `Link` only have static methods. `Metadata`, `Permissions` and `FileTimes` are immutable values.
 
 ## File
 
-`File` wraps a mutable OS file handle. It is intentionally not immutable, following the same pattern as `Process`. The handle remains open until `close()` is called or the object is garbage-collected. All methods that accept a path argument accept both `string` and `Path` objects.
-
-### Creation
-
-#### Open
-
-Opens an existing regular file, read-only by default. Pass `OpenMode::ReadWrite` to write through the handle; writing through a read-only handle returns `Err(WriteFailed)`.
-
-```php
-$result = File::open('/etc/hosts')
-    ->flatMap(fn(File $file) => $file->readAll())
-    ->match(
-        static fn(Str $content) => $content->toString(),
-        static fn($error) => $error->getMessage(),
-    );
-
-// Using a Path object
-$path = Path::of('/etc/hosts');
-$file = File::open($path)->unwrap();
-
-// Open for writing
-$log = File::open('/var/log/app.log', OpenMode::ReadWrite)->unwrap();
-```
-
-#### Create
-
-Creates a new empty file for reading and writing. The parent directory must exist. Fails with `AlreadyExists` if the file already exists (exclusive create). Use `withCreate` to write and auto-close atomically:
-
-```php
-File::withCreate(
-    '/path/to/file.txt',
-    static fn(File $file) => $file->write('Hello, world!'),
-)
-    ->match(
-        static fn(int $written) => IO::println("Written: {} bytes", $written),
-        static fn($error) => IO::eprintln($error->getMessage()),
-    );
-```
-
-### Scoped Patterns
-
-#### With Open
-
-Opens a file, passes it to a callback, and closes it automatically. The callback must return a `Result`. This is the recommended pattern for short-lived file operations because it guarantees cleanup and avoids double-wrapping (`Result<Result<...>>`).
-
-```php
-// Read and transform in one expression
-$upper = File::withOpen(
-    '/path/to/data.txt',
-    static fn(File $file): Result => $file
-        ->readAll()
-        ->map(
-            fn(Str $content) => $content
-                ->toUppercase()
-                ->toString(),
-        ),
-);
-
-// Open -> read -> parse JSON via flatMap
-$config = File::withOpen(
-    '/path/to/config.json',
-    static fn(File $file): Result => $file
-        ->readAll()
-        ->map(fn(Str $content) => $content->toString())
-        ->flatMap(fn(string $json) => Json::decode($json)),
-);
-```
-
-#### With Create
-
-Creates a file, passes it to a callback, and closes it automatically. The callback must return a `Result`. Fails if the file already exists.
-
-```php
-$result = File::withCreate(
-    '/path/to/output.txt',
-    static fn(File $file): Result => $file->write('Hello, world!'),
-);
-```
-
-### Reading Operations
-
-#### Read All
-
-Reads the entire file content from the beginning. Rewinds to the start, reads everything, then leaves the position at EOF.
-
-```php
-$content = File::open('/path/to/data.txt')
-    ->flatMap(fn(File $file) => $file->readAll())
-    ->unwrapOr(Str::new());
-
-IO::println($content);
-```
-
-#### Read Line
-
-Reads a single line from the current position. Returns `Result<Option<Str>, ReadFailed>` — `None` when EOF is reached.
-
-```php
-File::open('/path/to/data.csv')
-    ->flatMap(fn(File $file) => $file->readLine())
-    ->match(
-        fn(Option $line) => $line->map(fn(Str $h) => IO::println($h->trim()->toUpperCase())),
-        fn(ReadFailed $error) => IO::eprintln("Failed to read file: {}", $error->getMessage()),
-    );
-```
-
-#### Read Chunk
-
-Reads a chunk of bytes from the current position. May return fewer bytes than requested if EOF is reached. This is the preferred approach for processing large files without loading the entire content into memory.
-
-```php
-$file = File::open('/path/to/large-file.bin')->unwrap();
-$chunkSize = 1024;
-
-while (true) {
-    $chunk = $file->readChunk($chunkSize)->unwrap();
-
-    if ($chunk->size() === 0) {
-        break;
-    }
-
-    // Process chunk...
-}
-
-$file->close();
-```
-
-#### Bytes
-
-Reads the entire file as a `Result<Sequence<int>, ReadFailed>`. Each element is a native `int` in the range 0--255. Rewinds to the start and reads all content. For large files, prefer `readChunk()` to avoid holding every byte in memory simultaneously.
-
-```php
-// Check JPEG file signature in the first two bytes
-$isJpeg = File::withOpen(
-    '/path/to/image.jpg',
-    static fn(File $file) => $file->bytes(),
-)
-    ->map(static fn(Sequence $bytes) =>
-        $bytes->get(0)->unwrapOr(0) === 0xFF
-        && $bytes->get(1)->unwrapOr(0) === 0xD8,
-    )
-    ->unwrapOr(false);
-```
-
-If you need `Integer` wrappers for interoperability with APIs expecting them, map over the sequence:
-
-```php
-$integers = $file
-    ->bytes()
-    ->map(static fn(Sequence $bytes) => $bytes->map(fn(int $b) => Integer::of($b)));
-```
-
-### Writing Operations
-
-#### Write
-
-Writes data at the current position. Accepts both `string` and `Str` values. Returns the number of bytes written as `Result<int, WriteFailed>`.
-
-```php
-File::withCreate(
-    '/path/to/output.txt',
-    static fn(File $file) => $file->write('Hello, world!'),
-)
-    ->match(
-        static fn(int $written) => IO::println("Written {} bytes", $written),
-        static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
-    );
-```
-
-#### Append
-
-Seeks to end of file, then writes data. Returns the number of bytes written as `Result<int, WriteFailed>`.
-
-```php
-File::withOpen(
-    '/var/log/app.log',
-    static fn(File $file) => $file->append(date('Y-m-d H:i:s') . " Application started\n"),
-    OpenMode::ReadWrite,
-)
-    ->match(
-        static fn(int $written) => IO::println("Appended {} bytes", $written),
-        static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
-    );
-```
-
-#### Write Atomic
-
-> [!IMPORTANT]
-> Provides atomicity via temp-file + rename. Either the entire write succeeds or the original file remains unchanged. The handle is reopened after the rename. The new file keeps the permission bits of the original, but belongs to the current user.
-
-```php
-File::withOpen(
-    '/path/to/config.json',
-    static fn(File $file) => $file->writeAtomic(Json::encode($config)->unwrapOr($defaultConfig)),
-    OpenMode::ReadWrite,
-)
-    ->match(
-        static fn() => IO::println('Config written'),
-        static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
-    );
-```
-
-#### Write Atomic Sync
-
-> [!IMPORTANT]
-> Same atomicity guarantee as `writeAtomic`, plus durability: `fsync()` on the temp file before rename. Use this when the content must survive a crash or power loss (e.g. configuration files, write-ahead logs). PHP cannot fsync directories, so directory-entry durability relies on the filesystem's journaling.
-
-```php
-$file->writeAtomicSync($json)->unwrap();
-```
-
-#### Flush
-
-Flushes buffered data to the OS. Returns `Result<Unit, WriteFailed>`.
-
-```php
-File::withCreate(
-    '/path/to/output.txt',
-    static fn(File $file) => $file
-        ->write('important data')
-        ->flatMap(fn() => $file->flush()),
-)
-    ->match(
-        static fn() => IO::println('Flushed'),
-        static fn(WriteFailed $e) => IO::eprintln("Failed to flush: {}", $e->getMessage()),
-    );
-```
-
-### Navigation
-
-#### Seek
-
-Seeks to a specific byte offset from the beginning. Returns `Result<Unit, ReadFailed>`.
-
-```php
-File::withOpen(
-    '/path/to/data.bin',
-    static fn(File $file) => $file
-        ->seek(100)
-        ->flatMap(fn() => $file->readChunk(16)),
-)
-    ->match(
-        static fn(Str $chunk) => IO::println($chunk),
-        static fn(ReadFailed $e) => IO::eprintln("Failed to read: {}", $e->getMessage()),
-    );
-```
-
-#### Rewind
-
-Rewinds to the beginning of the file.
-
-```php
-$file = File::open('/path/to/data.txt')->unwrap();
-$file->readAll()->unwrap(); // Position is now at EOF
-$file->rewind()->unwrap();  // Back to start
-$first = $file->readChunk(4)->unwrap(); // Read first 4 bytes again
-$file->close();
-```
-
-### Metadata Operations
-
-#### Path
-
-Gets the path of this file.
-
-```php
-$file = File::open('/etc/hosts')->unwrap();
-IO::println($file->path()); // /etc/hosts
-$file->close();
-```
-
-#### Size
-
-Gets the file size using the open handle (via `fstat`).
-
-```php
-File::withOpen(
-    '/path/to/document.pdf',
-    static fn(File $file) => $file->size(),
-)
-    ->match(
-        static fn(int $size) => IO::println('File size: ' . $size . ' bytes'),
-        static fn(ReadFailed $e) => IO::eprintln("Failed to get file size: {}", $e->getMessage()),
-    );
-```
-
-#### Metadata
-
-Gets a metadata snapshot for this file. See the [Metadata](#metadata) section for details on the returned object.
-
-```php
-$sizeInKb = File::withOpen(
-    '/path/to/doc.txt',
-    static fn(File $file): Result => $file
-        ->metadata()
-        ->map(fn(Metadata $metadata) => $metadata->size() / 1024),
-)
-    ->unwrapOr(0.0);
-```
-
-#### Set Permissions
-
-Applies permissions to this file.
-
-```php
-File::withOpen(
-    '/path/to/script.sh',
-    static fn(File $file) => $file->setPermissions(Permissions::of(0755)),
-)
-    ->match(
-        static fn() => IO::println('Permissions set successfully'),
-        static fn(PermissionDenied $e) => IO::eprintln("Failed to set permissions: {}", $e->getMessage()),
-    );
-```
-
-#### Set Modified
-
-Sets the last modification time.
-
-```php
-File::withOpen(
-    '/path/to/document.txt',
-    static fn(File $file) => $file->setModified(SystemTime::now()),
-)
-    ->match(
-        static fn() => IO::println('Modified time set successfully'),
-        static fn(TimestampFailed $e) => IO::eprintln("Failed to set modified time: {}", $e->getMessage()),
-    );
-```
-
-#### Set Times
-
-> [!WARNING]
-> Creation time (`withCreated`) is not applied by `setTimes()`: PHP cannot set a file's birth time.
-
-Sets multiple timestamps at once. `FileTimes` uses an immutable builder pattern where each setter returns a new instance.
-
-```php
-$now = SystemTime::now();
-$times = FileTimes::new()
-    ->withAccessed($now)
-    ->withModified($now);
-
-File::withOpen(
-    '/path/to/document.txt',
-    static fn(File $file) => $file->setTimes($times),
-)
-    ->match(
-        static fn() => IO::println('Timestamps updated'),
-        static fn(TimestampFailed $e) => IO::eprintln("Failed to set times: {}", $e->getMessage()),
-    );
-```
-
-### Static File Operations
-
-These operations do not require an open file handle. They operate on paths directly.
-
-#### Copy
-
-Copies a file using PHP's native `copy()`, which streams the content without loading it entirely into memory. Overwrites the destination if it already exists.
-
-```php
-File::copy('/path/to/source.txt', '/path/to/destination.txt')->unwrap();
-```
-
-#### Rename
-
-Renames or moves a file. Replaces the destination if it exists.
-
-```php
-File::rename('/path/to/old.txt', '/path/to/new.txt')->unwrap();
-```
-
-#### Remove
-
-Permanently deletes the file. This does not move the file to a trash folder.
-
-```php
-File::remove('/path/to/unwanted.txt')->unwrap();
-```
-
-#### Chmod
-
-Applies permission mode bits to a file path.
-
-```php
-File::chmod('/path/to/file.txt', Permissions::of(0644))->unwrap();
-```
-
-#### Read String
-
-Reads the entire content of a file as a `Str`. Does not require an open file handle.
-
-```php
-$content = File::readString('/path/to/file.txt'); // Result<Str, FileNotFound|InvalidFileType|ReadFailed>
-
-$text = File::readString('/etc/hosts')->unwrapOr('');
-```
-
-#### Write String
-
-Writes a string to a file, replacing any existing content. Does not require an open file handle.
-
-```php
-File::writeString('/path/to/output.txt', 'Hello, world!')->unwrap();
-```
-
-#### Append String
-
-Appends a string to a file, creating it if it does not exist. Does not require an open file handle.
-
-```php
-File::appendString('/var/log/app.log', "New entry\n")->unwrap();
-```
-
-### Lifecycle
-
-#### Close
-
-Closes the file handle. Can be called multiple times safely (subsequent calls are no-ops). The destructor also closes the handle as a safety net, but explicit `close()` is preferred.
-
-```php
-$file = File::open('/path/to/file.txt')->unwrap();
-// ... operations ...
-$file->close();
-$file->close(); // Safe, no-op
-```
-
-## Directory
-
-`Directory` provides static methods for directory operations. It is a `final readonly class` with no instance state -- all methods are static.
-
-### Create
-
-Creates a new directory. Does not create parent directories.
-
-```php
-Directory::create('/path/to/new-directory')->unwrap();
-```
-
-### Create All
-
-Recursively creates a directory and all parent directories. Equivalent to `mkdir -p`.
-
-```php
-Directory::createAll('/path/to/deeply/nested/directory')->unwrap();
-```
-
-### Remove
-
-Removes an empty directory.
-
-```php
-$result = Directory::remove('/path/to/empty-directory');
-
-if ($result->isErr()) {
-    $error = $result->unwrapErr();
-
-    if ($error instanceof DirectoryNotEmpty) {
-        IO::println('Directory is not empty');
-    }
-}
-```
-
-### Remove All
-
-> [!CAUTION]
-> Permanently and recursively deletes all contents. Equivalent to `rm -rf`. There is no undo.
-
-Symbolic links are removed, never followed. If the path itself is a symbolic link, only the link is removed.
-
-```php
-Directory::removeAll('/path/to/directory')->unwrap();
-```
-
-### Rename
-
-Renames or moves a directory. Falls back to system `mv` if PHP's `rename()` fails across filesystems.
-
-```php
-Directory::rename(Path::of('/old/dir'), Path::of('/new/dir'))->unwrap();
-```
+### Open and close
+
+| Method                                                                                 | Returns                                                         | Notes                                                                                                                 |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `File::open($path, OpenMode $mode = OpenMode::Read)`                                   | `Result<File, FileNotFound\|InvalidFileType\|PermissionDenied>` | Existing regular file, read-only by default: a write returns `Err(WriteFailed)`. Pass `OpenMode::ReadWrite` to write. |
+| `File::create($path)`                                                                  | `Result<File, AlreadyExists\|CreateFailed>`                     | New empty file, open for reading and writing. The parent directory must exist.                                        |
+| `File::withOpen($path, callable(File): Result<T, E>, OpenMode $mode = OpenMode::Read)` | `Result<T, FileNotFound\|InvalidFileType\|PermissionDenied\|E>` | Opens, runs the callback, closes.                                                                                     |
+| `File::withCreate($path, callable(File): Result<T, E>)`                                | `Result<T, AlreadyExists\|CreateFailed\|E>`                     | Same with `create()`.                                                                                                 |
+| `close()`                                                                              | `void`                                                          | Safe to call twice. The destructor closes a forgotten handle.                                                         |
+
+Prefer `withOpen()` and `withCreate()`: the handle is closed even if the callback throws, and the callback's `Result` comes back as is instead of nested in another one.
 
 ### Read
 
-Reads directory contents as a `Sequence<Path>`, automatically excluding `.` and `..` entries.
+| Method                 | Returns                             | Notes                                                                                                      |
+| ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `readAll()`            | `Result<Str, ReadFailed>`           | From the start; leaves the position at the end.                                                            |
+| `readLine()`           | `Result<Option<Str>, ReadFailed>`   | From the current position, line break included. `None` at the end of the file.                             |
+| `readChunk(int $size)` | `Result<Str, ReadFailed>`           | Up to `$size` bytes from the current position; fewer near the end, `''` past it.                           |
+| `bytes()`              | `Result<Sequence<int>, ReadFailed>` | The whole file as byte values, 0 to 255. Holds everything in memory: prefer `readChunk()` for large files. |
 
-```php
-Directory::read('/var/log')
-    ->unwrap()
-    ->forEach(
-        static function (Path $entry) {
-            $name = $entry->fileName()->unwrapOr(Str::of('[No Name]'));
+### Write
 
-            if ($entry->isFile()) {
-                IO::println("File: {}", $name);
-            } elseif ($entry->isDir()) {
-                IO::println("Directory: {}", $name);
-            }
-        },
-    );
+Writing needs a handle opened with `OpenMode::ReadWrite` or from `create()`.
 
-// Filter for .log files
-$logFiles = Directory::read('/var/log')
-    ->unwrap()
-    ->filter(
-        static fn(Path $entry) => $entry->isFile() && $entry
-            ->extension()
-            ->match(
-                fn($ext) => $ext->eq('log'),
-                fn() => false,
-            ),
-    );
-```
+| Method                               | Returns                     | Notes                                                                                                                  |
+| ------------------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `write(string\|Str $data)`           | `Result<int, WriteFailed>`  | At the current position. Returns the number of bytes written.                                                          |
+| `append(string\|Str $data)`          | `Result<int, WriteFailed>`  | At the end of the file, and stays there.                                                                               |
+| `writeAtomic(string\|Str $data)`     | `Result<Unit, WriteFailed>` | Replaces the content through a temporary file and a rename: a reader sees the old content or the new one, never a mix. |
+| `writeAtomicSync(string\|Str $data)` | `Result<Unit, WriteFailed>` | Same, plus `fsync()` before the rename, so the content survives a crash or a power loss.                               |
+| `flush()`                            | `Result<Unit, WriteFailed>` | Pushes PHP's buffer to the OS.                                                                                         |
 
-### Chmod
+After `writeAtomic()`, the file keeps the permission bits of the original but belongs to the current user, and the handle points to the new file. PHP cannot `fsync()` a directory: after `writeAtomicSync()`, the rename itself is as durable as the filesystem's journal makes it.
 
-Applies permission mode bits to a directory path.
+### Position and metadata
 
-```php
-Directory::chmod('/path/to/dir', Permissions::of(0755))->unwrap();
-```
+| Method                           | Returns                                           | Notes                                                                                                                   |
+| -------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `seek(int $offset)`              | `Result<Unit, ReadFailed>`                        | Bytes from the start.                                                                                                   |
+| `rewind()`                       | `Result<Unit, ReadFailed>`                        |                                                                                                                         |
+| `path()`                         | `Path`                                            |                                                                                                                         |
+| `size()`                         | `Result<int, ReadFailed>`                         | Bytes, from the open handle (`fstat()`).                                                                                |
+| `metadata()`                     | `Result<Metadata, FileNotFound\|InvalidMetadata>` |                                                                                                                         |
+| `setPermissions(Permissions $p)` | `Result<Unit, PermissionDenied>`                  |                                                                                                                         |
+| `setModified(SystemTime $t)`     | `Result<Unit, TimestampFailed>`                   |                                                                                                                         |
+| `setTimes(FileTimes $t)`         | `Result<Unit, TimestampFailed>`                   | Applies the access and modification times that are set, to the second, and keeps the others. Ignores the creation time. |
+
+### Without a handle
+
+| Method                                         | Returns                                                                       | Notes                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------- |
+| `File::readString($path)`                      | `Result<Str, FileNotFound\|InvalidFileType\|ReadFailed>`                      | The whole content.                                |
+| `File::writeString($path, string\|Str $data)`  | `Result<Unit, WriteFailed>`                                                   | Creates the file or replaces its content.         |
+| `File::appendString($path, string\|Str $data)` | `Result<Unit, WriteFailed>`                                                   | Creates the file if needed.                       |
+| `File::copy($source, $destination)`            | `Result<Unit, FileNotFound\|InvalidFileType\|WriteFailed>`                    | Streams with `copy()`. Overwrites `$destination`. |
+| `File::rename($source, $dest)`                 | `Result<Unit, InvalidFileType\|FileNotFound\|RenameFailed\|PermissionDenied>` | Moves a regular file. Replaces `$dest`.           |
+| `File::remove($path)`                          | `Result<Unit, RemoveFailed\|PermissionDenied\|InvalidFileType\|FileNotFound>` | Regular files only. Deletes for good, no trash.   |
+| `File::chmod($path, Permissions $p)`           | `Result<Unit, PermissionDenied>`                                              |                                                   |
+
+## Directory
+
+| Method                                        | Returns                                                                             | Notes                                                                                                                                                         |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Directory::create($path)`                    | `Result<Unit, CreateFailed\|AlreadyExists>`                                         | Mode 0777 minus the umask. The parent must exist.                                                                                                             |
+| `Directory::createAll($path)`                 | `Result<Unit, CreateFailed>`                                                        | Like `mkdir -p`. After an error, some parents may exist.                                                                                                      |
+| `Directory::read($path)`                      | `Result<Sequence<Path>, DirectoryNotFound\|ReadFailed\|InvalidFileType>`            | Without `.` and `..`.                                                                                                                                         |
+| `Directory::remove($path)`                    | `Result<Unit, RemoveFailed\|DirectoryNotEmpty\|DirectoryNotFound\|InvalidFileType>` | Empty directories only.                                                                                                                                       |
+| `Directory::removeAll($path)`                 | `Result<Unit, DirectoryNotFound\|RemoveFailed\|InvalidFileType>`                    | Like `rm -rf`, with no undo. Symlinks are removed, never followed; if `$path` is a symlink, only the link goes. After an error, part of the tree may be gone. |
+| `Directory::rename(Path $source, Path $dest)` | `Result<Unit, InvalidFileType\|DirectoryNotFound\|RenameFailed\|PermissionDenied>`  | `$source` must be readable, `$dest` must not exist. Falls back to `mv` when `rename()` fails across filesystems. Takes `Path` only.                           |
+| `Directory::chmod($path, Permissions $p)`     | `Result<Unit, PermissionDenied>`                                                    |                                                                                                                                                               |
 
 ## Link
 
-`Link` provides static methods for creating and reading hard links and symbolic links. It is a `final readonly class` with no instance state.
-
-### Hard Link
-
-Creates a hard link. Must be on the same filesystem.
-
-```php
-Link::hard('/path/to/original.txt', '/path/to/hardlink.txt')->unwrap();
-```
-
-### Symbolic Link
-
-Creates a symbolic link. Can cross filesystem boundaries.
-
-```php
-Link::sym('/path/to/target', '/path/to/link')->unwrap();
-```
-
-### Read Symlink
-
-Reads the target path of a symlink.
-
-```php
-$target = Link::read('/var/www/html')->unwrap();
-IO::println("Points to: {}", $target);
-```
-
-## FileTimes
-
-The `FileTimes` class represents the various timestamps that can be set on a file. It uses an immutable builder pattern: each setter returns a new `FileTimes` instance, leaving the original unchanged.
-
-### Creation
-
-```php
-$times = FileTimes::new(); // No timestamps set
-```
-
-### Setting Times
-
-```php
-$now = SystemTime::now();
-
-$times = FileTimes::new()
-    ->withAccessed($now)
-    ->withModified($now)
-    ->withCreated($now); // Not applied by File::setTimes()
-```
-
-### Getting Times
-
-Each getter returns `Option<SystemTime>`.
-
-```php
-$times = FileTimes::new()->withModified(SystemTime::now());
-
-$times->modified()->isSome(); // true
-$times->accessed()->isSome(); // false
-$times->created()->isSome();  // false
-```
-
-Chaining with Option:
-
-```php
-$modifiedLabel = $times
-    ->modified()
-    ->map(fn(SystemTime $time) => $time->seconds())
-    ->match(
-        fn(int $ts) => date('Y-m-d H:i:s', $ts),
-        fn() => 'No modification time set',
-    );
-```
-
-## FileType
-
-`FileType` is a PHP native enum representing the type of a filesystem entry. It is determined via `lstat`-level checks.
-
-> [!IMPORTANT]
-> If a path is a symlink, `FileType::of()` reports `Symlink` regardless of the link target. To inspect the target type, resolve the symlink first with `Link::read()`.
-
-### Creation
-
-```php
-// From a path (uses lstat-level checks)
-$type = FileType::of('/etc/hosts');
-
-// From a stat mode value
-$type = FileType::ofMode($stat['mode']);
-```
-
-### Type Checking
-
-```php
-$type = FileType::of('/path');
-
-$type->isFile(); // true for regular files
-$type->isDir(); // true for directories
-$type->isSymLink(); // true for symbolic links
-```
-
-### Enum Cases
-
-```php
-FileType::RegularFile
-FileType::Directory
-FileType::Symlink
-```
+| Method                       | Returns                                                    | Notes                                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Link::hard($source, $dest)` | `Result<Unit, FileNotFound\|AlreadyExists\|LinkFailed>`    | Same filesystem only. Linux refuses directories.                                                                        |
+| `Link::sym($source, $dest)`  | `Result<Unit, SymlinkFailed\|FileNotFound\|AlreadyExists>` | `$dest` points to `$source`. `$source` must exist, `$dest` must not. Can cross filesystems; breaks if the target moves. |
+| `Link::read($path)`          | `Result<Path, InvalidFileType\|ReadFailed>`                | The target, without following further links.                                                                            |
 
 ## Metadata
 
-`Metadata` is an immutable snapshot taken via a single `lstat()` call. All properties reflect the filesystem state at the time of creation and do not update if the underlying file changes afterward.
+`Metadata::of()` takes one `lstat()` snapshot: it describes a symlink itself, not its target, and never refreshes. Call `of()` again for fresh values.
 
-> [!IMPORTANT]
-> Because `Metadata` is a point-in-time snapshot, properties may become stale. If you need fresh data, call `Metadata::of()` again.
+| Method                               | Returns                                           | Notes                                                                   |
+| ------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| `Metadata::of($path)`                | `Result<Metadata, FileNotFound\|InvalidMetadata>` |                                                                         |
+| `path()`                             | `Path`                                            |                                                                         |
+| `fileType()`                         | `FileType`                                        |                                                                         |
+| `isFile()`, `isDir()`, `isSymLink()` | `bool`                                            |                                                                         |
+| `size()`                             | `int`                                             | Bytes. A symlink's own size; for a directory, depends on the platform.  |
+| `permissions()`                      | `Permissions`                                     | Permission bits only.                                                   |
+| `modified()`, `accessed()`           | `SystemTime`                                      | `accessed()` may lag on a filesystem mounted with `noatime`.            |
+| `created()`                          | `SystemTime`                                      | On Linux, usually the inode change time (ctime), not the creation time. |
 
-### Creation
+## FileType
 
-```php
-$result = Metadata::of('/etc/hosts');
+An enum: `RegularFile`, `Directory`, `Symlink`.
 
-if ($result->isOk()) {
-    $metadata = $result->unwrap();
-    IO::println("Type: {}", $metadata->isFile() ? 'file' : 'directory');
-}
-
-$fileSize = Metadata::of('/etc/hosts')
-    ->map(fn(Metadata $metadata) => $metadata->size());
-
-// Chain into further operations
-$isRecent = Metadata::of('/var/log/syslog')
-    ->map(fn(Metadata $metadata) => $metadata->modified()->seconds())
-    ->map(fn(int $ts) => $ts > time() - 3600);
-```
-
-### Properties
-
-```php
-$metadata = Metadata::of('/path/to/file.txt')->unwrap();
-
-// Path
-$metadata->path();
-
-// File type (returns FileType enum)
-$metadata->fileType();
-
-// Convenience type checks
-$metadata->isFile();
-$metadata->isDir();
-$metadata->isSymLink();
-
-// Size
-$metadata->size(); // int
-
-// Permissions (mode bits from stat)
-$metadata->permissions(); // Permissions
-
-// Timestamps
-$metadata->modified(); // SystemTime
-$metadata->accessed(); // SystemTime
-$metadata->created(); // SystemTime
-```
-
-### Reading Permissions from a Path
-
-Since `Permissions` is a pure value object, read permissions via `Metadata`:
-
-```php
-$perms = Metadata::of('/path/to/file.txt')
-    ->map(fn(Metadata $metadata) => $metadata->permissions());
-
-// With fallback
-$perms = Metadata::of('/path/to/file.txt')
-    ->map(fn(Metadata $metadata) => $metadata->permissions())
-    ->orElse(fn() => Result::ok(Permissions::of(0644)));
-```
+| Method                               | Returns    | Notes                                                                                                         |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `FileType::of($path)`                | `FileType` | Tests for a symlink first: a link is `Symlink` whatever its target. Use `Link::read()` to inspect the target. |
+| `FileType::ofMode(int $mode)`        | `FileType` | From a `stat()` mode.                                                                                         |
+| `isFile()`, `isDir()`, `isSymLink()` | `bool`     |                                                                                                               |
 
 ## Permissions
 
-The `Permissions` class is a pure value object representing file permission mode bits. It does not perform any I/O. To apply permissions to the filesystem, use `File::chmod()`, `Directory::chmod()`, or `$file->setPermissions()`.
+Mode bits such as `0644` or `0755`, with no I/O: apply them with `File::chmod()`, `Directory::chmod()` or `File::setPermissions()`.
 
-### Creation
+| Method                                           | Returns       | Notes                                                                          |
+| ------------------------------------------------ | ------------- | ------------------------------------------------------------------------------ |
+| `Permissions::of(int $mode = 0644)`              | `Permissions` |                                                                                |
+| `mode()`                                         | `int`         |                                                                                |
+| `withMode(int $mode)`                            | `Permissions` |                                                                                |
+| `isReadable()`, `isWritable()`, `isExecutable()` | `bool`        | True if any of the owner, group or other bits is set (`0444`, `0222`, `0111`). |
+
+## FileTimes
+
+Timestamps for `File::setTimes()`. Each `with*()` returns a new instance.
+
+| Method                                                       | Returns              | Notes                                                              |
+| ------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------ |
+| `FileTimes::new()`                                           | `FileTimes`          | No time set: `setTimes()` changes nothing.                         |
+| `withAccessed(SystemTime $t)`, `withModified(SystemTime $t)` | `FileTimes`          |                                                                    |
+| `withCreated(SystemTime $t)`                                 | `FileTimes`          | Kept, but `setTimes()` ignores it: PHP cannot set a creation time. |
+| `accessed()`, `modified()`, `created()`                      | `Option<SystemTime>` |                                                                    |
+
+## Examples
+
+Read and decode a config file:
 
 ```php
-$perms = Permissions::of(0644);
+use Opal\Filesystem\File;
+use Opal\Json\Json;
+
+$config = File::readString('/etc/app/config.json')
+    ->flatMap(Json::decode(...)); // Result<mixed, FileNotFound|InvalidFileType|ReadFailed|JsonDecodingError>
 ```
 
-### Checking
+Update it in place: if a step fails, the file is left untouched:
 
 ```php
-$perms = Permissions::of(0755);
+use Opal\Filesystem\OpenMode;
+use Opal\Result\Result;
 
-$perms->isReadable();   // true (checks 0444 bits)
-$perms->isWritable();   // true (checks 0222 bits)
-$perms->isExecutable(); // true (checks 0111 bits)
-
-$perms->mode(); // int (raw mode value)
-```
-
-### Modification
-
-```php
-$perms = Permissions::of(0644);
-$execPerms = $perms->withMode(0755); // Returns new Permissions
-```
-
-### Application
-
-```php
-// On a file path
-File::chmod('/path/to/file.txt', Permissions::of(0644))->unwrap();
-
-// On a directory path
-Directory::chmod('/path/to/dir', Permissions::of(0755))->unwrap();
-
-// On an open file handle
-$file = File::open('/path/to/script.sh')->unwrap();
-$file->setPermissions(Permissions::of(0755))->unwrap();
-$file->close();
-
-// Scoped pattern
-File::withOpen(
-    '/path/to/script.sh',
-    static fn(File $file) => $file->setPermissions(Permissions::of(0755)),
-)
-    ->match(
-        static fn() => IO::println('Permissions set successfully'),
-        static fn(PermissionDenied $e) => IO::eprintln("Failed to set permissions: {}", $e->getMessage()),
-    );
-```
-
-## Real-World Examples
-
-### Find recent log files and compute total size
-
-```php
-$cutoff = SystemTime::now()->sub(Duration::fromHours(24));
-
-$totalSize = Directory::read('/var/log')
-    ->map(
-        fn(Sequence $entries) => $entries
-            ->filter(
-                fn(Path $path) => $path->isFile() && $path
-                    ->extension()
-                    ->match(
-                        fn(Str $ext) => $ext->eq('log'),
-                        fn() => false,
-                    ),
-            )
-            ->filter(
-               fn(Path $path) => Metadata::of($path)
-                    ->match(
-                        fn(Metadata $metadata) => $metadata->modified()->gt($cutoff),
-                        fn() => false,
-                    ),
-            )
-            ->map(
-                fn(Path $path) => Metadata::of($path)
-                    ->map(fn(Metadata $metadata) => $metadata->size())
-                    ->unwrapOr(0),
-            )
-            ->fold(fn(int $acc, int $size) => $acc + $size, 0),
-    )
-    ->unwrapOr(0);
-
-IO::println("Recent log: {} bytes", $totalSize);
-```
-
-### Atomic config update with backup
-
-Read existing config, modify it, write back atomically — the original file is untouched if anything fails:
-
-```php
 $updated = File::withOpen(
     '/etc/app/config.json',
-    static fn(File $file): Result => $file
+    fn(File $file): Result => $file
         ->readAll()
-        ->map(fn(Str $content) => $content->toString())
-        ->flatMap(fn(string $json) => Json::decode($json))
-        ->map(fn(array $config) => array_merge($config, ['version' => 2]))
-        ->flatMap(fn(array $config) => Json::encode($config))
+        ->flatMap(Json::decode(...))
+        ->map(fn(array $config) => [...$config, 'version' => 2])
+        ->flatMap(Json::encode(...))
         ->flatMap(fn(string $json) => $file->writeAtomicSync($json)),
     OpenMode::ReadWrite,
 );
-
-$updated->match(
-    fn() => IO::println('Config updated'),
-    fn($e) => IO::eprintln("Update failed (original preserved): {}", $e->getMessage()),
-);
 ```
 
-## Architecture
+Install an executable script:
 
-|                | Configuration (immutable)        | OS Resource (mutable) |
-| -------------- | -------------------------------- | --------------------- |
-| **Process**    | `Command` / `ProcessBuilder`     | `Process`             |
-| **Filesystem** | `Directory`, `Link` (static ops) | `File` (handle-based) |
+```php
+use Opal\Filesystem\Permissions;
+
+File::writeString('/usr/local/bin/backup', $script)
+    ->flatMap(fn() => File::chmod('/usr/local/bin/backup', Permissions::of(0755)));
+```
+
+Hash a large file by chunks:
+
+```php
+$file = File::open('/backups/db.tar')->unwrap();
+$hash = hash_init('sha256');
+
+while (true) {
+    $chunk = $file->readChunk(65536)->unwrap();
+
+    if ($chunk->isEmpty()) {
+        break;
+    }
+
+    hash_update($hash, $chunk->toString());
+}
+
+$file->close();
+```
+
+Add up the size of the `.log` files of a directory:
+
+```php
+use Opal\Collection\Sequence;
+use Opal\Filesystem\Directory;
+use Opal\Filesystem\Metadata;
+use Opal\Filesystem\Path;
+use Opal\Type\Str;
+
+$bytes = Directory::read('/var/log')
+    ->map(fn(Sequence $entries) => $entries
+        ->filter(fn(Path $p) => $p->isFile() && $p->extension()->isSomeAnd(fn(Str $e) => $e->eq('log')))
+        ->filterMap(fn(Path $p) => Metadata::of($p)->toOption())
+        ->fold(fn(int $sum, Metadata $m) => $sum + $m->size(), 0))
+    ->unwrapOr(0);
+```
+
+Tell an expected failure from the others:
+
+```php
+use Opal\Filesystem\Exception\DirectoryNotEmpty;
+
+$removed = Directory::remove('/srv/uploads/tmp');
+
+if ($removed->isErrAnd(fn(\Throwable $e) => $e instanceof DirectoryNotEmpty)) {
+    // still in use: try again later
+}
+```

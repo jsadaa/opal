@@ -8,12 +8,9 @@ use Opal\Internal\KeyEncoder;
 use Opal\Option\Option;
 
 /**
- * An immutable collection of key-value pairs where keys are unique.
- * All values must be of the same type V, enforced via static analysis (no runtime type checking).
- *
- * Object keys are stored using spl_object_id() for O(1) lookups.
- * The Map holds strong references to object keys, preventing GC
- * and ID stability.
+ * Key-value collection with unique keys, types checked by Psalm only.
+ * Scalar keys compare by type and value, array keys by value, object keys by identity.
+ * The Map keeps a reference to each object key so that its spl_object_id() stays unique.
  *
  * @template K
  * @template V
@@ -38,9 +35,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
         $this->objects = $objects;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function __debugInfo(): array
     {
         $entries = [];
@@ -57,12 +52,10 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new collection with a single key-value pair
-     *
      * @template A
      * @template B
-     * @param A $key The key
-     * @param B $value The value
+     * @param A $key
+     * @param B $value
      * @psalm-pure
      * @return self<A, B>
      */
@@ -76,8 +69,6 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new map from a list of keys, assigning the same value to each
-     *
      * @template A
      * @template B
      * @param array<A> $keys
@@ -103,7 +94,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new map from a list of Pair instances
+     * A later pair replaces an earlier one with the same key.
      *
      * @template A
      * @template B
@@ -135,11 +126,9 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new empty collection
-     *
      * @template A
      * @template B
-     * @return self<A, B> The new empty collection
+     * @return self<A, B>
      * @psalm-pure
      */
     public static function new(): self
@@ -147,21 +136,13 @@ final readonly class Map implements \Countable, \IteratorAggregate
         return new self([], []);
     }
 
-    /**
-     * Clear the collection
-     *
-     * @return self<K, V>
-     */
+    /** @return self<K, V> */
     public function clear(): self
     {
         return self::new();
     }
 
-    /**
-     * Check if the collection contains a key
-     *
-     * @param K $key The key to check
-     */
+    /** @param K $key */
     public function containsKey(mixed $key): bool
     {
         if (\is_object($key)) {
@@ -172,9 +153,9 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Check if the collection contains a value
+     * Compares with ===.
      *
-     * @param V $value The value to check
+     * @param V $value
      */
     public function containsValue(mixed $value): bool
     {
@@ -194,9 +175,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Filter the collection based on a predicate function
-     *
-     * @param callable(K, V): bool $predicate The predicate function
+     * @param callable(K, V): bool $predicate
      * @return self<K, V>
      */
     public function filter(callable $predicate): self
@@ -228,10 +207,8 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map the collection based on a mapper function
-     *
      * @template U
-     * @param callable(K, V): U $mapper The mapper function
+     * @param callable(K, V): U $mapper
      * @return self<K, U>
      */
     public function map(callable $mapper): self
@@ -258,10 +235,10 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * FlatMap the collection based on a mapper function
+     * Merges the returned Maps; a later entry replaces an earlier one with the same key.
      *
      * @template U
-     * @param callable(K, V): self<K, U> $mapper The mapper function that returns a Map
+     * @param callable(K, V): self<K, U> $mapper
      * @return self<K, U>
      */
     public function flatMap(callable $mapper): self
@@ -278,11 +255,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
         );
     }
 
-    /**
-     * Iterate over the collection
-     *
-     * @param callable(K, V): void $callback The callback function
-     */
+    /** @param callable(K, V): void $callback */
     public function forEach(callable $callback): void
     {
         foreach ($this->scalars as $pair) {
@@ -300,12 +273,10 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Fold the collection to a single value using the given reducer
-     *
      * @template U
-     * @param callable(U, K, V): U $reducer The reducer to apply to each entry
-     * @param U $initial The initial value for the reduction
-     * @return U The result of the reduction
+     * @param callable(U, K, V): U $reducer
+     * @param U $initial
+     * @return U
      */
     public function fold(callable $reducer, mixed $initial): mixed
     {
@@ -328,9 +299,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Get the value associated with a key
-     *
-     * @param K $key The key to retrieve the value for
+     * @param K $key
      * @return Option<V>
      */
     public function get(mixed $key): Option
@@ -355,10 +324,10 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Add a key-value pair into the map
+     * Replaces the value if the key exists.
      *
-     * @param K $key The key to insert
-     * @param V $value The value to insert
+     * @param K $key
+     * @param V $value
      * @return self<K, V>
      */
     public function add(mixed $key, mixed $value): self
@@ -377,9 +346,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Remove a key-value pair from the map
-     *
-     * @param K $key The key of the pair to remove
+     * @param K $key
      * @return self<K, V>
      */
     public function remove(mixed $key): self
@@ -409,20 +376,12 @@ final readonly class Map implements \Countable, \IteratorAggregate
         return new self($newScalars, $this->objects);
     }
 
-    /**
-     * Check if the collection is empty
-     *
-     */
     public function isEmpty(): bool
     {
         return \count($this->scalars) === 0 && \count($this->objects) === 0;
     }
 
-    /**
-     * Return a set of all keys in the map
-     *
-     * @return Set<K>
-     */
+    /** @return Set<K> */
     public function keys(): Set
     {
         /** @var array<K> $keys */
@@ -441,11 +400,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
         return Set::ofArray($keys);
     }
 
-    /**
-     * Return a sequence of all values in the map
-     *
-     * @return Sequence<V>
-     */
+    /** @return Sequence<V> */
     public function values(): Sequence
     {
         $values = [];
@@ -462,9 +417,9 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Check if the map is equal to another map
+     * Same keys, values compared with ===.
      *
-     * @param self<K, V> $other The map to compare with
+     * @param self<K, V> $other
      */
     public function eq(self $other): bool
     {
@@ -499,9 +454,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Find the first key-value pair in the map (if any) that satisfies the given predicate
-     *
-     * @param callable(K, V): bool $predicate The predicate to apply to each key-value pair
+     * @param callable(K, V): bool $predicate
      * @return Option<Pair<K, V>>
      */
     public function find(callable $predicate): Option
@@ -528,9 +481,9 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Append all key-value pairs from another map to this map
+     * $other wins on shared keys.
      *
-     * @param self<K, V> $other The map to append
+     * @param self<K, V> $other
      * @return self<K, V>
      */
     public function append(self $other): self
@@ -550,17 +503,11 @@ final readonly class Map implements \Countable, \IteratorAggregate
         return new self($newScalars, $newObjects);
     }
 
-    /**
-     * Return the length of the map
-     */
     public function size(): int
     {
         return \count($this->scalars) + \count($this->objects);
     }
 
-    /**
-     * Returns the number of entries (implements Countable).
-     */
     #[\Override]
     public function count(): int
     {
@@ -568,8 +515,6 @@ final readonly class Map implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Returns an iterator over key-value pairs (implements IteratorAggregate).
-     *
      * @return \Generator<int, array{K, V}>
      * @psalm-suppress ImpureMethodCall
      */
@@ -587,11 +532,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
         }
     }
 
-    /**
-     * Convert the map to an array
-     *
-     * @return array<array{K, V}>
-     */
+    /** @return array<array{K, V}> */
     public function toArray(): array
     {
         /** @var array<array{K, V}> $result */

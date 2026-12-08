@@ -6,9 +6,7 @@ namespace Opal\Process;
 
 use Opal\Type\Str;
 
-/**
- * @psalm-immutable
- */
+/** @psalm-immutable */
 final readonly class Status {
     private Str $command;
     private int $pid;
@@ -39,9 +37,7 @@ final readonly class Status {
         $this->stopSignal = $stopSignal;
     }
 
-    /**
-     * @param resource $resource
-     */
+    /** @param resource $resource */
     public static function of(
         $resource,
     ): self {

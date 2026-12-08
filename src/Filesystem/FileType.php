@@ -5,10 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Filesystem;
 
 /**
- * Represents the type of a filesystem entry.
- *
- * If a path is a symbolic link, it will be reported as Symlink regardless
- * of what the link points to.
+ * A symlink is reported as Symlink whatever its target.
  *
  * @psalm-immutable
  */
@@ -19,11 +16,6 @@ enum FileType
     case Symlink;
 
     /**
-     * Determine the file type of a path.
-     *
-     * Uses lstat-level checks to correctly identify symlinks
-     * before checking for regular files or directories.
-     *
      * @psalm-pure
      * @psalm-suppress ImpureFunctionCall
      */
@@ -43,12 +35,8 @@ enum FileType
     }
 
     /**
-     * Determine the file type from a stat mode value.
+     * A stat() mode cannot show a symlink: use an lstat() mode or of().
      *
-     * Symlinks cannot be reliably detected from stat() mode alone;
-     * use lstat() or is_link() for symlink detection.
-     *
-     * @param int $mode The mode value from stat()
      * @psalm-pure
      */
     public static function ofMode(int $mode): self
@@ -64,25 +52,16 @@ enum FileType
         return self::RegularFile;
     }
 
-    /**
-     * Determine if the file type is a regular file.
-     */
     public function isFile(): bool
     {
         return $this === self::RegularFile;
     }
 
-    /**
-     * Determine if the file type is a directory.
-     */
     public function isDir(): bool
     {
         return $this === self::Directory;
     }
 
-    /**
-     * Determine if the file type is a symbolic link.
-     */
     public function isSymLink(): bool
     {
         return $this === self::Symlink;

@@ -4,11 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Process;
 
-/**
- * Represents a file descriptor in a process.
- *
- * @psalm-immutable
- */
+/** @psalm-immutable */
 final readonly class FileDescriptor
 {
     private int $number;
@@ -18,33 +14,25 @@ final readonly class FileDescriptor
         $this->number = $number;
     }
 
-    /**
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function stdin(): self
     {
         return new self(0);
     }
 
-    /**
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function stdout(): self
     {
         return new self(1);
     }
 
-    /**
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function stderr(): self
     {
         return new self(2);
     }
 
-    /**
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function custom(int $number): self
     {
         return new self($number);

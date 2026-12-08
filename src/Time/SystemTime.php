@@ -14,11 +14,7 @@ use Time\Duration;
 use Time\TimeException;
 
 /**
- * An immutable representation of a system time, representing a specific moment in time.
- *
- * SystemTime represents time as seconds since the Unix epoch (1970-01-01 00:00:00 UTC)
- * with nanosecond precision. It provides methods for time arithmetic, comparisons,
- * and conversions to/from PHP's DateTimeImmutable.
+ * Instant at or after the Unix epoch, in seconds and nanoseconds.
  *
  * @psalm-immutable
  */
@@ -35,12 +31,7 @@ final readonly class SystemTime {
     }
 
     /**
-     * Creates a new SystemTime instance from a Unix timestamp.
-     *
-     * The timestamp represents seconds since the Unix epoch (1970-01-01 00:00:00 UTC).
-     *
-     * @param int<0, max> $timestamp The Unix timestamp in seconds
-     * @return self The SystemTime instance
+     * @param int<0, max> $timestamp
      * @psalm-pure
      */
     public static function ofTimestamp(int $timestamp): self
@@ -49,12 +40,8 @@ final readonly class SystemTime {
     }
 
     /**
-     * Creates a new SystemTime instance representing the current system time.
+     * Whole microseconds, from gettimeofday(): the last three digits of nanos() are 0.
      *
-     * Uses PHP's gettimeofday(), which gives whole microseconds: the last 3 digits
-     * of the nanoseconds are always zero.
-     *
-     * @return self The current system time
      * @psalm-pure
      * @psalm-suppress ImpureFunctionCall
      */
@@ -64,37 +51,18 @@ final readonly class SystemTime {
         return new self($seconds, $micros * self::NANOS_PER_MICRO);
     }
 
-    /**
-     * Creates a new SystemTime instance representing the Unix epoch.
-     *
-     * The Unix epoch is 1970-01-01 00:00:00 UTC, which is timestamp 0.
-     *
-     * @return self The Unix epoch time (timestamp 0)
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function unixEpoch(): self {
         return new self(0, 0);
     }
 
-    /**
-     * Returns a SystemTime representing the maximum possible value.
-     *
-     * @return self The maximum system time
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function max(): self
     {
         return new self(\PHP_INT_MAX, self::NANOS_PER_SECOND - 1);
     }
 
-    /**
-     * Creates a SystemTime from a PHP DateTimeImmutable object.
-     *
-     * The underlying time must be at or after the Unix epoch (1970-01-01 00:00:00 UTC).
-     *
-     * @param \DateTimeImmutable $datetime The DateTimeImmutable to convert
-     * @return Result<SystemTime, TimeBeforeUnixEpoch> The SystemTime or an error if before Unix epoch
-     */
+    /** @return Result<SystemTime, TimeBeforeUnixEpoch> */
     public static function ofDateTimeImmutable(\DateTimeImmutable $datetime): Result
     {
         $timestamp = (int)$datetime->format('U');
@@ -109,31 +77,20 @@ final readonly class SystemTime {
         return Result::ok(new self($timestamp, $nanos));
     }
 
-    /**
-     * Gets the seconds component of this time (seconds since Unix epoch).
-     *
-     * @return int The seconds since Unix epoch
-     */
     public function seconds(): int
     {
         return $this->seconds;
     }
 
-    /**
-     * Gets the nanoseconds component of this time (the fractional part of the second).
-     *
-     * @return int The nanoseconds part (always less than 1 billion)
-     */
     public function nanos(): int
     {
         return $this->nanos;
     }
 
     /**
-     * Calculates the duration between this time and an earlier time.
+     * TimeOverflow when the gap exceeds the range of Time\Duration, about 292 years.
      *
-     * @param SystemTime $earlier The earlier time
-     * @return Result<Duration, TimeReversal|TimeOverflow> TimeOverflow when the gap exceeds the range of Time\Duration (about 292 years)
+     * @return Result<Duration, TimeReversal|TimeOverflow>
      */
     public function durationSince(self $earlier): Result
     {
@@ -157,9 +114,9 @@ final readonly class SystemTime {
     }
 
     /**
-     * Returns the duration between the current time and this time.
+     * SystemTime::now()->durationSince($this).
      *
-     * @return Result<Duration, TimeReversal|TimeOverflow> The duration since this time
+     * @return Result<Duration, TimeReversal|TimeOverflow>
      */
     public function elapsed(): Result
     {
@@ -167,10 +124,9 @@ final readonly class SystemTime {
     }
 
     /**
-     * Adds a duration to this SystemTime. A negative duration moves the time backwards.
+     * A negative duration moves the time backwards.
      *
-     * @param Duration $duration The duration to add
-     * @return Result<self, TimeOverflow|TimeUnderflow> A Result containing the new SystemTime or an error
+     * @return Result<self, TimeOverflow|TimeUnderflow>
      */
     public function add(Duration $duration): Result
     {
@@ -178,78 +134,43 @@ final readonly class SystemTime {
     }
 
     /**
-     * Subtracts a duration from this SystemTime. A negative duration moves the time forwards.
+     * A negative duration moves the time forwards.
      *
-     * @param Duration $duration The duration to subtract
-     * @return Result<SystemTime, TimeOverflow|TimeUnderflow> The new SystemTime or an error
+     * @return Result<SystemTime, TimeOverflow|TimeUnderflow>
      */
     public function sub(Duration $duration): Result
     {
         return $this->shift($duration, -1);
     }
 
-    /**
-     * Checks if this time is equal to another time.
-     *
-     * @param SystemTime $other The other time to compare with
-     * @return bool True if the times are equal
-     */
     public function eq(self $other): bool
     {
         return $this->seconds === $other->seconds && $this->nanos === $other->nanos;
     }
 
-    /**
-     * Checks if this time is less than (earlier than) another time.
-     *
-     * @param SystemTime $other The other time to compare with
-     * @return bool True if this time is earlier
-     */
     public function lt(self $other): bool
     {
         return $this->seconds < $other->seconds ||
             ($this->seconds === $other->seconds && $this->nanos < $other->nanos);
     }
 
-    /**
-     * Checks if this time is less than or equal to another time.
-     *
-     * @param SystemTime $other The other time to compare with
-     * @return bool True if this time is earlier or equal
-     */
     public function le(self $other): bool
     {
         return $this->lt($other) || $this->eq($other);
     }
 
-    /**
-     * Checks if this time is greater than (later than) another time.
-     *
-     * @param SystemTime $other The other time to compare with
-     * @return bool True if this time is later
-     */
     public function gt(self $other): bool
     {
         return $this->seconds > $other->seconds ||
             ($this->seconds === $other->seconds && $this->nanos > $other->nanos);
     }
 
-    /**
-     * Checks if this time is greater than or equal to another time.
-     *
-     * @param SystemTime $other The other time to compare with
-     * @return bool True if this time is later or equal
-     */
     public function ge(self $other): bool
     {
         return $this->gt($other) || $this->eq($other);
     }
 
-    /**
-     * Converts this SystemTime to a PHP DateTimeImmutable object.
-     *
-     * @return Result<\DateTimeImmutable, DateTimeConversionFailed> The DateTimeImmutable representation
-     */
+    /** @return Result<\DateTimeImmutable, DateTimeConversionFailed> */
     public function toDateTimeImmutable(): Result
     {
         $microseconds = \intdiv($this->nanos, 1000);

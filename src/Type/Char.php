@@ -8,9 +8,7 @@ use Opal\Type\Char\Exception\InvalidCharacter;
 use Opal\Type\Char\Exception\InvalidDigit;
 
 /**
- * An immutable Unicode character (single codepoint, not a grapheme cluster).
- *
- * Classification methods use IntlChar for full Unicode support.
+ * Single Unicode code point, not a grapheme cluster. Classification uses IntlChar.
  *
  * @psalm-immutable
  */
@@ -34,16 +32,14 @@ final readonly class Char
         return $this->value;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function __debugInfo(): array
     {
         return ['Char' => $this->value];
     }
 
     /**
-     * Create a Char from a single-character string
+     * Throws InvalidCharacter unless $value is exactly one character.
      *
      * @psalm-pure
      */
@@ -53,10 +49,8 @@ final readonly class Char
     }
 
     /**
-     * Create a Char from a digit (0-9)
-     *
-     * @param int<0, 9>|Integer $digit A digit between 0 and 9
-     * @throws InvalidDigit If the digit is not between 0 and 9
+     * @param int<0, 9>|Integer $digit
+     * @throws InvalidDigit
      */
     public static function ofDigit(int | Integer $digit): self
     {
@@ -69,133 +63,89 @@ final readonly class Char
         return new self(\chr($digit + 48));
     }
 
-    /**
-     * Check if the character is alphabetic (Unicode-aware)
-     */
     public function isAlphabetic(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isalpha($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is a digit (Unicode-aware)
-     */
     public function isDigit(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isdigit($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is alphanumeric (Unicode-aware)
-     */
     public function isAlphanumeric(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isalnum($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is whitespace (Unicode-aware)
-     */
+    /** ICU definition: the no-break spaces U+00A0 and U+FEFF are not whitespace. */
     public function isWhitespace(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isWhitespace($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is lowercase (Unicode-aware)
-     */
     public function isLowercase(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::islower($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is uppercase (Unicode-aware)
-     */
     public function isUppercase(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isupper($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is punctuation (Unicode-aware)
-     */
     public function isPunctuation(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::ispunct($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is a control character (Unicode-aware)
-     */
     public function isControl(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::iscntrl($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is printable (Unicode-aware)
-     */
     public function isPrintable(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isprint($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is a hexadecimal digit (Unicode-aware)
-     */
     public function isHexadecimal(): bool
     {
         /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isxdigit($this->codepoint()) === true;
     }
 
-    /**
-     * Check if the character is ASCII (codepoint < 128)
-     */
+    /** Code point below 128. */
     public function isAscii(): bool
     {
         return \mb_ord($this->value, self::UTF8) < 128;
     }
 
-    /**
-     * Convert the character to uppercase
-     */
     public function toUppercase(): self
     {
         return new self(\mb_strtoupper($this->value, self::UTF8));
     }
 
-    /**
-     * Convert the character to lowercase
-     */
     public function toLowercase(): self
     {
         return new self(\mb_strtolower($this->value, self::UTF8));
     }
 
-    /**
-     * Get the raw string value
-     */
     public function toString(): string
     {
         return $this->value;
     }
 
-    /**
-     * Get the Unicode codepoint of this character
-     *
-     * @psalm-suppress ImpureMethodCall
-     */
+    /** @psalm-suppress ImpureMethodCall */
     private function codepoint(): int
     {
         /** @var int Constructor validates single character, so ord() cannot return null */

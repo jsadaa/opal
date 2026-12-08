@@ -7,28 +7,20 @@ namespace Opal\Process;
 use Opal\Collection\Map;
 use Opal\Option\Option;
 
-/**
- * Immutable collection of process stream descriptors.
- *
- * Uses int keys (file descriptor numbers) for Map compatibility.
- *
- * @psalm-immutable
- */
+/** @psalm-immutable */
 final readonly class ProcessStreams
 {
     /** @var Map<int, StreamDescriptor> */
     private Map $descriptors;
 
-    /**
-     * @param Map<int, StreamDescriptor> $descriptors
-     */
+    /** @param Map<int, StreamDescriptor> $descriptors */
     private function __construct(Map $descriptors)
     {
         $this->descriptors = $descriptors;
     }
 
     /**
-     * Creates default streams (stdin pipe, stdout pipe, stderr pipe).
+     * stdin, stdout and stderr as pipes.
      *
      * @psalm-pure
      */
@@ -44,11 +36,7 @@ final readonly class ProcessStreams
         );
     }
 
-    /**
-     * Creates streams that inherit from parent process.
-     *
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function inherit(): self
     {
         /** @var Map<int, StreamDescriptor> $map */
@@ -62,7 +50,7 @@ final readonly class ProcessStreams
     }
 
     /**
-     * Creates null streams (all redirected to /dev/null).
+     * All three to /dev/null.
      *
      * @psalm-pure
      */
@@ -106,16 +94,14 @@ final readonly class ProcessStreams
         );
     }
 
-    /**
-     * @return Option<StreamDescriptor>
-     */
+    /** @return Option<StreamDescriptor> */
     public function get(FileDescriptor $fd): Option
     {
         return $this->descriptors->get($fd->toInt());
     }
 
     /**
-     * Converts to PHP's proc_open descriptor array format.
+     * In the proc_open() format.
      *
      * @return array<int, array|resource>
      */

@@ -1,237 +1,103 @@
 # Result
 
-`Result<T, E>` represents either success (`Ok<T>`) or failure (`Err<E>`). It makes error handling explicit and composable — errors propagate through pipelines instead of unwinding the stack.
+`Result<T, E>` is either a success, `Ok(value)`, or a failure, `Err(error)`. Opal returns it for every failure the caller is expected to handle; [design.md](./design.md#when-to-throw-vs-when-to-return-result) says what throws instead.
 
-## Table of Contents
+`T` and `E` are covariant, and `Result::ok()` returns `Result<T, never>`, `Result::err()` `Result<never, E>`: both fit a declared `Result<T, E>` without a cast.
 
-- [Creation](#creation)
-- [Pattern Matching](#pattern-matching)
-- [Value Extraction](#value-extraction)
-- [Transformation](#transformation)
-- [Composition](#composition)
-- [Bridging to Option](#bridging-to-option)
-- [Best Practices](#best-practices)
+Prefer `match()`, `unwrapOr()` or `unwrapOrElse()` to `unwrap()`. Keep `unwrap()` for cases where `Err` is a bug. Prefer specific error classes to strings or `\Exception`.
 
-## Creation
+## Create
 
-### Ok / Err
+| Method                        | Returns                 | Notes                                               |
+| ----------------------------- | ----------------------- | --------------------------------------------------- |
+| `Result::ok(T $value)`        | `Result<T, never>`      |                                                     |
+| `Result::err(E $error)`       | `Result<never, E>`      |                                                     |
+| `Result::from(callable(): T)` | `Result<T, \Throwable>` | `Err` holds any `Throwable` thrown by the callback. |
 
-```php
-$ok = Result::ok(42);
-$err = Result::err(new NotFoundException('User not found'));
-```
+## Check and extract
 
-### From Callable
+| Method                                           | Returns | Notes                          |
+| ------------------------------------------------ | ------- | ------------------------------ |
+| `isOk()`, `isErr()`                              | `bool`  |                                |
+| `isOkAnd(callable(T): bool)`                     | `bool`  | `false` on `Err`.              |
+| `isErrAnd(callable(E): bool)`                    | `bool`  | `false` on `Ok`.               |
+| `match(callable(T): U $ok, callable(E): V $err)` | `U\|V`  |                                |
+| `unwrap()`                                       | `T`     | Throws `UnwrapError` on `Err`. |
+| `unwrapErr()`                                    | `E`     | Throws `UnwrapError` on `Ok`.  |
+| `unwrapOr(T $default)`                           | `T`     |                                |
+| `unwrapOrElse(callable(): T)`                    | `T`     | Lazy `unwrapOr()`.             |
 
-The bridge between PHP's exception-based error handling and Result. Catches any `Throwable` and wraps it in `Err`.
+## Transform
 
-```php
-$result = Result::from(fn() => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
-// Result<array, \JsonException>
+| Method                                      | Returns        | Notes                                                                                                                                 |
+| ------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `map(callable(T): U)`                       | `Result<U, E>` |                                                                                                                                       |
+| `mapErr(callable(E): F)`                    | `Result<T, F>` |                                                                                                                                       |
+| `mapOr(callable(T): U, U $default)`         | `U`            |                                                                                                                                       |
+| `mapOrElse(callable(T): U, callable(E): U)` | `U`            | The second callback receives the error.                                                                                               |
+| `flatMap(callable(T): Result<U, E>)`        | `Result<U, E>` | For a callback that returns a Result. A chain stops at the first `Err`.                                                               |
+| `flatten()`                                 | `Result<T, E>` | `Ok(Ok(x))` gives `Ok(x)`; `Ok(Err(e))` and `Err(Err(e))` give `Err(e)`. An `Err` never becomes `Ok`: `Err(Ok(x))` is returned as is. |
+| `inspect(callable(T): void)`                | `Result<T, E>` | Runs the callback on `Ok`, returns the Result unchanged.                                                                              |
+| `inspectErr(callable(E): void)`             | `Result<T, E>` | Same on `Err`.                                                                                                                        |
+| `or(Result<T, E> $other)`                   | `Result<T, E>` | `$other` if `Err`.                                                                                                                    |
+| `orElse(callable(E): Result<T, F>)`         | `Result<T, F>` | Lazy `or()`; the callback receives the error.                                                                                         |
+| `toOption()`                                | `Option<T>`    | Drops the error.                                                                                                                      |
 
-// Chain with other Result operations
-$name = Result::from(fn() => $pdo->query('SELECT name FROM users LIMIT 1'))
-    ->map(fn(\PDOStatement $stmt) => $stmt->fetchColumn());
-```
+`Option::toResult()` goes the other way.
 
-## Pattern Matching
+## Examples
 
-### match()
-
-Forces you to handle both cases — the safest way to consume a Result.
-
-```php
-$result->match(
-    fn(User $user) => "Found: {$user->getName()}",
-    fn(\Throwable $e) => "Error: {$e->getMessage()}",
-);
-```
-
-### Predicates
-
-```php
-$result->isOk();                                    // bool
-$result->isErr();                                   // bool
-$result->isOkAnd(fn(int $n) => $n > 0);             // true only if Ok AND predicate holds
-$result->isErrAnd(fn($e) => $e instanceof Timeout); // true only if Err AND predicate holds
-```
-
-## Value Extraction
+Validate input step by step, then handle both outcomes:
 
 ```php
-// Throws UnwrapError if Err — use only when you're certain
-$value = $result->unwrap();
-$error = $result->unwrapErr();
+use Opal\Io\IO;
+use Opal\Result\Result;
+use Opal\Type\Str;
 
-// Safe extraction with a default
-$port = $result->unwrapOr(3000);
-
-// Lazy default — computed only if Err
-$port = $result->unwrapOrElse(fn() => computeDefault());
-```
-
-> [!TIP]
-> Prefer `match()`, `unwrapOr()`, or `unwrapOrElse()` over `unwrap()`. Reserve `unwrap()` for cases where `Err` is a programming error.
-
-## Transformation
-
-### map() / mapErr()
-
-`map()` transforms the success value; `mapErr()` transforms the error. Neither is called on the wrong variant.
-
-```php
-$doubled = Result::ok(21)->map(fn(int $n) => $n * 2); // Ok(42)
-
-// Normalize error types across layers
-$result = Json::decode($input)
-    ->mapErr(fn(JsonDecodingError $e) => new AppError('Invalid config: ' . $e->getMessage()));
-```
-
-### mapOr() / mapOrElse()
-
-Transform and extract in one step.
-
-```php
-$length = $result->mapOr(fn(string $s) => strlen($s), 0);
-
-// mapOrElse: the fallback receives the error
-$message = $result->mapOrElse(
-    fn(User $u) => "Welcome, {$u->getName()}",
-    fn($error) => "Error: {$error->getMessage()}",
-);
-```
-
-### flatten()
-
-Unwraps one level of nesting: `Result<Result<T, E>, E>` becomes `Result<T, E>`.
-
-```php
-$nested = Result::ok(Result::ok(42));
-$flat = $nested->flatten(); // Ok(42)
-```
-
-### inspect() / inspectErr()
-
-Execute a side effect without changing the Result. Useful for logging.
-
-```php
-$result
-    ->inspect(fn(User $user) => $logger->info("Found user {$user->getId()}"))
-    ->inspectErr(fn($e) => $logger->error("Lookup failed: {$e->getMessage()}"));
-```
-
-## Composition
-
-### flatMap() — Railway-Oriented Programming
-
-The core of composing failable operations. If any step returns `Err`, all subsequent steps are skipped — like Rust's `?` operator.
-
-```php
-// Without flatMap: deeply nested
-$result = validateUsername($input)
-    ->match(fn($name) => validateEmail($email)
-        ->match(
-            fn($email) => Result::ok(['name' => $name, 'email' => $email]),
-            fn($e) => Result::err($e),
-        ),
-    fn($e) => Result::err($e),
-);
-
-// With flatMap: flat pipeline
-$result = validateUsername($input)
-    ->flatMap(fn(string $name) => validateEmail($email)
-        ->map(fn(string $email) => ['name' => $name, 'email' => $email]),
-    );
-```
-
-Use `flatMap()` when the callback returns a `Result`. Use `map()` when it returns a plain value.
-
-**Arithmetic chaining:**
-
-```php
-// Each division can fail — the chain short-circuits at the first Err
-$result = Integer::of(100)
-    ->div(2)                                    // Result::ok(Integer(50))
-    ->flatMap(fn(Integer $n) => $n->div(5))     // Result::ok(Integer(10))
-    ->flatMap(fn(Integer $n) => $n->div(0));    // Result::err(DivisionByZero)
-```
-
-**File operations pipeline:**
-
-```php
-$result = File::withCreate(
-    '/path/to/config.json',
-    fn(File $file): Result => $file
-        ->write('{"debug": true}')
-        ->flatMap(fn(int $bytes) => $file->setPermissions(Permissions::of(0644))),
-);
-```
-
-**Input validation pipeline:**
-
-```php
-$result = Str::of($userInput)
+Str::of($input)
     ->parseInt() // Result<int, ParseError>
-    ->flatMap(fn(int $n) => $n > 0
+    ->flatMap(fn(int $n) => $n >= 1 && $n <= 65535
         ? Result::ok($n)
-        : Result::err('Must be positive'),
+        : Result::err(new InvalidPort($n)),
     )
-    ->flatMap(fn(int $n) => $n <= 100
-        ? Result::ok($n)
-        : Result::err('Must be at most 100'),
+    ->map(fn(int $port) => "http://localhost:{$port}")
+    ->match(
+        fn(string $url) => IO::println('Listening on {}', $url),
+        fn(\Throwable $e) => IO::eprintln('Invalid port: {}', $e->getMessage()),
     );
-
-$result->match(
-    fn(int $value) => IO::println('Valid: {}', $value),
-    fn($error) => IO::eprintln('Invalid: {}', $error),
-);
 ```
 
-### or() / orElse()
-
-Provide a fallback when `Err`.
+Read a file, fall back to a default one, decode it:
 
 ```php
-// Fallback chain: try primary, then secondary, then default
-$config = File::withOpen('config.json', fn(File $file): Result => $file->readAll())
-    ->orElse(fn() => File::withOpen('config.default.json', fn(File $file): Result => $file->readAll()))
-    ->orElse(fn() => Result::ok(Str::of('{}')));
+use Opal\Filesystem\File;
+use Opal\Json\Json;
+
+$config = File::readString('config.json')
+    ->orElse(fn() => File::readString('config.default.json'))
+    ->flatMap(Json::decode(...)); // Result<mixed, FileNotFound|InvalidFileType|ReadFailed|JsonDecodingError>
 ```
 
-### Working with collections
+Convert errors at a layer boundary and log them:
 
 ```php
-$ids = Sequence::of(1, 2, 3, 4);
-
-// Find users, keep only successful lookups
-$users = $ids
-    ->map(fn(int $id) => findUser($id)) // Sequence<Result<User, Error>>
-    ->filter(fn(Result $result) => $result->isOk())
-    ->map(fn(Result $result) => $result->unwrap());
+$settings = Json::decode($raw)
+    ->mapErr(fn(JsonDecodingError $e) => new ConfigError($e->getMessage()))
+    ->inspectErr(fn(ConfigError $e) => $logger->error($e->getMessage()));
 ```
 
-## Bridging to Option
-
-Drop the error and keep only presence/absence:
+Wrap code that throws:
 
 ```php
-$option = $result->toOption(); // Ok(42) -> Some(42), Err(...) -> None
+$rows = Result::from(fn() => $pdo->query('SELECT id FROM users')->fetchAll()); // Result<array, \Throwable>
 ```
 
-The reverse — `Option` to `Result` — is `toResult()` on Option (see [Option docs](./option.md#bridging-to-result)).
+Keep the successful results of a batch:
 
-## Best Practices
+```php
+use Opal\Collection\Sequence;
 
-**Do:**
-
-- Use `Result` for operations that can fail with a reason
-- Make error types specific and informative
-- Use `match()` to handle both paths explicitly
-- Use `flatMap()` to chain failable operations
-- Use `mapErr()` to normalize error types at layer boundaries
-
-**Avoid:**
-
-- `unwrap()` unless `Err` is a bug
-- Overly generic error types (`string`, `\Exception`) — typed errors are more useful
-- Converting exceptions to `Result` when exceptions are the right tool (see [Design: When to Throw](./design.md#when-to-throw-vs-when-to-return-result))
+$users = Sequence::of(1, 2, 3)
+    ->map(fn(int $id) => $repo->load($id))       // Sequence<Result<User, UserNotFound>>
+    ->filterMap(fn(Result $r) => $r->toOption()); // Sequence<User>
+```

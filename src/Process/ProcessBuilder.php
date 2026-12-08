@@ -14,11 +14,7 @@ use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Result\Result;
 use Opal\Type\Str;
 
-/**
- * Immutable builder for creating processes.
- *
- * @psalm-immutable
- */
+/** @psalm-immutable */
 final readonly class ProcessBuilder
 {
     private Str $command;
@@ -51,6 +47,8 @@ final readonly class ProcessBuilder
     }
 
     /**
+     * Piped streams, current directory, inherited environment.
+     *
      * @psalm-suppress ImpureFunctionCall
      */
     public static function of(string | Str $command): self
@@ -79,9 +77,7 @@ final readonly class ProcessBuilder
         );
     }
 
-    /**
-     * @param array<string>|Sequence<Str> $args
-     */
+    /** @param array<string>|Sequence<Str> $args */
     public function withArgs($args): self
     {
         /** @psalm-suppress ImpureFunctionCall */
@@ -111,6 +107,7 @@ final readonly class ProcessBuilder
         );
     }
 
+    /** Added on top of the inherited environment. */
     public function withEnv(string | Str $key, string | Str $value): self
     {
         return new self(
@@ -138,6 +135,7 @@ final readonly class ProcessBuilder
         );
     }
 
+    /** Stops inheriting; keeps the variables set with withEnv(). */
     public function withoutInheritEnv(): self
     {
         return new self(
@@ -150,6 +148,7 @@ final readonly class ProcessBuilder
         );
     }
 
+    /** Drops the variables set so far and stops inheriting. */
     public function clearEnv(): self
     {
         return new self(
@@ -216,8 +215,6 @@ final readonly class ProcessBuilder
     }
 
     /**
-     * Spawns the process.
-     *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      *
@@ -257,11 +254,7 @@ final readonly class ProcessBuilder
         return Result::ok(Process::ofHandle($handle, $typedPipes));
     }
 
-    /**
-     * Builds the command as an array for proc_open (bypass_shell mode).
-     *
-     * @return array<int, string>
-     */
+    /** @return array<int, string> */
     private function buildCommandArray(): array
     {
         /** @psalm-suppress ImpureFunctionCall */
@@ -277,9 +270,7 @@ final readonly class ProcessBuilder
         return [$this->command->toString(), ...$args];
     }
 
-    /**
-     * @return array<string, string>|null
-     */
+    /** @return array<string, string>|null */
     private function buildEnvironmentArray(): ?array
     {
         if (!$this->inheritEnv && $this->environment->isEmpty()) {

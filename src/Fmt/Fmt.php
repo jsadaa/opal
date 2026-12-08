@@ -9,26 +9,17 @@ use Opal\Result\Result;
 use Opal\Type\Str;
 
 /**
- * String formatting with positional and named placeholders.
- *
- * Inspired by Rust's `format!` macro, adapted to PHP's ecosystem.
- * Positional placeholders `{}` consume arguments in order.
- * Named placeholders `{name}` use PHP named arguments.
- * Literal braces are escaped as `{{` and `}}`.
+ * {} and {name} formatting, after Rust's format!. {{ and }} are literal braces.
  *
  * @psalm-immutable
  */
 final readonly class Fmt
 {
     /**
-     * Formats a string template with positional or named arguments.
+     * Throws on a missing positional argument, or on an argument that is neither scalar, null nor Stringable.
+     * An unknown named placeholder stays as is; extra positional arguments are ignored.
      *
-     * Arguments must be scalar types or implement \Stringable.
-     *
-     * @param string $template The format template
-     * @param mixed ...$args The values to interpolate (positional and/or named)
-     * @throws FormatError If a placeholder cannot be resolved or not enough positional arguments
-     * @return Str A new Str instance with placeholders replaced
+     * @throws FormatError
      */
     public static function str(string $template, mixed ...$args): Str
     {
@@ -42,12 +33,8 @@ final readonly class Fmt
     }
 
     /**
-     * Formats a string template with positional or named arguments, returning a Result.
+     * Like str(), with Err(FormatError) instead of an exception.
      *
-     * Same behavior as str() but returns Err(FormatError) instead of throwing.
-     *
-     * @param string $template The format template
-     * @param mixed ...$args The values to interpolate (positional and/or named)
      * @return Result<Str, FormatError>
      */
     public static function tryStr(string $template, mixed ...$args): Result
@@ -136,14 +123,7 @@ final readonly class Fmt
         return Result::ok(Str::of($result));
     }
 
-    /**
-     * Resolves a format argument to its string representation, or null on failure.
-     *
-     * @param mixed $value The value to resolve
-     * @return string|null The string representation, or null if the value cannot be converted
-     *
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     private static function tryResolveArg(mixed $value): ?string
     {
         if ($value instanceof \Stringable) {

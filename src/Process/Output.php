@@ -6,9 +6,7 @@ namespace Opal\Process;
 
 use Opal\Type\Str;
 
-/**
- * @psalm-immutable
- */
+/** @psalm-immutable */
 final readonly class Output
 {
     private function __construct(
@@ -17,9 +15,7 @@ final readonly class Output
         private Status $status,
     ) {}
 
-    /**
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function of(
         Str $stdout,
         Str $stderr,
@@ -53,6 +49,7 @@ final readonly class Output
         return $this->status->isFailure();
     }
 
+    /** stdout on success, stderr on failure. */
     public function toString(): string
     {
         return $this->isSuccess() ? $this->stdout->toString() : $this->stderr->toString();

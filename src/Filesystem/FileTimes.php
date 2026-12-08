@@ -8,39 +8,25 @@ use Opal\Option\Option;
 use Opal\Time\SystemTime;
 
 /**
- * Represents the various timestamps that can be set on a file.
- *
- * This class provides a way to specify timestamps for files without directly
- * modifying the file. It allows to create timestamp collections for
- * access time, modification time, and creation time that can later be
- * applied to a file using File::setTimes().
- *
- * Creation time is only supported on certain platforms (Windows, macOS)
- * and may be ignored on Unix/Linux systems.
+ * Timestamps for File::setTimes(), which leaves the unset ones unchanged.
  *
  * @psalm-immutable
  */
 final readonly class FileTimes
 {
-    /**
-     * @var Option<SystemTime> The access time to set
-     */
+    /** @var Option<SystemTime> */
     private Option $accessed;
 
-    /**
-     * @var Option<SystemTime> The modified time to set
-     */
+    /** @var Option<SystemTime> */
     private Option $modified;
 
-    /**
-     * @var Option<SystemTime> The creation time to set (only used on certain platforms)
-     */
+    /** @var Option<SystemTime> */
     private Option $created;
 
     /**
-     * @param Option<SystemTime> $accessed The access time to set
-     * @param Option<SystemTime> $modified The modified time to set
-     * @param Option<SystemTime> $created The creation time to set (only used on certain platforms)
+     * @param Option<SystemTime> $accessed
+     * @param Option<SystemTime> $modified
+     * @param Option<SystemTime> $created
      */
     private function __construct(
         Option $accessed,
@@ -53,12 +39,8 @@ final readonly class FileTimes
     }
 
     /**
-     * Create a new FileTimes with no times set
+     * No time set: File::setTimes() then changes nothing.
      *
-     * Using the resulting FileTimes in File::setTimes() will not modify any timestamps.
-     * This serves as the starting point for creating a customized set of timestamps.
-     *
-     * @return self New FileTimes instance with no times set
      * @psalm-pure
      */
     public static function new(): self
@@ -66,68 +48,35 @@ final readonly class FileTimes
         return new self(Option::none(), Option::none(), Option::none());
     }
 
-    /**
-     * Set the last access time
-     *
-     * @param SystemTime $time The new access time
-     * @return self A new FileTimes with the access time set
-     */
     public function withAccessed(SystemTime $time): self
     {
         return new self(Option::some($time), $this->modified, $this->created);
     }
 
-    /**
-     * Set the last modified time
-     *
-     * @param SystemTime $time The new modified time
-     * @return self A new FileTimes with the modified time set
-     */
     public function withModified(SystemTime $time): self
     {
         return new self($this->accessed, Option::some($time), $this->created);
     }
 
-    /**
-     * Set the creation time
-     *
-     * This is only supported on some platforms (Windows, macOS).
-     * On Unix/Linux systems, this setting may be ignored as the creation time
-     * is often not maintained or accessible.
-     *
-     * @param SystemTime $time The new creation time
-     * @return self A new FileTimes with the creation time set
-     */
+    /** Stored, but File::setTimes() ignores it: PHP cannot set a creation time. */
     public function withCreated(SystemTime $time): self
     {
         return new self($this->accessed, $this->modified, Option::some($time));
     }
 
-    /**
-     * Get the access time, if it was set
-     *
-     * @return Option<SystemTime> The access time, or None if not set
-     */
+    /** @return Option<SystemTime> */
     public function accessed(): Option
     {
         return $this->accessed;
     }
 
-    /**
-     * Get the modified time, if it was set
-     *
-     * @return Option<SystemTime> The modified time, or None if not set
-     */
+    /** @return Option<SystemTime> */
     public function modified(): Option
     {
         return $this->modified;
     }
 
-    /**
-     * Get the creation time, if it was set
-     *
-     * @return Option<SystemTime> The creation time, or None if not set
-     */
+    /** @return Option<SystemTime> */
     public function created(): Option
     {
         return $this->created;

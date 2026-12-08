@@ -13,34 +13,27 @@ use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use Time\Duration;
 
-/**
- * Non-blocking stream reader with timeout support.
- */
 final class StreamReader
 {
     /** @var resource */
     private $stream;
     private int $bufferSize;
 
-    /**
-     * @param resource $stream
-     */
+    /** @param resource $stream */
     private function __construct($stream, int $bufferSize)
     {
         $this->stream = $stream;
         $this->bufferSize = $bufferSize;
     }
 
-    /**
-     * @param resource $stream
-     */
+    /** @param resource $stream */
     public static function of($stream, int $bufferSize = 8192): self
     {
         return new self($stream, $bufferSize);
     }
 
     /**
-     * Reads all available data without blocking.
+     * Up to the buffer size, without waiting.
      *
      * @return Result<Str, StreamReadFailed>
      */
@@ -58,7 +51,7 @@ final class StreamReader
     }
 
     /**
-     * Reads until EOF or timeout using stream_select for efficiency.
+     * Until the end of the stream.
      *
      * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow|TimeUnderflow>
      */
@@ -103,7 +96,7 @@ final class StreamReader
     }
 
     /**
-     * Reads until a delimiter is found or timeout.
+     * Delimiter included; what was read if the stream ends first.
      *
      * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow|TimeUnderflow>
      */
@@ -152,17 +145,11 @@ final class StreamReader
         return Result::ok(Str::of($result));
     }
 
-    /**
-     * Checks if the stream has reached EOF.
-     */
     public function isEof(): bool
     {
         return \feof($this->stream);
     }
 
-    /**
-     * Closes the stream.
-     */
     public function close(): void
     {
         /**

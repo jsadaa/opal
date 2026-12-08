@@ -16,124 +16,71 @@ use Opal\Type\Str\Exception\ParseError;
 use Opal\Type\Str\Exception\RegexError;
 
 /**
- * A UTF-8 oriented string type with immutable operations.
- * Provides methods for handling UTF-8 encoded strings safely.
- *
- * NOTE: Str::of() performs zero validation and zero encoding conversion.
- * If you need to ensure valid UTF-8, use Str::isValidUtf8() to check
- * or Str::forceUtf8() to convert from another encoding.
+ * Immutable UTF-8 string. Sizes and positions count code points, not grapheme clusters.
+ * Str::of() neither validates nor converts: check with isValidUtf8(), convert with forceUtf8().
+ * Regex methods take a PCRE pattern with delimiters and add the u modifier when missing.
+ * The is*() checks are false on an empty string, except isAscii().
  *
  * @psalm-immutable
  */
 final readonly class Str implements \Stringable
 {
-    /**
-     * The UTF-8 encoding constant
-     */
     private const string UTF8 = 'UTF-8';
 
-    /**
-     * Unicode whitespace character class including all Unicode separators,
-     * standard whitespace, zero-width characters, and BOM.
-     */
+    /** Unicode separators, \s, zero-width characters and BOM. */
     private const string UNICODE_WHITESPACE = '[\p{Z}\s\x{200B}-\x{200D}\x{FEFF}]';
 
     private string $value;
 
-    /**
-     * Creates a new Str instance
-     *
-     * @param string $value The encoded string value
-     */
     private function __construct(string $value)
     {
         $this->value = $value;
     }
 
     #[\Override]
-    /**
-     * @return string The raw UTF-8 string
-     */
     public function __toString(): string
     {
         return $this->value;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function __debugInfo(): array
     {
         return ['Str' => $this->value];
     }
 
-    /**
-     * Creates a Str from a raw string, stored as-is without encoding validation.
-     *
-     * If the input is not valid UTF-8, mb_* operations may produce incorrect results.
-     * Use isValidUtf8() to verify, forceUtf8() to convert, normalize() for NFC/NFD/NFKC/NFKD.
-     *
-     * @param string $value The string value
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function of(
         string $value,
     ): self {
         return new self($value);
     }
 
-    /**
-     * Creates a new empty Str instance
-     *
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function new(): self
     {
         return new self('');
     }
 
-    /**
-     * Returns a new empty Str instance
-     *
-     */
     public function clear(): self
     {
         return self::new();
     }
 
-    /**
-     * Returns the number of Unicode code points in the string
-     *
-     * This counts code points, not grapheme clusters.
-     * A composed emoji may return 7 instead of the
-     * visually expected 1. Use normalize() before counting if needed.
-     *
-     * @return int The number of code points
-     */
     public function size(): int
     {
         return \mb_strlen($this->value, self::UTF8);
     }
 
-    /**
-     * Returns the length of the string in bytes
-     *
-     * @return int The number of bytes
-     */
     public function byteSize(): int
     {
         return \strlen($this->value);
     }
 
     /**
-     * Inserts a string at the specified character position.
+     * Returns the string unchanged if $offset is outside [0, size()].
      *
-     * If the offset is out of bounds (`< 0` or `> size()`), the string is returned unchanged.
-     * An offset of `size()` appends the value at the end.
-     *
-     * @param int<0, max>|Integer $offset The character position to insert at
-     * @param self|string $value The string to insert
-     * @return self The new string with the inserted value, or unchanged if out of bounds
+     * @param int<0, max>|Integer $offset
      */
     public function insertAt(
         int | Integer $offset,
@@ -155,12 +102,6 @@ final readonly class Str implements \Stringable
         return new self($newString);
     }
 
-    /**
-     * Append the content of another Str instance to the end of this string
-     *
-     * @param self|string $other The string to append
-     * @return self The new Str instance with the appended string
-     */
     public function append(self | string $other): self
     {
         $other = $other instanceof self ? $other->value : $other;
@@ -169,12 +110,6 @@ final readonly class Str implements \Stringable
         return new self($newValue);
     }
 
-    /**
-     * Prepend the content of another Str instance to the beginning of this string
-     *
-     * @param self|string $other The string to prepend
-     * @return self The new Str instance with the prepended string
-     */
     public function prepend(self | string $other): self
     {
         $other = $other instanceof self ? $other->value : $other;
@@ -183,23 +118,15 @@ final readonly class Str implements \Stringable
         return new self($newValue);
     }
 
-    /**
-     * Checks if the string is empty
-     *
-     * @return bool True if the string is empty, false otherwise
-     */
     public function isEmpty(): bool
     {
         return $this->value === '';
     }
 
     /**
-     * Removes the character at the specified index.
+     * Returns the string unchanged if $index is out of bounds.
      *
-     * If the index is out of bounds (`< 0` or `>= size()`), the string is returned unchanged.
-     *
-     * @param int<0, max>|Integer $index The character index to remove
-     * @return self A new Str instance with the character removed, or unchanged if out of bounds
+     * @param int<0, max>|Integer $index
      */
     public function removeAt(int | Integer $index): self
     {
@@ -216,12 +143,7 @@ final readonly class Str implements \Stringable
         return new self($newValue);
     }
 
-    /**
-     * Removes all characters matching the regex pattern
-     *
-     * @param string|Str $pattern The regex pattern to match
-     * @return Result<self, RegexError> A Result containing the new Str or a regex error
-     */
+    /** @return Result<self, RegexError> */
     public function removeMatches(string | self $pattern): Result
     {
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
@@ -244,15 +166,7 @@ final readonly class Str implements \Stringable
         return Result::ok(new self($newValue));
     }
 
-    /**
-     * Truncates the string to the specified length.
-     *
-     * If the length is negative, the string is returned unchanged. A length of `0`
-     * returns an empty string. A length greater than or equal to `size()` is a no-op.
-     *
-     * @param int<0, max>|Integer $length The maximum length in characters
-     * @return self A new Str instance with the string truncated, or unchanged if negative
-     */
+    /** @param int<0, max>|Integer $length */
     public function truncate(int | Integer $length): self
     {
         $length = $length instanceof Integer ? $length->toInt() : $length;
@@ -272,13 +186,7 @@ final readonly class Str implements \Stringable
         return new self(\mb_substr($this->value, 0, $length, self::UTF8));
     }
 
-    /**
-     * Replaces all occurrences of a literal substring with another substring
-     *
-     * @param string|self $search The literal substring to search for
-     * @param string|self $replace The substring to replace with
-     * @return self The new string with replacements made
-     */
+    /** Replaces every literal occurrence. Unchanged if $search is ''. */
     public function replace(string | self $search, string | self $replace): self
     {
         $search = $search instanceof self ? $search->toString() : $search;
@@ -291,16 +199,7 @@ final readonly class Str implements \Stringable
         return new self(\str_replace($search, $replace, $this->value));
     }
 
-    /**
-     * Replaces all matches of a regex pattern with a replacement string
-     *
-     * The 'u' (UTF-8) modifier is automatically added if not present.
-     * The pattern must be a valid PCRE regex with delimiters (e.g. '/pattern/').
-     *
-     * @param string|self $pattern The PCRE regex pattern
-     * @param string|self $replace The replacement string
-     * @return Result<self, RegexError> A Result containing the new Str or a regex error
-     */
+    /** @return Result<self, RegexError> */
     public function replaceRegex(string | self $pattern, string | self $replace): Result
     {
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
@@ -324,11 +223,7 @@ final readonly class Str implements \Stringable
         return Result::ok(new self($result));
     }
 
-    /**
-     * Converts the string to a Sequence of bytes (integers representing byte values)
-     *
-     * @return Sequence<int> A Sequence containing the byte values of the string
-     */
+    /** @return Sequence<int> */
     public function bytes(): Sequence
     {
         if ($this->isEmpty()) {
@@ -348,13 +243,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Converts the string to a Sequence of individual Unicode code points
+     * One Char per code point: a decomposed character gives several.
      *
-     * This method splits by code points, not grapheme clusters.
-     * A composed emoji will be split into multiple Char instances.
-     * Depending on the normalization form, the same visual string may yield different code point counts.
-     *
-     * @return Sequence<Char> A Sequence containing the individual characters of the string
+     * @return Sequence<Char>
      */
     public function chars(): Sequence
     {
@@ -363,7 +254,6 @@ final readonly class Str implements \Stringable
             return Sequence::new();
         }
 
-        // Use mb_str_split with a length of 1 to split into individual characters
         $chars = \mb_str_split($this->value, 1, self::UTF8);
 
         /** @var Sequence<Char> */
@@ -371,10 +261,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Splits the string into an array of substrings using the given delimiter
+     * split('') gives the characters.
      *
-     * @param string|Str $delimiter The delimiter to use for splitting the string
-     * @return Sequence<Str> A Sequence containing the substrings resulting from the split
+     * @return Sequence<Str>
      */
     public function split(string | self $delimiter): Sequence
     {
@@ -398,12 +287,10 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Splits the string into two substrings at the given index.
+     * $index is clamped to [0, size()].
      *
-     * The index is clamped to `[0, size()]`. `first . second` always equals the original.
-     *
-     * @param int<0, max>|Integer $index The index at which to split the string
-     * @return Pair<Str, Str> The substring before and after the index
+     * @param int<0, max>|Integer $index
+     * @return Pair<Str, Str>
      */
     public function splitAt(int | Integer $index): Pair
     {
@@ -417,9 +304,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Splits the string into an array of substrings at whitespace characters
+     * Splits on Unicode whitespace and drops empty parts.
      *
-     * @return Sequence<Str> A Sequence containing the substrings resulting from the split
+     * @return Sequence<Str>
      */
     public function splitWhitespace(): Sequence
     {
@@ -439,11 +326,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Pads the string to the specified length with the given pad string at the start
+     * Unchanged if already $targetLength long or if $padString is ''.
      *
-     * @param int<0, max>|Integer $targetLength The target length after padding
-     * @param string|Str $padString The string to use for padding
-     * @return self A new Str instance with padding applied
+     * @param int<0, max>|Integer $targetLength
      */
     public function padStart(int | Integer $targetLength, string | self $padString): self
     {
@@ -470,11 +355,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Pads the string to the specified length with the given pad string at the end
+     * Unchanged if already $targetLength long or if $padString is ''.
      *
-     * @param int<0, max>|Integer $targetLength The target length after padding
-     * @param string|Str $padString The string to use for padding
-     * @return self A new Str instance with padding applied
+     * @param int<0, max>|Integer $targetLength
      */
     public function padEnd(int | Integer $targetLength, string | self $padString): self
     {
@@ -500,31 +383,16 @@ final readonly class Str implements \Stringable
         return new self($padded);
     }
 
-    /**
-     * Converts the string to lowercase
-     *
-     * @return self A new Str instance with the string converted to lowercase
-     */
     public function toLowercase(): self
     {
         return new self(\mb_strtolower($this->value, self::UTF8));
     }
 
-    /**
-     * Converts the string to uppercase
-     *
-     * @return self A new Str instance with the string converted to uppercase
-     */
     public function toUppercase(): self
     {
         return new self(\mb_strtoupper($this->value, self::UTF8));
     }
 
-    /**
-     * Trims whitespace from the beginning and end of the string
-     *
-     * @return self A new Str instance with the string trimmed
-     */
     public function trim(): self
     {
         $pattern = '/^' . self::UNICODE_WHITESPACE . '+|' . self::UNICODE_WHITESPACE . '+$/u';
@@ -533,11 +401,6 @@ final readonly class Str implements \Stringable
         return new self($trimmed ?? $this->value);
     }
 
-    /**
-     * Trims whitespace from the beginning of the string
-     *
-     * @return self A new Str instance with the string trimmed
-     */
     public function trimStart(): self
     {
         $pattern = '/^' . self::UNICODE_WHITESPACE . '+/u';
@@ -546,11 +409,6 @@ final readonly class Str implements \Stringable
         return new self($trimmed ?? $this->value);
     }
 
-    /**
-     * Trims whitespace from the end of the string
-     *
-     * @return self A new Str instance with the string trimmed
-     */
     public function trimEnd(): self
     {
         $pattern = '/' . self::UNICODE_WHITESPACE . '+$/u';
@@ -559,12 +417,7 @@ final readonly class Str implements \Stringable
         return new self($trimmed ?? $this->value);
     }
 
-    /**
-     * Returns a new string repeated n times
-     *
-     * @param int<0, max>|Integer $count The number of times to repeat the string
-     * @return self A new Str instance with the repeated string
-     */
+    /** @param int<0, max>|Integer $count */
     public function repeat(int | Integer $count): self
     {
         $count = $count instanceof Integer ? $count->toInt() : $count;
@@ -577,12 +430,6 @@ final readonly class Str implements \Stringable
         return new self(\str_repeat($this->value, $count));
     }
 
-    /**
-     * Strips the given prefix from the string if it exists
-     *
-     * @param string|Str $prefix The prefix to remove
-     * @return self A new Str instance with the prefix removed (unchanged if prefix doesn't match)
-     */
     public function stripPrefix(string | self $prefix): self
     {
         $prefix = $prefix instanceof self ? $prefix->toString() : $prefix;
@@ -600,12 +447,6 @@ final readonly class Str implements \Stringable
         return new self($this->value);
     }
 
-    /**
-     * Strips the given suffix from the string if it exists
-     *
-     * @param string|Str $suffix The suffix to remove
-     * @return self A new Str instance with the suffix removed (unchanged if suffix doesn't match)
-     */
     public function stripSuffix(string | self $suffix): self
     {
         $suffix = $suffix instanceof self ? $suffix->toString() : $suffix;
@@ -624,12 +465,7 @@ final readonly class Str implements \Stringable
         return new self($this->value);
     }
 
-    /**
-     * Checks if the string starts with the given prefix
-     *
-     * @param string|Str $prefix The prefix to check for
-     * @return bool True if the string starts with the prefix
-     */
+    /** True for ''. */
     public function startsWith(string | self $prefix): bool
     {
         $prefix = $prefix instanceof self ? $prefix->toString() : $prefix;
@@ -645,12 +481,7 @@ final readonly class Str implements \Stringable
         return \mb_strpos($this->value, $prefix, 0, self::UTF8) === 0;
     }
 
-    /**
-     * Checks if the string ends with the given suffix
-     *
-     * @param string|Str $suffix The suffix to check for
-     * @return bool True if the string ends with the suffix
-     */
+    /** True for ''. */
     public function endsWith(string | self $suffix): bool
     {
         $suffix = $suffix instanceof self ? $suffix->toString() : $suffix;
@@ -676,14 +507,10 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Replace a range of characters with a new string.
+     * Returns the string unchanged if $start is outside [0, size()].
      *
-     * Returns the string unchanged if `$start` is out of `[0, size()]` or `$length` is negative.
-     *
-     * @param int<0, max>|Integer $start The starting index
-     * @param int<0, max>|Integer $length The length of the range to replace
-     * @param string|self $replacement The string to insert
-     * @return self The new string with the range replaced, or unchanged if out of bounds
+     * @param int<0, max>|Integer $start
+     * @param int<0, max>|Integer $length
      */
     public function replaceRange(
         int | Integer $start,
@@ -719,13 +546,10 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Wraps the string to a specified line length
+     * Breaks between words and cuts words longer than $width. Runs of whitespace,
+     * line breaks included, become one space. With $width <= 3, cuts every $width characters.
      *
-     * The width must be greater than 0. If a negative or zero Integer is provided, it will be treated as 1.
-     *
-     * @param int<1, max>|Integer $width The maximum line length
-     * @param string $break The line break character(s) to use
-     * @return self A new Str instance with line breaks inserted
+     * @param int<1, max>|Integer $width
      */
     public function wrap(int | Integer $width, string $break = "\n"): self
     {
@@ -740,12 +564,10 @@ final readonly class Str implements \Stringable
             return new self($this->value);
         }
 
-        // For very small widths, character-by-character approach
         if ($width <= 3) {
             return $this->wrapSmallWidth($width, $break);
         }
 
-        // Split into words for normal wrapping
         $result = '';
         $words = \preg_split('/\s+/u', $this->value, -1, \PREG_SPLIT_NO_EMPTY);
 
@@ -759,33 +581,27 @@ final readonly class Str implements \Stringable
         foreach ($words as $word) {
             $wordLength = \mb_strlen($word, self::UTF8);
 
-            // Special case: If this word is too long to fit on a line
             if ($wordLength > $width) {
-                // If we were in the middle of a line, end it first
                 if (!$isFirstWord && $lineLength > 0) {
                     $result .= $break;
                 }
 
-                // Break down the long word into chunks
                 $result .= $this->wrapLongWord($word, $width, $break);
                 $lineLength = \mb_strlen(\mb_substr($word, $wordLength - ($wordLength % $width), null, self::UTF8), self::UTF8);
 
                 if ($lineLength === 0 && $wordLength > 0) {
-                    $lineLength = $width; // We ended on a perfect boundary
+                    $lineLength = $width;
                 }
                 $isFirstWord = false;
 
                 continue;
             }
 
-            // Normal case: This word can fit on a line
-            // Check if it would make the current line too long
             if (!$isFirstWord && $lineLength + 1 + $wordLength > $width) {
                 $result .= $break;
                 $result .= $word;
                 $lineLength = $wordLength;
             } else {
-                // Add space before non-first words
                 if (!$isFirstWord) {
                     $result .= ' ';
                     $lineLength++;
@@ -801,9 +617,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Attempt to convert the string to a native int
+     * Digits with an optional sign; leading zeros allowed.
      *
-     * @return Result<int, ParseError> The int value or an error
+     * @return Result<int, ParseError>
      */
     public function parseInt(): Result
     {
@@ -844,9 +660,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Attempt to convert the string to a native float
+     * Accepts what is_numeric() accepts.
      *
-     * @return Result<float, ParseError> The float value or an error
+     * @return Result<float, ParseError>
      */
     public function parseFloat(): Result
     {
@@ -886,12 +702,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Attempt to convert the string to a boolean
+     * true/1 and false/0, case-insensitive.
      *
-     * "true", "1" are considered true
-     * "false", "0" are considered false
-     *
-     * @return Result<bool, ParseError> The boolean value or an error
+     * @return Result<bool, ParseError>
      */
     public function parseBool(): Result
     {
@@ -918,12 +731,7 @@ final readonly class Str implements \Stringable
         );
     }
 
-    /**
-     * Checks if the string contains the given substring
-     *
-     * @param string|Str $substring The substring to check for
-     * @return bool True if the string contains the substring
-     */
+    /** True for ''. */
     public function contains(string | self $substring): bool
     {
         $substring = $substring instanceof self ? $substring->toString() : $substring;
@@ -939,12 +747,7 @@ final readonly class Str implements \Stringable
         return \mb_strpos($this->value, $substring, 0, self::UTF8) !== false;
     }
 
-    /**
-     * Returns a Sequence of all matches of a pattern in the string
-     *
-     * @param string|Str $pattern The regex pattern to match with "u" modifier for UTF-8
-     * @return Sequence<Str> A Sequence with all matching substrings
-     */
+    /** @return Sequence<Str> */
     public function matches(string | self $pattern): Sequence
     {
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
@@ -973,10 +776,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns a Sequence over the indices of all matches of a pattern in the string
+     * Positions count code points.
      *
-     * @param string|Str $pattern The regex pattern to match with "u" modifier for UTF-8
-     * @return Sequence<Pair<int<0, max>, Str>> A Sequence of Pair(position, match)
+     * @return Sequence<Pair<int<0, max>, Str>>
      */
     public function matchIndices(string | self $pattern): Sequence
     {
@@ -1027,12 +829,7 @@ final readonly class Str implements \Stringable
         return Sequence::ofArray($offsets);
     }
 
-    /**
-     * Applies a function to the string and returns a new string
-     *
-     * @param callable(string): string $mapper A function that takes a string and returns a string
-     * @return self A new string with the function applied
-     */
+    /** @param callable(string): string $mapper */
     public function map(callable $mapper): self
     {
         /** @psalm-suppress ImpureFunctionCall */
@@ -1040,10 +837,10 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns the string with Unicode normalization applied
+     * $form is NFC, NFD, NFKC or NFKD.
      *
-     * @param non-empty-string $form Normalization form (NFC, NFD, NFKC, NFKD)
-     * @return Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException> A result containing the normalized string or an error
+     * @param non-empty-string $form
+     * @return Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException>
      */
     public function normalize(string $form = 'NFC'): Result
     {
@@ -1084,24 +881,12 @@ final readonly class Str implements \Stringable
         return Result::ok(new self($normalized));
     }
 
-    /**
-     * Checks if the string is valid UTF-8
-     *
-     * @return bool True if the string is valid UTF-8
-     */
     public function isValidUtf8(): bool
     {
         return self::isUtf8($this->value);
     }
 
-    /**
-     * Escapes every character to \u{XXXX} notation
-     *
-     * Every character, including ASCII, is escaped to its Unicode code point representation.
-     * Invalid UTF-8 characters are replaced with \u{FFFD}.
-     *
-     * @return self A new Str instance with all characters escaped
-     */
+    /** Escapes every character as \u{hex}; invalid UTF-8 becomes \u{FFFD}. */
     public function escapeUnicode(): self
     {
         if ($this->isEmpty()) {
@@ -1127,15 +912,7 @@ final readonly class Str implements \Stringable
         return new self($escaped);
     }
 
-    /**
-     * Escapes non-ASCII-printable characters to \u{XXXX} notation
-     *
-     * ASCII printable characters (32-126) are kept as-is.
-     * All other characters (control chars, non-ASCII) are escaped as \u{XXXX}.
-     * Invalid UTF-8 characters are replaced with \u{FFFD}.
-     *
-     * @return self A new Str instance with non-printable characters escaped
-     */
+    /** Like escapeUnicode(), but keeps printable ASCII (32 to 126). */
     public function escapeDebug(): self
     {
         if ($this->isEmpty()) {
@@ -1166,14 +943,11 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns a substring of the string.
+     * None if $start is outside [0, size()). $length is cut at the end of the string.
      *
-     * Returns `None` if `$start` is out of `[0, size())` or `$length` is negative.
-     * The length is clamped if it would exceed the string boundary.
-     *
-     * @param int<0, max>|Integer $start The starting index of the substring
-     * @param int<0, max>|Integer $length The length of the substring
-     * @return Option<self> A new Str with the substring, or None if the indices are invalid
+     * @param int<0, max>|Integer $start
+     * @param int<0, max>|Integer $length
+     * @return Option<self>
      */
     public function getRange(int | Integer $start, int | Integer $length): Option
     {
@@ -1195,10 +969,8 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns the character at the given index
-     *
-     * @param int<0, max>|Integer $index The index of the character to get
-     * @return Option<Char> The character at the given index, or None if out of bounds
+     * @param int<0, max>|Integer $index
+     * @return Option<Char>
      */
     public function get(int | Integer $index): Option
     {
@@ -1214,10 +986,9 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Finds the first occurrence of a substring in the string
+     * Position of the first occurrence. find('') is Some(0).
      *
-     * @param string|Str $needle The substring to search for
-     * @return Option<int> The index of the first occurrence, or None if not found
+     * @return Option<int>
      */
     public function find(string | self $needle): Option
     {
@@ -1232,11 +1003,7 @@ final readonly class Str implements \Stringable
         return $pos === false ? Option::none() : Option::some($pos);
     }
 
-    /**
-     * Checks if the string is ASCII
-     *
-     * @return bool True if the string is ASCII, false otherwise
-     */
+    /** True for an empty string. */
     public function isAscii(): bool
     {
         if ($this->isEmpty()) {
@@ -1247,177 +1014,89 @@ final readonly class Str implements \Stringable
         return !\preg_match('/[\x80-\xFF]/', $this->value);
     }
 
-    /**
-     * Checks if the string represents a numeric value
-     *
-     * Delegates to PHP's is_numeric(): accepts integers, floats, and scientific notation
-     * (e.g. "42", "3.14", "1e5", "+0.5", "-3").
-     *
-     * @return bool True if the string is numeric, false otherwise (including empty strings)
-     */
+    /** Uses is_numeric(): integers, floats and scientific notation. */
     public function isNumeric(): bool
     {
         return \is_numeric($this->value);
     }
 
-    /**
-     * Checks if the string contains only ASCII alphabetic characters (a-z, A-Z)
-     *
-     * For Unicode-aware alphabetic check, use isAlphabetic().
-     *
-     * @return bool True if non-empty and all characters are ASCII letters, false otherwise
-     */
     public function isAsciiAlphabetic(): bool
     {
         return $this->value !== '' && \ctype_alpha($this->value);
     }
 
-    /**
-     * Checks if the string contains only ASCII alphanumeric characters (a-z, A-Z, 0-9)
-     *
-     * For Unicode-aware alphanumeric check, use isAlphanumeric().
-     *
-     * @return bool True if non-empty and all characters are ASCII letters or digits, false otherwise
-     */
     public function isAsciiAlphanumeric(): bool
     {
         return $this->value !== '' && \ctype_alnum($this->value);
     }
 
-    /**
-     * Checks if the string contains only ASCII digit characters (0-9)
-     *
-     * Unlike isNumeric(), this rejects signs, decimal points, and scientific notation.
-     * For Unicode-aware digit check, use isDigit().
-     *
-     * @return bool True if non-empty and all characters are ASCII digits, false otherwise
-     */
+    /** Rejects signs and decimal points, unlike isNumeric(). */
     public function isAsciiDigit(): bool
     {
         return $this->value !== '' && \ctype_digit($this->value);
     }
 
-    /**
-     * Checks if the string contains only ASCII whitespace characters
-     *
-     * Whitespace characters: space, tab, newline, carriage return, vertical tab, form feed.
-     * For Unicode-aware whitespace check, use isWhitespace().
-     *
-     * @return bool True if non-empty and all characters are whitespace, false otherwise
-     */
     public function isAsciiWhitespace(): bool
     {
         return $this->value !== '' && \ctype_space($this->value);
     }
 
-    /**
-     * Checks if all characters are alphabetic (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are alphabetic, false otherwise
-     */
     public function isAlphabetic(): bool
     {
         return $this->allCharsMatch(\IntlChar::isalpha(...));
     }
 
-    /**
-     * Checks if all characters are alphanumeric (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are alphanumeric, false otherwise
-     */
     public function isAlphanumeric(): bool
     {
         return $this->allCharsMatch(\IntlChar::isalnum(...));
     }
 
-    /**
-     * Checks if all characters are digits (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are digits, false otherwise
-     */
     public function isDigit(): bool
     {
         return $this->allCharsMatch(\IntlChar::isdigit(...));
     }
 
-    /**
-     * Checks if all characters are whitespace (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are whitespace, false otherwise
-     */
     public function isWhitespace(): bool
     {
         return $this->allCharsMatch(\IntlChar::isWhitespace(...));
     }
 
-    /**
-     * Checks if all characters are punctuation (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are punctuation, false otherwise
-     */
     public function isPunctuation(): bool
     {
         return $this->allCharsMatch(\IntlChar::ispunct(...));
     }
 
-    /**
-     * Checks if all characters are control characters (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are control characters, false otherwise
-     */
     public function isControl(): bool
     {
         return $this->allCharsMatch(\IntlChar::iscntrl(...));
     }
 
-    /**
-     * Checks if all characters are printable (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are printable, false otherwise
-     */
     public function isPrintable(): bool
     {
         return $this->allCharsMatch(\IntlChar::isprint(...));
     }
 
-    /**
-     * Checks if all characters are hexadecimal digits (Unicode-aware)
-     *
-     * @return bool True if non-empty and all characters are hex digits, false otherwise
-     */
     public function isHexadecimal(): bool
     {
         return $this->allCharsMatch(\IntlChar::isxdigit(...));
     }
 
-    /**
-     * Checks if the string is entirely lowercase (Unicode-aware)
-     *
-     * Uses mb_strtolower for full Unicode support.
-     *
-     * @return bool True if non-empty and the string equals its lowercase form, false otherwise
-     */
     public function isLowercase(): bool
     {
         return $this->value !== '' && \mb_strtolower($this->value, self::UTF8) === $this->value;
     }
 
-    /**
-     * Checks if the string is entirely uppercase (Unicode-aware)
-     *
-     * Uses mb_strtoupper for full Unicode support.
-     *
-     * @return bool True if non-empty and the string equals its uppercase form, false otherwise
-     */
     public function isUppercase(): bool
     {
         return $this->value !== '' && \mb_strtoupper($this->value, self::UTF8) === $this->value;
     }
 
     /**
-     * Splits the string into lines
+     * Splits on 
+     * , \r
+     *  and \r. A trailing line break gives a last empty line.
      *
-     * @return Sequence<Str> A Sequence of Str lines
+     * @return Sequence<Str>
      */
     public function lines(): Sequence
     {
@@ -1439,14 +1118,7 @@ final readonly class Str implements \Stringable
         );
     }
 
-    /**
-     * Returns a new string containing the first $length characters of the current string.
-     *
-     * A negative length leaves the string unchanged. A length of `0` returns an empty string.
-     *
-     * @param int<0, max>|Integer $length The number of characters to take.
-     * @return Str The new string, or unchanged if length is negative.
-     */
+    /** @param int<0, max>|Integer $length */
     public function take(int | Integer $length): self
     {
         $length = $length instanceof Integer ? $length->toInt() : $length;
@@ -1464,15 +1136,7 @@ final readonly class Str implements \Stringable
         return new self($value);
     }
 
-    /**
-     * Returns a new string with the first $length characters removed.
-     *
-     * A negative or zero length leaves the string unchanged. A length greater than or
-     * equal to `size()` returns an empty string.
-     *
-     * @param int<0, max>|Integer $length The number of characters to drop from the start of the string.
-     * @return Str The new string, or unchanged if length is negative or zero.
-     */
+    /** @param int<0, max>|Integer $length */
     public function skip(int | Integer $length): self
     {
         $length = $length instanceof Integer ? $length->toInt() : $length;
@@ -1490,12 +1154,6 @@ final readonly class Str implements \Stringable
         return new self($value);
     }
 
-    /**
-     * Compares this string with another for equality by value
-     *
-     * @param self|string $other The string to compare with
-     * @return bool True if the strings are equal
-     */
     public function eq(self | string $other): bool
     {
         $other = $other instanceof self ? $other->value : $other;
@@ -1503,27 +1161,18 @@ final readonly class Str implements \Stringable
         return $this->value === $other;
     }
 
-    /**
-     * Returns the raw UTF-8 string value
-     *
-     * @return string The raw UTF-8 string
-     */
     public function toString(): string
     {
         return $this->value;
     }
 
     /**
-     * Try to encode a string to UTF-8
+     * Without $sourceEncoding, detects among UTF-8, ASCII, ISO-8859-1, Windows-1252, ISO-8859-15,
+     * Windows-1251, ISO-8859-2, ISO-8859-5, ISO-8859-9, Shift_JIS and GB2312. Strips a UTF-8 BOM.
+     * A character missing from the target becomes '?' without error: Err only if the result is not UTF-8.
      *
-     * When $sourceEncoding is null, detection is attempted using the following encodings:
-     * UTF-8, ASCII, ISO-8859-1, Windows-1252, ISO-8859-15, Windows-1251, ISO-8859-2,
-     * ISO-8859-5, ISO-8859-9, Shift_JIS, GB2312.
-     *
-     * For best results, provide the source encoding explicitly when known.
-     *
-     * @param non-empty-string|null $sourceEncoding Optional explicit source encoding
-     * @return Result<Str, InvalidSourceCharacters|InvalidUTF8Sequences> A Result containing the UTF-8 encoded string or an error
+     * @param non-empty-string|null $sourceEncoding
+     * @return Result<Str, InvalidSourceCharacters|InvalidUTF8Sequences>
      * @psalm-suppress ImpureMethodCall
      */
     public function forceUtf8(?string $sourceEncoding = null): Result
@@ -1532,12 +1181,7 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Checks whether all codepoints in the string satisfy the given IntlChar predicate
-     *
-     * @param callable(int): ?bool $predicate An IntlChar classification function
-     *
-     * @return bool True if non-empty and every codepoint satisfies the predicate
-     *
+     * @param callable(int): ?bool $predicate
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      */
@@ -1560,17 +1204,13 @@ final readonly class Str implements \Stringable
         return true;
     }
 
-    /**
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     private static function isUtf8(string $value): bool
     {
         return \mb_check_encoding($value, self::UTF8);
     }
 
-    /**
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     private static function ensureUtf8Pattern(string $pattern): string
     {
         if ($pattern === '') {
@@ -1596,14 +1236,6 @@ final readonly class Str implements \Stringable
         return $pattern . 'u';
     }
 
-    /**
-     * Helper method for wrapping very long words
-     *
-     * @param string $word The word to wrap
-     * @param int $width The maximum line width
-     * @param string $break The line break character to use
-     * @return string The wrapped word
-     */
     private function wrapLongWord(string $word, int $width, string $break): string
     {
         $result = '';
@@ -1619,13 +1251,6 @@ final readonly class Str implements \Stringable
         return $result;
     }
 
-    /**
-     * Helper method for wrapping at very small widths (character by character)
-     *
-     * @param int $width The maximum line width
-     * @param string $break The line break character to use
-     * @return self The wrapped string
-     */
     private function wrapSmallWidth(int $width, string $break): self
     {
         $result = '';
@@ -1647,12 +1272,8 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Encodes a string to UTF-8, handling multiple source encodings
-     * and performing validation
-     *
-     * @param string $value The string to encode
-     * @param non-empty-string|null $sourceEncoding Optional explicit source encoding
-     * @return Result<string, InvalidSourceCharacters|InvalidUTF8Sequences> A Result containing the encoded string or an error
+     * @param non-empty-string|null $sourceEncoding
+     * @return Result<string, InvalidSourceCharacters|InvalidUTF8Sequences>
      */
     private function encode(
         string $value,
@@ -1724,7 +1345,6 @@ final readonly class Str implements \Stringable
         // At this point, $sourceEncoding is always set (either explicit or detected)
         \assert(\is_string($sourceEncoding));
 
-        // Convert to UTF-8
         $convertedString = \mb_convert_encoding(
             $value,
             self::UTF8,

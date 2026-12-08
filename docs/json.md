@@ -1,114 +1,35 @@
-# Json Module
+# Json
 
-Thin, safe wrapper around PHP's `json_encode`, `json_decode`, and `json_validate`. Returns `Result` types instead of throwing or returning `false`.
+`json_encode()`, `json_decode()` and `json_validate()` returning a `Result` instead of throwing or returning `false`. `JSON_THROW_ON_ERROR` is always added to `$flags`, so you do not need to pass it. `$depth` is an `int<1, 2147483647>`, 512 by default.
 
-## Table of Contents
+| Method                                                                | Returns                             | Notes                                                   |
+| --------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------- |
+| `Json::encode(mixed $data, int $flags = 0, int $depth = 512)`         | `Result<string, JsonEncodingError>` | A `Str` is encoded as a string.                         |
+| `Json::encodeToStr(mixed $data, int $flags = 0, int $depth = 512)`    | `Result<Str, JsonEncodingError>`    | Same, as a `Str`.                                       |
+| `Json::decode(string\|Str $json, int $flags = 0, int $depth = 512)`   | `Result<mixed, JsonDecodingError>`  | Objects become associative arrays.                      |
+| `Json::validate(string\|Str $json, int $flags = 0, int $depth = 512)` | `Result<Unit, JsonValidationError>` | Checks without decoding, so without building the value. |
 
-- [Encoding](#encoding)
-- [Decoding](#decoding)
-- [Validation](#validation)
-
-## Encoding
-
-### encode()
-
-Encodes a PHP value to a JSON string.
+## Examples
 
 ```php
 use Opal\Json\Json;
 
-$result = Json::encode(['name' => 'Alice', 'age' => 30]);
-// Result::ok('{"name":"Alice","age":30}')
+Json::encode(['name' => 'Alice', 'age' => 30]);           // Ok('{"name":"Alice","age":30}')
+Json::encode(['html' => '<p>'], \JSON_HEX_TAG);           // Ok('{"html":"<p>"}')
+Json::encode(['handle' => fopen('php://memory', 'r')]);   // Err(JsonEncodingError)
 
-$result = Json::encode(['html' => '<p>Hello</p>'], \JSON_HEX_TAG);
-// Result::ok('{"html":"\u003Cp\u003EHello\u003C\/p\u003E"}')
+Json::decode('{"scores":[10,20]}');                        // Ok(['scores' => [10, 20]])
+Json::decode('{not valid}');                               // Err(JsonDecodingError)
 
-// Str values are automatically converted
-$result = Json::encode(Str::of('hello'));
-// Result::ok('"hello"')
-
-// Encoding errors return typed Result
-$resource = \fopen('php://memory', 'r');
-$result = Json::encode(['res' => $resource]);
-// Result::err(JsonEncodingError)
-\fclose($resource);
+Json::validate($payload)->isOk();
 ```
 
-### encodeToStr()
-
-Same as `encode()`, but wraps the result in a `Str` type.
+Decode a file, then read a field:
 
 ```php
-$result = Json::encodeToStr(['key' => 'value']);
-// Result::ok(Str::of('{"key":"value"}'))
+use Opal\Filesystem\File;
 
-if ($result->isOk()) {
-    $json = $result->unwrap(); // Str instance
-    echo $json->contains('key'); // true
-}
+$port = File::readString('/etc/app/config.json')
+    ->flatMap(Json::decode(...))
+    ->map(fn(array $config) => $config['port'] ?? 8080);
 ```
-
-### Parameters
-
-Both encoding methods accept:
-
-| Parameter | Type                 | Default    | Description                                    |
-| --------- | -------------------- | ---------- | ---------------------------------------------- |
-| `$data`   | `mixed`              | (required) | The value to encode                            |
-| `$flags`  | `int`                | `0`        | `json_encode` flags (e.g. `JSON_PRETTY_PRINT`) |
-| `$depth`  | `int<1, 2147483647>` | `512`      | Maximum nesting depth                          |
-
-> [!TIP]
-> `JSON_THROW_ON_ERROR` is always added internally. You don't need to include it in your flags.
-
-## Decoding
-
-### decode()
-
-Decodes a JSON string to a PHP value. Always decodes to associative arrays (not objects).
-
-```php
-$result = Json::decode('{"name":"Alice","scores":[10,20,30]}');
-// Result::ok(['name' => 'Alice', 'scores' => [10, 20, 30]])
-
-// Accepts Str type
-$result = Json::decode(Str::of('[1, 2, 3]'));
-// Result::ok([1, 2, 3])
-
-// Invalid JSON returns typed error
-$result = Json::decode('{not valid}');
-// Result::err(JsonDecodingError)
-```
-
-### Parameters
-
-| Parameter | Type                 | Default    | Description               |
-| --------- | -------------------- | ---------- | ------------------------- |
-| `$json`   | `string\|Str`        | (required) | The JSON string to decode |
-| `$flags`  | `int`                | `0`        | `json_decode` flags       |
-| `$depth`  | `int<1, 2147483647>` | `512`      | Maximum nesting depth     |
-
-## Validation
-
-### validate()
-
-Validates a JSON string without decoding it. Returns `Result<Unit, JsonValidationError>`.
-
-```php
-use Opal\Type\Unit;
-
-$result = Json::validate('{"valid": true}');
-// Result::ok(Unit)
-
-$result = Json::validate('{invalid}');
-// Result::err(JsonValidationError)
-
-// Practical usage: validate before decoding
-Json::validate($input)->match(
-    fn(Unit $_) => Json::decode($input)->unwrap(),
-    fn(JsonValidationError $e) => throw $e,
-);
-```
-
-> [!TIP]
-> `json_validate()` (PHP 8.3+) is faster than `json_decode()` for validation only, as it doesn't allocate the decoded structure.

@@ -8,12 +8,11 @@ use Opal\Option\Option;
 use Opal\Result\Exception\UnwrapError;
 
 /**
- * Represents a result that can either be successful or an error.
+ * Ok(value) or Err(error).
  *
- * @template-covariant T The type of the success value
- * @template-covariant E The type of the error value
+ * @template-covariant T
+ * @template-covariant E
  * @psalm-immutable
- *
  */
 final readonly class Result
 {
@@ -22,9 +21,7 @@ final readonly class Result
      */
     private Ok | Err $value;
 
-    /**
-     * @param Ok<T>|Err<E> $value
-     */
+    /** @param Ok<T>|Err<E> $value */
     private function __construct(Ok | Err $value)
     {
         $this->value = $value;
@@ -43,20 +40,12 @@ final readonly class Result
         return ['Err' => $this->value->unwrap()];
     }
 
-    /**
-     * Checks if the result is an error.
-     */
     public function isErr(): bool
     {
         return $this->value instanceof Err;
     }
 
-    /**
-     * Checks if the result is an error and satisfies the given predicate.
-     *
-     * @param callable(E): bool $predicate The predicate to check
-     * @return bool True if the result is an error and satisfies the predicate, false otherwise
-     */
+    /** @param callable(E): bool $predicate */
     public function isErrAnd(callable $predicate): bool
     {
         if ($this->isErr()) {
@@ -71,10 +60,8 @@ final readonly class Result
     }
 
     /**
-     * Unwraps the result, throwing an exception if it is an error.
-     *
-     * @throws UnwrapError If the result is an error
-     * @return T The success value
+     * @throws UnwrapError
+     * @return T
      */
     public function unwrap(): mixed
     {
@@ -89,10 +76,8 @@ final readonly class Result
     }
 
     /**
-     * Unwraps the result, throwing an exception if it is successful.
-     *
-     * @throws UnwrapError If the result is successful
-     * @return E The error value
+     * @throws UnwrapError
+     * @return E
      */
     public function unwrapErr(): mixed
     {
@@ -107,10 +92,8 @@ final readonly class Result
     }
 
     /**
-     * Returns the contained value or a default value if Err.
-     *
-     * @param T $default Default value to return if the result is an error
-     * @return T The success value or the default
+     * @param T $default
+     * @return T
      */
     public function unwrapOr(mixed $default): mixed
     {
@@ -125,10 +108,8 @@ final readonly class Result
     }
 
     /**
-     * Returns the contained value or call the default function if Err.
-     *
-     * @param callable(): T $default Function to apply if Err
-     * @return T The success value or the result of the default function
+     * @param callable(): T $default
+     * @return T
      */
     public function unwrapOrElse(callable $default): mixed
     {
@@ -141,10 +122,9 @@ final readonly class Result
     }
 
     /**
-     * Maps the contained value using a mapper function.
      * @template U
-     * @param callable(T): U $mapper Mapper function to apply if the result is successful
-     * @return Result<U, E> A new Result with the mapped value or the original error
+     * @param callable(T): U $mapper
+     * @return Result<U, E>
      */
     public function map(callable $mapper): self
     {
@@ -157,10 +137,9 @@ final readonly class Result
     }
 
     /**
-     * Maps the contained error using a mapper function.
      * @template F
-     * @param callable(E): F $mapper Mapper function to apply if the result is an error
-     * @return Result<T, F> A new Result with the mapped error or the original success value
+     * @param callable(E): F $mapper
+     * @return Result<T, F>
      */
     public function mapErr(callable $mapper): self
     {
@@ -176,11 +155,10 @@ final readonly class Result
     }
 
     /**
-     * returns the provided default value if Error, or the original success value
      * @template U
-     * @param callable(T): U $mapper Mapper function to apply if the result is a success
-     * @param U $default Default value to return if the result is an error
-     * @return U The mapped value or the default value
+     * @param callable(T): U $mapper
+     * @param U $default
+     * @return U
      */
     public function mapOr(callable $mapper, mixed $default): mixed
     {
@@ -193,13 +171,10 @@ final readonly class Result
     }
 
     /**
-     * Maps the success value of the result using the provided mapper function,
-     * or the error value to the provided default function
-     *
      * @template U
-     * @param callable(T): U $mapper Mapper function to apply if the result is a success
-     * @param callable(E): U $default Mapper function to apply if the result is an error
-     * @return U The mapped value or the default value
+     * @param callable(T): U $mapper
+     * @param callable(E): U $default
+     * @return U
      */
     public function mapOrElse(callable $mapper, callable $default): mixed
     {
@@ -216,11 +191,9 @@ final readonly class Result
     }
 
     /**
-     * Creates an error result.
-     *
      * @template F
-     * @param F $error The error value
-     * @return Result<never, F> A new Result with an error
+     * @param F $error
+     * @return Result<never, F>
      * @psalm-pure
      */
     public static function err(mixed $error): self
@@ -230,11 +203,9 @@ final readonly class Result
     }
 
     /**
-     * Creates a successful result.
-     *
      * @template U
-     * @param U $value The success value
-     * @return Result<U, never> A new Result with a success value
+     * @param U $value
+     * @return Result<U, never>
      * @psalm-pure
      */
     public static function ok(mixed $value): self
@@ -244,10 +215,7 @@ final readonly class Result
     }
 
     /**
-     * Creates a Result from a callable that may throw.
-     *
-     * Returns Ok with the callable's return value on success,
-     * or Err with the caught Throwable on failure.
+     * Catches any Throwable thrown by $callback into Err.
      *
      * @template U
      * @param callable(): U $callback
@@ -265,20 +233,12 @@ final readonly class Result
         }
     }
 
-    /**
-     * Checks if the result is successful.
-     */
     public function isOk(): bool
     {
         return $this->value instanceof Ok;
     }
 
-    /**
-     * Checks if the result is successful and satisfies a predicate.
-     *
-     * @param callable(T): bool $predicate The predicate to check
-     * @return bool True if the result is successful and satisfies the predicate, false otherwise
-     */
+    /** @param callable(T): bool $predicate */
     public function isOkAnd(callable $predicate): bool
     {
         if ($this->isOk()) {
@@ -294,13 +254,11 @@ final readonly class Result
     }
 
     /**
-     * Applies functions depending on whether the Result is successful or not.
-     *
      * @template U
      * @template V
-     * @param callable(T): U $ok Function to apply if the Result is successful
-     * @param callable(E): V $err Function to apply if the Result is an error
-     * @return U|V The result of the applied function
+     * @param callable(T): U $ok
+     * @param callable(E): V $err
+     * @return U|V
      */
     public function match(callable $ok, callable $err): mixed
     {
@@ -322,11 +280,9 @@ final readonly class Result
     }
 
     /**
-     * Flattens a nested Result by unwrapping the contained value if it is a Result itself.
+     * Flattens one level of nesting. An Err never becomes Ok: only a nested Err is unwrapped.
      *
-     * This only flattens one level of nesting.
-     *
-     * @return Result<T, E> The flattened Result
+     * @return Result<T, E>
      */
     public function flatten(): self
     {
@@ -342,15 +298,12 @@ final readonly class Result
         $value = $this->value;
         $unwrapped = $value->unwrap();
 
-        // An Err never becomes Ok: only a nested Err is unwrapped.
         return $unwrapped instanceof self && $unwrapped->isErr() ? $unwrapped : $this;
     }
 
     /**
-     * Executes a side effect on the contained value if it is Ok.
-     *
-     * @param callable(T): void $callback The callback to execute
-     * @return Result<T, E> The original Result
+     * @param callable(T): void $callback
+     * @return Result<T, E>
      */
     public function inspect(callable $callback): self
     {
@@ -373,10 +326,8 @@ final readonly class Result
     }
 
     /**
-     * Executes the given callback on the contained value if it is Err.
-     *
-     * @param callable(E): void $callback The callback to execute
-     * @return Result<T, E> The original Result
+     * @param callable(E): void $callback
+     * @return Result<T, E>
      */
     public function inspectErr(callable $callback): self
     {
@@ -398,11 +349,7 @@ final readonly class Result
         return self::ok($unwrapped);
     }
 
-    /**
-     * Returns an Option containing the contained value if it is Ok, or None if it is Err, dropping the error value.
-     *
-     * @return Option<T> The Option containing the contained value if it is Ok, or None if it is Err
-     */
+    /** @return Option<T> */
     public function toOption(): Option
     {
         if ($this->isOk()) {
@@ -417,10 +364,8 @@ final readonly class Result
     }
 
     /**
-     * Returns the contained value if it is Ok, or the value from the provided Result if it is Err.
-     *
-     * @param Result<T, E> $other The Result to use if the current Result is Err
-     * @return Result<T, E> The contained value if it is Ok, or the value from the provided Result if it is Err
+     * @param Result<T, E> $other
+     * @return Result<T, E>
      */
     public function or(self $other): self
     {
@@ -435,11 +380,9 @@ final readonly class Result
     }
 
     /**
-     * Returns the Ok value if it is Ok, or the value from the provided Result if it is Err.
-     *
      * @template F
-     * @param callable(E): Result<T, F> $fallback The fallback to use if the current Result is Err
-     * @return Result<T, F> The contained value if it is Ok, or the value from the provided Result if it is Err
+     * @param callable(E): Result<T, F> $fallback
+     * @return Result<T, F>
      */
     public function orElse(callable $fallback): self
     {
@@ -458,11 +401,9 @@ final readonly class Result
     }
 
     /**
-     * Applies a mapper to the contained value if it is Ok, and returns the result.
-     *
      * @template U
-     * @param callable(T): Result<U, E> $mapper The mapper to apply if the Result is successful
-     * @return Result<U, E> A new Result with the mapped value or the original error
+     * @param callable(T): Result<U, E> $mapper
+     * @return Result<U, E>
      */
     public function flatMap(callable $mapper): self
     {

@@ -18,20 +18,11 @@ use Opal\Option\Option;
 use Opal\Result\Result;
 use Opal\Type\Unit;
 
-/**
- * Provides static methods for directory operations.
- *
- * All operations return Result objects to handle errors in a type-safe way.
- */
 final readonly class Directory
 {
     /**
-     * Create a directory.
+     * Mode 0777 minus the umask. Does not create the parents.
      *
-     * Creates a new directory at the specified path with default permissions (0777).
-     * The directory must not already exist. This method does not create parent directories.
-     *
-     * @param string|Path $path The path for the new directory
      * @return Result<Unit, CreateFailed|AlreadyExists>
      */
     public static function create(string | Path $path): Result
@@ -52,12 +43,8 @@ final readonly class Directory
     }
 
     /**
-     * Recursively create a directory and all parent directories.
+     * Like mkdir -p. After an error, some parents may already exist.
      *
-     * If this function returns an error, some of the parent directories
-     * might have been created already, resulting in a partial directory structure.
-     *
-     * @param string|Path $path The path for the new directory
      * @return Result<Unit, CreateFailed>
      */
     public static function createAll(string | Path $path): Result
@@ -81,15 +68,7 @@ final readonly class Directory
         return Result::ok(Unit::new());
     }
 
-    /**
-     * Remove a directory.
-     *
-     * Removes the specified directory if it exists and is empty.
-     * Returns an error if the directory is not empty or cannot be removed.
-     *
-     * @param string|Path $path The directory to remove
-     * @return Result<Unit, RemoveFailed|DirectoryNotEmpty|DirectoryNotFound|InvalidFileType>
-     */
+    /** @return Result<Unit, RemoveFailed|DirectoryNotEmpty|DirectoryNotFound|InvalidFileType> */
     public static function remove(string | Path $path): Result
     {
         $pathObj = $path instanceof Path ? $path : Path::of($path);
@@ -122,16 +101,9 @@ final readonly class Directory
     }
 
     /**
-     * Remove a directory and all its contents.
+     * Like rm -rf. Symlinks are removed, never followed; if $path is a symlink, only the link is removed.
+     * After an error, part of the tree may already be gone.
      *
-     * This operation is irreversible and should be used with extreme caution.
-     * If this method fails during the removal process due to permissions or other issues,
-     * it may result in partial removal of the directory structure.
-     *
-     * Symbolic links are removed, never followed. If $path itself is a symbolic link,
-     * only the link is removed.
-     *
-     * @param string|Path $path The directory to remove
      * @return Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType>
      */
     public static function removeAll(string | Path $path): Result
@@ -155,17 +127,9 @@ final readonly class Directory
     }
 
     /**
-     * Rename a directory.
+     * $sourcePath must be readable and $destPath must not exist.
+     * Falls back to mv when rename() fails, for example across filesystems.
      *
-     * Renames or moves a directory from one location to another.
-     * The source directory must exist and be readable, the target directory must not exist.
-     *
-     * PHP's rename() function is not always reliable with directories across different
-     * filesystems. If it fails, this method falls back to using system commands (mv)
-     * via proc_open() for better compatibility.
-     *
-     * @param Path $sourcePath The source directory path
-     * @param Path $destPath The destination directory path
      * @return Result<Unit, InvalidFileType|DirectoryNotFound|RenameFailed|PermissionDenied>
      */
     public static function rename(Path $sourcePath, Path $destPath): Result
@@ -191,7 +155,6 @@ final readonly class Directory
         $result = @\rename($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
-            // As rename is not really reliable with directories, we fall back to using the command line
             $cmd = ['mv', $sourcePath->toString(), $destPath->toString()];
 
             $process = \proc_open(
@@ -232,11 +195,8 @@ final readonly class Directory
     }
 
     /**
-     * Read directory contents.
+     * Leaves out . and ..
      *
-     * The result does not include "." and ".." entries.
-     *
-     * @param string|Path $path The directory path to read
      * @return Result<Sequence<Path>, DirectoryNotFound|ReadFailed|InvalidFileType>
      */
     public static function read(string | Path $path): Result
@@ -264,13 +224,7 @@ final readonly class Directory
         );
     }
 
-    /**
-     * Apply permissions to a directory.
-     *
-     * @param string|Path $path The directory path
-     * @param Permissions $permissions The permissions to apply
-     * @return Result<Unit, PermissionDenied>
-     */
+    /** @return Result<Unit, PermissionDenied> */
     public static function chmod(string | Path $path, Permissions $permissions): Result
     {
         $pathStr = $path instanceof Path ? $path->toString() : $path;
@@ -288,9 +242,7 @@ final readonly class Directory
         return Result::ok(Unit::new());
     }
 
-    /**
-     * @return Result<Unit, RemoveFailed>
-     */
+    /** @return Result<Unit, RemoveFailed> */
     private static function removeTree(string $dir): Result
     {
         $entries = @\scandir($dir);
@@ -323,9 +275,7 @@ final readonly class Directory
         return Result::ok(Unit::new());
     }
 
-    /**
-     * @return Result<Unit, RemoveFailed>
-     */
+    /** @return Result<Unit, RemoveFailed> */
     private static function removeEntry(string $path): Result
     {
         if (!@\unlink($path)) {

@@ -22,12 +22,7 @@ use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use Opal\Type\Unit;
 
-/**
- * Represents an open file handle for streaming and complex operations.
- *
- * This class wraps a mutable OS file handle and is intentionally NOT
- * marked @psalm-immutable, following the same pattern as Process.
- */
+/** Open OS file handle, mutable on purpose. The destructor closes a forgotten handle. */
 final class File
 {
     /** @var resource */
@@ -35,9 +30,7 @@ final class File
     private Path $path;
     private OpenMode $mode;
 
-    /**
-     * @param resource $handle
-     */
+    /** @param resource $handle */
     private function __construct($handle, Path $path, OpenMode $mode)
     {
         $this->handle = $handle;
@@ -45,19 +38,13 @@ final class File
         $this->mode = $mode;
     }
 
-    /**
-     * Safety net: close the handle if not explicitly closed.
-     */
     public function __destruct()
     {
         $this->close();
     }
 
     /**
-     * Open an existing file, read-only by default.
-     *
-     * The file must exist and be a regular file. Writing through a handle opened with
-     * OpenMode::Read returns Err(WriteFailed).
+     * Read-only by default: a write returns Err(WriteFailed). Pass OpenMode::ReadWrite to write.
      *
      * @return Result<self, FileNotFound|InvalidFileType|PermissionDenied>
      */
@@ -97,9 +84,7 @@ final class File
     }
 
     /**
-     * Create a new file for reading and writing.
-     *
-     * Fails if the file already exists.
+     * Opens the new file for reading and writing.
      *
      * @return Result<self, AlreadyExists|CreateFailed>
      */
@@ -123,13 +108,8 @@ final class File
     }
 
     /**
-     * Copy a file.
+     * Streams with copy() and overwrites $destination.
      *
-     * Uses PHP's native copy(), which handles streaming without loading the full content
-     * into memory.
-     *
-     * @param string|Path $source The source file path
-     * @param string|Path $destination The destination file path
      * @return Result<Unit, FileNotFound|InvalidFileType|WriteFailed>
      */
     public static function copy(string | Path $source, string | Path $destination): Result
@@ -155,14 +135,8 @@ final class File
     }
 
     /**
-     * Rename a file.
+     * Replaces $dest if it exists.
      *
-     * Renames or moves a file from one location to another.
-     * The source must be a regular file, not a directory.
-     * This will replace the destination file if it exists.
-     *
-     * @param string|Path $source The source path
-     * @param string|Path $dest The destination path
      * @return Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied>
      */
     public static function rename(string | Path $source, string | Path $dest): Result
@@ -192,14 +166,7 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    /**
-     * Remove a file.
-     *
-     * The file must exist and be a regular file.
-     *
-     * @param string|Path $path The path to the file to remove
-     * @return Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound>
-     */
+    /** @return Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
     public static function remove(string | Path $path): Result
     {
         $path = $path instanceof Path ? $path : Path::of($path);
@@ -226,13 +193,7 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    /**
-     * Apply permissions to a file path.
-     *
-     * @param string|Path $path The file path
-     * @param Permissions $permissions The permissions to apply
-     * @return Result<Unit, PermissionDenied>
-     */
+    /** @return Result<Unit, PermissionDenied> */
     public static function chmod(string | Path $path, Permissions $permissions): Result
     {
         $pathStr = $path instanceof Path ? $path->toString() : $path;
@@ -250,12 +211,7 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    /**
-     * Read the entire content of a file as a string.
-     *
-     * @param string|Path $path The file path
-     * @return Result<Str, FileNotFound|InvalidFileType|ReadFailed>
-     */
+    /** @return Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
     public static function readString(string | Path $path): Result
     {
         $pathStr = $path instanceof Path ? $path->toString() : $path;
@@ -278,10 +234,8 @@ final class File
     }
 
     /**
-     * Write a string to a file, replacing any existing content.
+     * Creates the file or replaces its content.
      *
-     * @param string|Path $path The file path
-     * @param string|Str $data The content to write
      * @return Result<Unit, WriteFailed>
      */
     public static function writeString(string | Path $path, string | Str $data): Result
@@ -299,10 +253,8 @@ final class File
     }
 
     /**
-     * Append a string to a file, creating it if it does not exist.
+     * Creates the file if needed.
      *
-     * @param string|Path $path The file path
-     * @param string|Str $data The content to append
      * @return Result<Unit, WriteFailed>
      */
     public static function appendString(string | Path $path, string | Str $data): Result
@@ -320,9 +272,7 @@ final class File
     }
 
     /**
-     * Read the entire file content from the beginning.
-     *
-     * Rewinds to the start, reads everything, then leaves the position at EOF.
+     * Reads from the start and leaves the position at the end.
      *
      * @return Result<Str, ReadFailed>
      */
@@ -339,9 +289,7 @@ final class File
     }
 
     /**
-     * Read a single line from the current position.
-     *
-     * Returns None when EOF is reached.
+     * Keeps the line break. None at the end of the file.
      *
      * @return Result<Option<Str>, ReadFailed>
      */
@@ -365,9 +313,7 @@ final class File
     }
 
     /**
-     * Read a chunk of bytes from the current position.
-     *
-     * May return fewer bytes than requested if EOF is reached.
+     * Fewer bytes near the end of the file, '' past it.
      *
      * @return Result<Str, ReadFailed>
      */
@@ -383,9 +329,7 @@ final class File
     }
 
     /**
-     * Read the entire file as a Sequence of native int byte values (0-255).
-     *
-     * Rewinds to the start and reads all content.
+     * Reads the whole file from the start, into memory.
      *
      * @return Result<Sequence<int>, ReadFailed>
      */
@@ -417,9 +361,9 @@ final class File
     }
 
     /**
-     * Write data at the current position.
+     * Returns the number of bytes written.
      *
-     * @return Result<int, WriteFailed> The number of bytes written.
+     * @return Result<int, WriteFailed>
      */
     public function write(string | Str $data): Result
     {
@@ -434,11 +378,9 @@ final class File
     }
 
     /**
-     * Append data at the end of the file.
+     * Writes at the end of the file and stays there. Returns the number of bytes written.
      *
-     * Seeks to end, writes, then stays at the new position.
-     *
-     * @return Result<int, WriteFailed> The number of bytes written.
+     * @return Result<int, WriteFailed>
      */
     public function append(string | Str $data): Result
     {
@@ -448,16 +390,9 @@ final class File
     }
 
     /**
-     * Write data atomically using temp-file + rename.
-     *
-     * Replaces the entire file content. After the rename, the internal handle
-     * is reopened to point to the new inode; any previously held references to
-     * this File object's handle are no longer valid.
-     *
-     * The new file keeps the permission bits of the original, but belongs to the current user.
-     *
-     * Does not guarantee durability — use {@see self::writeAtomicSync} if the data
-     * must survive a crash or power loss.
+     * Replaces the content through a temporary file and a rename, then reopens the handle on the new file.
+     * The file keeps the permission bits of the original but belongs to the current user.
+     * Not durable across a crash: see writeAtomicSync().
      *
      * @return Result<Unit, WriteFailed>
      */
@@ -467,11 +402,8 @@ final class File
     }
 
     /**
-     * Write data atomically and fsync the content before rename.
-     *
-     * Use for files whose content must survive a crash. PHP cannot fsync
-     * directories — the directory entry's durability relies on the filesystem's
-     * journaling.
+     * Like writeAtomic(), with fsync() before the rename. PHP cannot fsync a directory:
+     * the rename is as durable as the filesystem's journal makes it.
      *
      * @return Result<Unit, WriteFailed>
      */
@@ -480,11 +412,7 @@ final class File
         return $this->writeAtomicWithDurability($data, true);
     }
 
-    /**
-     * Flush buffered data to the OS.
-     *
-     * @return Result<Unit, WriteFailed>
-     */
+    /** @return Result<Unit, WriteFailed> */
     public function flush(): Result
     {
         if (!@\fflush($this->handle)) {
@@ -495,7 +423,7 @@ final class File
     }
 
     /**
-     * Seek to a specific byte offset from the beginning.
+     * $offset counts bytes from the start.
      *
      * @return Result<Unit, ReadFailed>
      */
@@ -508,11 +436,7 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    /**
-     * Rewind to the beginning of the file.
-     *
-     * @return Result<Unit, ReadFailed>
-     */
+    /** @return Result<Unit, ReadFailed> */
     public function rewind(): Result
     {
         if (!\rewind($this->handle)) {
@@ -522,26 +446,19 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    /**
-     * Get the path of this file.
-     */
     public function path(): Path
     {
         return $this->path;
     }
 
-    /**
-     * Get a metadata snapshot for this file.
-     *
-     * @return Result<Metadata, FileNotFound|InvalidMetadata>
-     */
+    /** @return Result<Metadata, FileNotFound|InvalidMetadata> */
     public function metadata(): Result
     {
         return Metadata::of($this->path);
     }
 
     /**
-     * Get the file size using the open handle.
+     * Reads the size from the open handle (fstat()).
      *
      * @return Result<int, ReadFailed>
      */
@@ -556,28 +473,20 @@ final class File
         return Result::ok($stat['size']);
     }
 
-    /**
-     * Apply permissions to this file.
-     *
-     * @return Result<Unit, PermissionDenied>
-     */
+    /** @return Result<Unit, PermissionDenied> */
     public function setPermissions(Permissions $permissions): Result
     {
         return self::chmod($this->path, $permissions);
     }
 
-    /**
-     * Set the last modification time.
-     *
-     * @return Result<Unit, TimestampFailed>
-     */
+    /** @return Result<Unit, TimestampFailed> */
     public function setModified(SystemTime $time): Result
     {
         return $this->setTimes(FileTimes::new()->withModified($time));
     }
 
     /**
-     * Set multiple timestamps at once.
+     * Applies the access and modification times that are set, to the second. Ignores the creation time.
      *
      * @return Result<Unit, TimestampFailed>
      */
@@ -608,9 +517,7 @@ final class File
         return Result::ok(Unit::new());
     }
 
-    /**
-     * Close the file handle.
-     */
+    /** Safe to call twice. */
     public function close(): void
     {
         /**
@@ -623,10 +530,7 @@ final class File
     }
 
     /**
-     * Open a file, pass it to a callback, and close it automatically.
-     *
-     * The callback must return a Result. This avoids double-wrapping
-     * (`Result<Result<...>>`) when composing with other Result-returning operations.
+     * Closes the file after the callback, even if it throws. The callback's Result is returned as is.
      *
      * @template T
      * @template E
@@ -651,9 +555,7 @@ final class File
     }
 
     /**
-     * Create a file, pass it to a callback, and close it automatically.
-     *
-     * The callback must return a Result. Fails if the file already exists.
+     * Closes the file after the callback, even if it throws. The callback's Result is returned as is.
      *
      * @template T
      * @template E
@@ -677,9 +579,7 @@ final class File
         }
     }
 
-    /**
-     * @return Result<Unit, WriteFailed>
-     */
+    /** @return Result<Unit, WriteFailed> */
     private function writeAtomicWithDurability(string | Str $data, bool $sync): Result
     {
         $pathStr = $this->path->toString();
@@ -720,14 +620,12 @@ final class File
             )));
         }
 
-        // Close current handle before rename
         /** @psalm-suppress InvalidPropertyAssignmentValue Handle is immediately reassigned */
         \fclose($this->handle);
 
         if (!@\rename($tempPath, $pathStr)) {
             @\unlink($tempPath);
 
-            // Attempt to reopen the original file
             $reopen = @\fopen($pathStr, self::fopenMode($this->mode));
 
             if ($reopen !== false) {
@@ -740,7 +638,6 @@ final class File
             )));
         }
 
-        // Reopen the handle on the new file
         $newHandle = @\fopen($pathStr, self::fopenMode($this->mode));
 
         if ($newHandle === false) {

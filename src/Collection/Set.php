@@ -7,7 +7,7 @@ namespace Opal\Collection;
 use Opal\Option\Option;
 
 /**
- * A collection of unique values.
+ * Collection of unique values, compared like Map keys.
  *
  * @template T
  * @psalm-immutable
@@ -18,9 +18,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
     /** @var Map<T, bool> */
     private Map $map;
 
-    /**
-     * @param Map<T, bool> $map
-     */
+    /** @param Map<T, bool> $map */
     private function __construct(Map $map)
     {
         $this->map = $map;
@@ -42,8 +40,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Creates a new set from the given values.
-     *
      * @template U
      * @param U ...$values
      * @psalm-pure
@@ -55,8 +51,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Creates a new empty set.
-     *
      * @template U
      * @return Set<U>
      * @psalm-pure
@@ -67,8 +61,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Adds a value to the set.
-     *
      * @param T $value
      * @return Set<T>
      */
@@ -77,28 +69,20 @@ final readonly class Set implements \Countable, \IteratorAggregate
         return new self($this->map->add($value, true));
     }
 
-    /**
-     * Clears the set.
-     *
-     * @return Set<T>
-     */
+    /** @return Set<T> */
     public function clear(): self
     {
         return new self(Map::new());
     }
 
-    /**
-     * Checks if the set contains a value.
-     *
-     * @param T $value
-     */
+    /** @param T $value */
     public function contains(mixed $value): bool
     {
         return $this->map->containsKey($value);
     }
 
     /**
-     * Computes the difference between two sets.
+     * Elements not in $other.
      *
      * @param Set<T> $other
      * @return Set<T>
@@ -109,8 +93,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Computes the intersection of two sets.
-     *
      * @param Set<T> $other
      * @return Set<T>
      */
@@ -119,72 +101,44 @@ final readonly class Set implements \Countable, \IteratorAggregate
         return $this->filter(static fn($value) => $other->contains($value));
     }
 
-    /**
-     * Checks if the set is disjoint with another set.
-     *
-     * @param Set<T> $other
-     */
+    /** @param Set<T> $other */
     public function isDisjoint(self $other): bool
     {
         return $this->intersection($other)->isEmpty();
     }
 
-    /**
-     * Checks if the set is empty.
-     *
-     */
     public function isEmpty(): bool
     {
         return $this->map->isEmpty();
     }
 
-    /**
-     * Checks if the set is equal to another set.
-     *
-     * @param Set<T> $other
-     */
+    /** @param Set<T> $other */
     public function eq(self $other): bool
     {
         if ($this->size() !== $other->size()) {
             return false;
         }
 
-        // Check if all keys in this set exist in other set
         return $this->all(static fn($value) => $other->contains($value));
     }
 
-    /**
-     * Checks if the set is a subset of another set.
-     *
-     * @param Set<T> $other
-     */
+    /** @param Set<T> $other */
     public function isSubset(self $other): bool
     {
         return $this->all(static fn($value) => $other->contains($value));
     }
 
-    /**
-     * Checks if the set is a superset of another set.
-     *
-     * @param Set<T> $other
-     */
+    /** @param Set<T> $other */
     public function isSuperset(self $other): bool
     {
         return $other->isSubset($this);
     }
 
-    /**
-     * Returns the number of elements in the set.
-     *
-     */
     public function size(): int
     {
         return $this->map->size();
     }
 
-    /**
-     * Returns the number of elements (implements Countable).
-     */
     #[\Override]
     public function count(): int
     {
@@ -192,8 +146,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Returns an iterator over the elements (implements IteratorAggregate).
-     *
      * @return \Generator<int, T>
      * @psalm-suppress ImpureMethodCall
      */
@@ -206,8 +158,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Removes an element from the set.
-     *
      * @param T $value
      * @return self<T>
      */
@@ -217,8 +167,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Append another set to this set.
-     *
      * @param Set<T> $other
      * @return self<T>
      */
@@ -228,7 +176,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map each element of the set to a new value.
+     * Values mapped to the same result merge.
      *
      * @template U
      * @param callable(T): U $mapper
@@ -248,8 +196,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map elements to iterables and then flatten the result into a single collection
-     *
      * @template U
      * @param callable(T): iterable<U> $mapper
      * @return self<U>
@@ -278,8 +224,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Filter elements based on a predicate function.
-     *
      * @param callable(T): bool $predicate
      * @return self<T>
      */
@@ -293,11 +237,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
         ));
     }
 
-    /**
-     * Check if any element in the set satisfies the given predicate.
-     *
-     * @param callable(T): bool $predicate
-     */
+    /** @param callable(T): bool $predicate */
     public function any(callable $predicate): bool
     {
         return $this->map->find(
@@ -308,11 +248,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
         )->isSome();
     }
 
-    /**
-     * Check if all elements in the set satisfy the given predicate.
-     *
-     * @param callable(T): bool $predicate
-     */
+    /** @param callable(T): bool $predicate */
     public function all(callable $predicate): bool
     {
         $foundMismatch = $this
@@ -327,8 +263,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map each element to an optional value and filter out the None values
-     *
      * @template U
      * @param callable(T): Option<U> $mapper
      * @return self<U>
@@ -355,8 +289,6 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Fold the collection to a single value using the given reducer.
-     *
      * @template U
      * @param callable(U, T): U $reducer
      * @param U $initial
@@ -375,7 +307,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Flattens a collection of collections into a single collection
+     * Flattens one level of nesting.
      *
      * @return self<T>
      */
@@ -391,28 +323,18 @@ final readonly class Set implements \Countable, \IteratorAggregate
         );
     }
 
-    /**
-     * Apply the given callback to each element of the collection
-     *
-     * @param callable(T): void $callback
-     */
+    /** @param callable(T): void $callback */
     public function forEach(callable $callback): void
     {
         $this->map->forEach(
-            /**
-             * @param T $key
-             */
+            /** @param T $key */
             static function(mixed $key, bool $_) use ($callback): void {
                 $callback($key);
             },
         );
     }
 
-    /**
-     * Convert the collection to an array
-     *
-     * @return array<T>
-     */
+    /** @return array<T> */
     public function toArray(): array
     {
         /** @psalm-suppress ImpureFunctionCall */
@@ -431,23 +353,17 @@ final readonly class Set implements \Countable, \IteratorAggregate
         );
     }
 
-    /**
-     * Converts the collection to a Sequence.
-     *
-     * @return Sequence<T> A new Sequence instance with the elements of the collection
-     */
+    /** @return Sequence<T> */
     public function toSequence(): Sequence
     {
         return Sequence::ofArray($this->toArray());
     }
 
     /**
-     * Creates a new Set instance from an array.
-     *
      * @template A
      * @param array<A> $array
      * @psalm-pure
-     * @return Set<A> A new Set instance with the elements of the array
+     * @return Set<A>
      */
     public static function ofArray(array $array): self
     {

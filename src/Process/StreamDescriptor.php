@@ -8,11 +8,7 @@ use Opal\Filesystem\Path;
 use Opal\Option\Option;
 use Opal\Type\Str;
 
-/**
- * Describes how a file descriptor should be set up for a process.
- *
- * @psalm-immutable
- */
+/** @psalm-immutable */
 final class StreamDescriptor
 {
     private readonly StreamType $type;
@@ -40,11 +36,7 @@ final class StreamDescriptor
         $this->resource = $resource;
     }
 
-    /**
-     * Creates a pipe descriptor for inter-process communication.
-     *
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function pipe(string | Str $mode = 'r'): self
     {
         return new self(
@@ -54,11 +46,7 @@ final class StreamDescriptor
         );
     }
 
-    /**
-     * Creates a file descriptor that reads from or writes to a file.
-     *
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function file(string | Path $path, string | Str $mode = 'r'): self
     {
         return new self(
@@ -68,11 +56,7 @@ final class StreamDescriptor
         );
     }
 
-    /**
-     * Creates a descriptor from an existing resource.
-     *
-     * @param resource $resource
-     */
+    /** @param resource $resource */
     public static function resource($resource): self
     {
         return new self(
@@ -84,7 +68,7 @@ final class StreamDescriptor
     }
 
     /**
-     * Inherits the file descriptor from the parent process.
+     * The parent's stream for that descriptor. CLI only.
      *
      * @psalm-pure
      */
@@ -97,11 +81,7 @@ final class StreamDescriptor
         );
     }
 
-    /**
-     * Redirects to /dev/null (or equivalent).
-     *
-     * @psalm-pure
-     */
+    /** @psalm-pure */
     public static function null(): self
     {
         return new self(
@@ -112,10 +92,7 @@ final class StreamDescriptor
     }
 
     /**
-     * Converts to PHP's proc_open descriptor format.
-     *
-     * @param int $fd File descriptor number (0=stdin, 1=stdout, 2=stderr).
-     *                Used by INHERIT to resolve the correct parent resource.
+     * In the proc_open() format. $fd picks the parent's stream for inherit().
      *
      * @return array{string, string}|array{string, string, string}|resource|null
      */

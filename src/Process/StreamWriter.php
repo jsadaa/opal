@@ -10,9 +10,7 @@ use Opal\Process\Exception\StreamWriteFailed;
 use Opal\Result\Result;
 use Opal\Type\Str;
 
-/**
- * Stream writer. Each write goes straight to the stream; `flush()` flushes PHP's stream buffer.
- */
+/** Writes go straight to the stream; flush() flushes PHP's stream buffer. */
 final class StreamWriter
 {
     /** @var resource */
@@ -20,9 +18,7 @@ final class StreamWriter
     private int $bufferSize;
     private Str $lineEnding;
 
-    /**
-     * @param resource $stream
-     */
+    /** @param resource $stream */
     private function __construct(
         $stream,
         int $bufferSize,
@@ -33,9 +29,7 @@ final class StreamWriter
         $this->lineEnding = $lineEnding;
     }
 
-    /**
-     * @param resource $stream
-     */
+    /** @param resource $stream */
     public static function of($stream): self
     {
         return new self(
@@ -63,11 +57,7 @@ final class StreamWriter
         );
     }
 
-    /**
-     * Writes data to the stream.
-     *
-     * @return Result<int, StreamWriteFailed>
-     */
+    /** @return Result<int, StreamWriteFailed> */
     public function write(string | Str $data): Result
     {
         $dataStr = $data instanceof Str ? $data->toString() : $data;
@@ -86,7 +76,7 @@ final class StreamWriter
     }
 
     /**
-     * Writes a line to the stream (appends line ending).
+     * Adds the line ending.
      *
      * @return Result<int, StreamWriteFailed>
      */
@@ -98,8 +88,6 @@ final class StreamWriter
     }
 
     /**
-     * Writes multiple lines to the stream.
-     *
      * @param Sequence<Str>|array<string> $lines
      * @return Result<int, StreamWriteFailed>
      */
@@ -125,7 +113,7 @@ final class StreamWriter
     }
 
     /**
-     * Writes data in chunks to avoid memory issues with large data.
+     * Writes the buffer size at a time.
      *
      * @return Result<int, StreamWriteFailed>
      */
@@ -153,11 +141,7 @@ final class StreamWriter
         return Result::ok($totalWritten);
     }
 
-    /**
-     * Flushes the stream buffer.
-     *
-     * @return Result<null, StreamFlushFailed>
-     */
+    /** @return Result<null, StreamFlushFailed> */
     public function flush(): Result
     {
         $result = @\fflush($this->stream);

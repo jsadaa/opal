@@ -1,217 +1,140 @@
-# Design Philosophy
+# Design
 
-## Table of Contents
-
-- [Principles](#principles)
-- [Constructor conventions](#constructor-conventions)
-- [When to Throw vs When to Return `Result`](#when-to-throw-vs-when-to-return-result)
-- [Type Strategy — Native Types vs Wrapper Types](#type-strategy--native-types-vs-wrapper-types)
-- [Monadic Composition with `Option` and `Result`](#monadic-composition-with-option-and-result)
-- [Why Immutability?](#why-immutability)
-- [The Exception: Mutable Handles for OS Resources](#the-exception-mutable-handles-for-os-resources)
+Why the library looks the way it does. The module docs describe the API.
 
 ## Principles
 
-This document explains the "why" behind the library's design choices. For API details, see the individual module docs.
+- **Types are checked by Psalm, not at runtime.** PHPDoc generics and Psalm level 1 do the work; the code adds no type checks.
+- **Values are immutable.** Every operation returns a new instance, like `DateTimeImmutable`. Only OS resources are mutable (see the last section).
+- **Composition over branching.** `map`, `flatMap`, `filter` and `fold` work the same way on `Option`, `Result` and the collections.
+- **Errors are explicit.** [`Option`](./option.md) replaces `null`, [`Result`](./result.md) replaces `false`, error codes and expected exceptions.
 
-- **Type safety through static analysis** (no runtime type checking)
-- **Immutable data structures** with method chaining
-- **Functional programming patterns** (map, filter, fold, flatMap)
-- **Explicit error handling** with [`Option`](./option.md) and [`Result`](./result.md) types instead of exceptions or nulls
+## Constructors
 
-## Constructor conventions
+Value types (`Str`, `Integer`, `Sequence`, `Map`, `Set`, `Pair`…):
 
-For value types (`Str`, `Integer`, `Sequence`, `Map`, `Set`, `Pair`, …):
+- `of(...)` is the main constructor;
+- `new()` builds an empty instance (`Sequence::new()`, `Map::new()`, `Set::new()`);
+- `ofArray(...)` builds a collection from an existing array, faster than `of(...$array)` on large arrays.
 
-- `of(...)` — primary constructor
-- `new()` — empty instance (collections: `Sequence::new()`, `Map::new()`, `Set::new()`)
-- `ofArray(...)` — from an existing array (collections, optimized for large datasets)
+Resource wrappers (`File`, `Directory`, `Link`, `Process`, `Command`…) use verbs instead (`File::open()`, `File::create()`, `File::withOpen()`, `Directory::create()`…), because creating them does I/O and can fail.
 
-Resource wrappers (`File`, `Directory`, `Link`, `Process`, `Command`, …) do not follow this convention — they use operation-specific verbs (`File::open`, `File::create`, `File::withOpen`, `Directory::create`, `Process::ofHandle`, …) because instantiation involves I/O and may fail.
+## Throw or return a Result
 
-## When to Throw vs When to Return `Result`
+**Expected failures return a `Result<T, E>`.** They come from outside the program, can be foreseen, and the caller is expected to handle them: file not found, permission denied, disk full, invalid JSON, integer overflow, division by zero, a process that fails to start or times out.
 
-The library makes a strict distinction between two categories of failure:
+**Programming errors throw.** They should not happen in correct code:
 
-**Expected runtime failures** — conditions outside the program's control, foreseeable at design time, that the caller is expected to handle. These return `Result<T, E>`:
+- `unwrap()` on `None` or `Err`: the caller asserted something false;
+- `Fmt::str()` with too few arguments or an argument that cannot be written: the template is misused. Extra arguments and unknown named placeholders are left as is.
 
-- File not found, permission denied, disk full
-- JSON parse error, integer overflow, division by zero
-- Process spawn failed, network timeout
+The question to ask: can the caller expect this failure and recover at runtime? If yes, `Result`. If it reveals a bug in the calling code, throw.
 
-**Programming errors** — bugs that should never occur in correct code, where throwing is the right signal. These `throw`:
+`Fmt::str()` throws on purpose. Templates are nearly always literals, so a wrong arity is a mistake in the code, not a runtime condition. A `Result` on every call would add ceremony to a path that cannot fail in correct code, and would weigh on `IO::println()`, error messages and every other formatting call. `Fmt::tryStr()` exists for templates that come from outside.
 
-- `unwrap()` on `None` or `Err` — the caller asserted a condition that wasn't met
-- `Fmt::str()` with too few arguments or a non-Stringable argument — the format template is misused. Extra arguments and unknown named placeholders are left as is.
+## Native types and wrapper types
 
-The key question is: _can the caller reasonably anticipate and recover from this failure at runtime?_ If yes, `Result`. If the failure indicates a bug in the calling code, `throw`.
-
-This means `Fmt::str()` deliberately throws rather than returning `Result`. Format templates are almost always literals — an arity mismatch is a programmer mistake, not an execution condition. Wrapping every formatting call in a `Result` would impose ceremony on a path that should never fail in correct code, and would degrade the ergonomics of `IO::println`, error messages, and all other formatting-heavy call sites.
-
-## Type Strategy — Native Types vs Wrapper Types
-
-The library distinguishes between **wrapper types** used as rich toolboxes and **native types** used for simple values:
-
-- **[`Str`](./str.md)** is the primary wrapper type — used everywhere for UTF-8 safety, chainable operations, and immutability guarantees. `size()` and `byteSize()` return native `int`.
-- **[`Integer`](./integer.md) / [`Double`](./double.md)** are **opt-in math toolboxes** — use them when you need advanced chaining (overflow checking, logarithms, trigonometry, bitwise operations, etc.). They are not imposed by module APIs.
-- **Module APIs** ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return **native `int` / `float`** for simple values like sizes, counts, timestamps, and PIDs.
-- **Bridges**: `Integer::of($value)` enters the math world, `->toInt()` exits. `Str::parseInt()` / `Str::parseFloat()` return native types ; compose with `Integer::of(...)` / `Double::of(...)` if you need the wrapper toolbox.
+- [`Str`](./str.md) is the main wrapper: Opal uses it for all the text it returns, for UTF-8 safety and chainable operations. Its `size()` and `byteSize()` return a native `int`.
+- [`Integer`](./integer.md) and [`Double`](./double.md) are opt-in math toolboxes for checked arithmetic, logarithms, trigonometry or bit operations. No module forces them on you.
+- Module APIs ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return a native `int` or `float` for sizes, counts, timestamps and PIDs.
+- To cross over: `Integer::of($n)` in, `toInt()` out. `Str::parseInt()` and `Str::parseFloat()` return native values; map them with `Integer::of(...)` or `Double::of(...)` when you need the toolbox.
 
 ```php
-// Module APIs return native types
-$seq->size(); // int
-$time->seconds(); // int
+$seq->size();      // int
+$time->seconds();  // int
 $metadata->size(); // int
 
-// Integer/Double for advanced math chaining
-$result = Integer::of(100)
-    ->div(3) // Result::ok(Integer::of(33))
-    ->flatMap(fn(Integer $n) => $n->div(2)); // Result::ok(Integer::of(16))
+Integer::of(100)
+    ->div(3)                                 // Ok(Integer(33))
+    ->flatMap(fn(Integer $n) => $n->div(2)); // Ok(Integer(16))
 
-// Parsing bridges
-Str::of('42')->parseInt(); // Result::ok(42)
-Str::of('42')->parseInt()->map(Integer::of(...)); // Result::ok(Integer::of(42))
+Str::of('42')->parseInt(); // Ok(42)
+Str::of('42')
+    ->parseInt()
+    ->map(Integer::of(...)); // Ok(Integer(42))
 ```
 
-## Monadic Composition with `Option` and `Result`
+## Composing Option and Result
 
-A central pattern in this library is **monadic composition** — chaining operations that may fail or return absent values, without nested `if` / `try` / `null` checks. Two types carry this pattern: `Option<T>` (presence/absence) and `Result<T, E>` (success/failure).
+`Option<T>` (present or absent) and `Result<T, E>` (success or failure) chain operations that may fail or be missing, without nested `if`, `try` or `null` checks.
 
-### The key methods
+| Method         | On `Option`                        | On `Result`                                 | Purpose                                                |
+| -------------- | ---------------------------------- | ------------------------------------------- | ------------------------------------------------------ |
+| `map()`        | `(T) -> U`                         | `(T) -> U`                                  | Transform the value. Cannot fail.                      |
+| `mapErr()`     |                                    | `(E) -> F`                                  | Transform the error, leave the value.                  |
+| `flatMap()`    | `(T) -> Option<U>`                 | `(T) -> Result<U, E>`                       | Chain an operation that returns an Option or a Result. |
+| `filter()`     | `(T) -> bool`                      |                                             | `None` if the predicate fails.                         |
+| `flatten()`    | `Option<Option<T>>` to `Option<T>` | `Result<Result<T, E>, E>` to `Result<T, E>` | Remove one level of nesting.                           |
+| `or()`         | `Option<T>`                        | `Result<T, E>`                              | Fallback on `None` or `Err`, built in advance.         |
+| `orElse()`     | `() -> Option<T>`                  | `(E) -> Result<T, F>`                       | Fallback built only when needed.                       |
+| `inspect()`    | `(T) -> void`                      | `(T) -> void`                               | Side effect, the chain is unchanged.                   |
+| `inspectErr()` |                                    | `(E) -> void`                               | Side effect on the error.                              |
+| `match()`      | `(T) -> U, () -> U`                | `(T) -> U, (E) -> V`                        | Handle both cases.                                     |
+| `unwrapOr()`   | `T`                                | `T`                                         | The value, or a default. Ends the chain.               |
+| `toOption()`   |                                    | to `Option<T>`                              | Drop the error.                                        |
+| `toResult()`   | to `Result<T, E>`                  |                                             | Give absence an error.                                 |
 
-| Method         | On `Option`                       | On `Result`                             | Purpose                                                              |
-| -------------- | --------------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
-| `map()`        | `(T) -> U`                        | `(T) -> U`                              | Transform the inner value. Can't fail.                               |
-| `mapErr()`     | —                                 | `(E) -> F`                              | Transform the error without touching the value.                      |
-| `flatMap()`    | `(T) -> Option<U>`                | `(T) -> Result<U, E>`                   | Chain an operation that itself returns Option/Result (monadic bind). |
-| `filter()`     | `(T) -> bool`                     | —                                       | Keep Some only if predicate holds, else None.                        |
-| `flatten()`    | `Option<Option<T>>` → `Option<T>` | `Result<Result<T,E>,E>` → `Result<T,E>` | Unwrap one level of nesting.                                         |
-| `or()`         | `Option<T>`                       | `Result<T, E>`                          | Return self if present/ok, otherwise the provided value (eager).     |
-| `orElse()`     | `() -> Option<T>`                 | `(E) -> Result<T, F>`                   | Provide a fallback on None/Err (lazy).                               |
-| `inspect()`    | `(T) -> void`                     | `(T) -> void`                           | Execute a side effect without modifying the chain.                   |
-| `inspectErr()` | —                                 | `(E) -> void`                           | Execute a side effect on the error path.                             |
-| `match()`      | `(T)->U, ()->U`                   | `(T)->U, (E)->V`                        | Exhaustive pattern matching.                                         |
-| `unwrapOr()`   | `T`                               | `T`                                     | Extract the value or return a default. Terminal.                     |
-| `toOption()`   | —                                 | → `Option<T>`                           | Drop the error, keep only presence.                                  |
-| `toResult()`   | → `Result<T, E>`                  | —                                       | Attach an error to absence.                                          |
-
-### `map()` vs `flatMap()` — when to use which
-
-`map()` transforms the inner value with a function that **always succeeds** (returns a plain value). `flatMap()` chains an operation that **can itself fail or be absent** (returns `Option` or `Result`). Using `map()` where `flatMap()` is needed produces nested types (`Option<Option<T>>` or `Result<Result<T, E>, E>`).
+`map()` takes a callback that returns a plain value; `flatMap()` one that returns an `Option` or a `Result`. Using `map()` with the second kind gives a nested `Option<Option<T>>` or `Result<Result<T, E>, E>`.
 
 ```php
-// map: transform the value (callback returns a plain value)
-$seq
-    ->get(0)
-    ->map(fn(int $n) => $n * 2); // Option<int>
-
-// flatMap: chain another Optional operation (callback returns an Option)
-$seq
-    ->get(0)
-    ->flatMap(fn(int $n) => $seq->get($n)); // Option<int> — not Option<Option<int>>
-
-// Same logic with Result
-Integer::of(10)
-    ->div(2)
-    ->map(fn(Integer $n) => $n->mul(3)); // Result<Integer, ...>
-
-Integer::of(10)
-    ->div(2)
-    ->flatMap(fn(Integer $n) => $n->div(0)); // Result<Integer, ...>
+$seq->get(0)->map(fn(int $n) => $n * 2);            // Option<int>
+$seq->get(0)->flatMap(fn(int $n) => $seq->get($n)); // Option<int>, not Option<Option<int>>
 ```
 
-### Bridging `Option` and `Result`
+Chaining across modules: each step can fail, and the first error stops the chain.
 
 ```php
-// Option -> Result with toResult (attach an error to None)
-$port = $config
-    ->get('port')
-    ->toResult(new \RuntimeException('Missing port')); // Result<string, RuntimeException>
-
-// Result -> Option with toOption() (drop the error)
-$content = File::withOpen(
-    '/optional.txt',
-    fn(File $file): Result => $file->readAll(),
-)->toOption(); // Some(Str) or None — error discarded
-```
-
-### Cross-module pipelines
-
-The real power emerges when chaining across modules — each step can fail independently, and errors propagate automatically:
-
-```php
-// File -> JSON -> Validation -> Domain object
-$settings = File::withOpen(
-    '/app/config.json',
-    fn(File $file): Result => $file
-        ->readAll() // Result<Str, ReadFailed>
-        ->map(fn(Str $s) => $s->toString())
-        ->flatMap(fn(string $json) => Json::decode($json)), // Result<array, JsonDecodingError>
-)
+$settings = File::readString('/app/config.json') // Result<Str, FileNotFound|…>
+    ->flatMap(Json::decode(...))                   // Result<mixed, …|JsonDecodingError>
     ->flatMap(fn(array $c) => isset($c['port'])
         ? Result::ok($c)
-        : Result::err(new \RuntimeException('Missing port')),
+        : Result::err(new ConfigError('Missing port')),
     )
-    ->map(fn(array $c) => AppConfig::of($c)) // Result<AppConfig, ...>
-    ->inspectErr(fn($e) => IO::eprintln($e->getMessage())); // Log error without breaking the chain
+    ->map(fn(array $c) => AppConfig::of($c))
+    ->inspectErr(fn(\Throwable $e) => IO::eprintln($e->getMessage()));
 
-// Sequence -> Option -> Result (bridge between the two monads)
-$result = $users
-    ->find(fn(User $u) => $u->isAdmin()) // Option<User>
+$profile = $users
+    ->find(fn(User $u) => $u->isAdmin())                // Option<User>
     ->toResult(new \RuntimeException('No admin found')) // Result<User, RuntimeException>
-    ->flatMap(fn(User $u) => $u->loadProfile()); // Result<Profile, ...>
+    ->flatMap(fn(User $u) => $u->loadProfile());        // Result<Profile, …>
 ```
 
-## Why Immutability?
+## Why immutability
 
-Unlike Rust, where **mutability is explicit** (`mut`) and enforced by the ownership system, PHP operates with **mutable objects by default** and implicit reference semantics. This fundamental difference is the main reason why all types in this library are implemented as immutable structures.
+Rust makes mutation explicit (`mut`) and controls it with ownership. PHP objects are mutable and shared by handle, so the library makes its types immutable instead:
 
-### Why Immutability Makes Sense in PHP
+- **No hidden side effects.** Any code holding an object can change it; with immutable types, every operation returns a new instance.
+- **No language support for controlled mutation.** PHP has no `&mut` or borrow checker. Immutability at the API level gives a comparable guarantee, as `DateTimeImmutable` does.
+- **Cheap enough in PHP.** Rust can mutate in place thanks to ownership; PHP relies on reference counting and a garbage collector, where new immutable objects cost little and the code stays clearer.
 
-- **Avoiding Side Effects** — In PHP, objects are passed by reference, so mutations can propagate unexpectedly across different parts of an application. Immutability eliminates this risk by ensuring every operation returns a new instance.
-- **No Native Mutability Controls** — Rust gives fine-grained control over mutability and ownership (`&mut`, borrow checker). PHP lacks these mechanisms. By enforcing immutability at the API level, this library provides a similar guarantee — mirroring patterns seen in PHP's own `DateTimeImmutable`.
-- **Memory and Lifecycle Management** — Rust can optimize in-place mutations thanks to its allocator and ownership model. PHP relies on a garbage collector and reference counting, so creating new immutable objects is less problematic and often leads to clearer, safer code.
+The API differs from Rust where Rust mutates:
 
-### Impact on the API — Key Divergences from Rust
+| Operation           | Rust                       | Opal                               |
+| ------------------- | -------------------------- | ---------------------------------- |
+| Add an element      | `vec.push(item)`, in place | `$seq->add($item)`, a new Sequence |
+| Concatenate strings | `s1.push_str(&s2)`         | `$s1->append($s2)`, a new Str      |
 
-| Operation                 | Rust (Mutable)              | Opal (Immutable)                  |
-| :------------------------ | :-------------------------- | :-------------------------------- |
-| Add element to collection | `vec.push(item)` (in-place) | `$seq->add($item)` (new Sequence) |
-| String concatenation      | `s1.push_str(&s2)`          | `$s1->append($s2)` (new Str)      |
+The price is memory: more copies. Clarity and safety usually come first in PHP, but keep it in mind for hot paths over large collections.
 
-```php
-// Opal: Immutable chaining
-$result = $seq->map(fn($x) => $x * 2)->filter(...);
+## The exception: mutable handles for OS resources
 
-// Rust: Mutable iterators
-let result: Vec<_> = vec.iter().map(|x| x * 2).filter(...).collect();
-```
+Some objects wrap an OS resource that has state of its own: a file descriptor, a running process. Making them immutable would cost:
 
-### Performance Considerations
+- **TOCTOU races**: opening and closing the file for each operation leaves a window for race conditions;
+- **no streaming**: without a handle that stays open, the only option is to load whole files in memory;
+- **a leaky abstraction**: an "immutable" object that reopens the same resource on each call hides what really happens.
 
-Immutability introduces a memory cost (more frequent copies). In PHP, clarity and safety generally outweigh micro-optimizations, but this is worth considering for performance-critical paths with large collections.
+So the library has two tiers:
 
-## The Exception: Mutable Handles for OS Resources
+|                               | Configuration (immutable)            | OS resource (mutable) |
+| ----------------------------- | ------------------------------------ | --------------------- |
+| [Process](./process.md)       | `Command`, `ProcessBuilder`          | `Process`             |
+| [Filesystem](./filesystem.md) | `Directory`, `Link` (static methods) | `File` (open handle)  |
 
-While immutability is the default for all value types, some objects wrap **mutable OS resources** (file descriptors, process handles) that are inherently stateful. Forcing immutability on these would introduce real costs:
+`Command` builds its configuration immutably: each `withArg()` returns a new instance. `Directory` and `Link` only have static methods, and `Permissions` is a plain value. `Process` wraps a running program and its pipes, `File` an open descriptor with its position.
 
-- **TOCTOU vulnerabilities**: Opening and closing a file for each operation creates a window for race conditions.
-- **No streaming**: Without a persistent handle, the only option is to load entire files into memory.
-- **Artificial complexity**: Returning a new "immutable" object that re-opens the same OS resource on each call is a leaky abstraction.
+`File` has an explicit `close()` and a `__destruct()` as a safety net: `fclose()` does not block, so a forgotten handle is closed when the object is collected.
 
-The library addresses this with a **two-tier architecture**:
+`Process` has no destructor on purpose: `proc_close()` blocks until the program ends, so a destructor would stall the garbage collector on any long-running child. Prefer `Command::run()`, which handles the whole lifecycle and returns an `Output`, to `Command::spawn()` when you do not need to talk to the program. After `spawn()`, call `Process::close()` yourself, usually in a `finally` after `wait()`.
 
-|                                   | Configuration (immutable)        | OS Resource (mutable) |
-| --------------------------------- | -------------------------------- | --------------------- |
-| **[Process](./process.md)**       | `Command` / `ProcessBuilder`     | `Process`             |
-| **[Filesystem](./filesystem.md)** | `Directory`, `Link` (static ops) | `File` (handle-based) |
-
-**Immutable tier** — `Command` builds process configurations immutably (each `withArg()` returns a new instance). `Directory` and `Link` provide stateless static methods. `Permissions` is a pure value object for mode bits.
-
-**Mutable tier** — `Process` wraps a running process with its stdin/stdout/stderr streams. `File` wraps an open file descriptor with seek, read, and write operations.
-
-`File` follows the pattern: explicit `close()` with a `__destruct` safety net. `fclose()` is non-blocking, so a forgotten close is recovered transparently at GC time.
-
-`Process` deliberately omits the `__destruct` safety net. `proc_close()` blocks until the underlying process terminates; a destructor calling it would stall the GC on any spawned long-running process. Prefer `Command::run()` (which manages the lifecycle internally and returns an `Output`) over `Command::spawn()` whenever you do not need to interact with the process. When using `spawn()`, `Process::close()` must be called explicitly — typically in a `finally` block after `wait()`.
-
-Value types (`Str`, `Integer`, `Sequence`, `Metadata`, `Permissions`, `FileTimes`, etc.) remain `final readonly class` with `@psalm-immutable`. Resource wrappers (`File`, `Process`) are `final class` without immutability annotations, reflecting their true nature.
+Value types (`Str`, `Integer`, `Sequence`, `Metadata`, `Permissions`, `FileTimes`…) are `final readonly class` with `@psalm-immutable`. Resource wrappers (`File`, `Process`) are `final class` without immutability annotations, which matches what they are.

@@ -8,9 +8,9 @@ use Opal\Option\Exception\UnwrapError;
 use Opal\Result\Result;
 
 /**
- * Represents an optional value that can be either Some(value) or None.
+ * Some(value) or None.
  *
- * @template T The type of the contained value
+ * @template T
  * @psalm-immutable
  */
 final readonly class Option
@@ -20,9 +20,7 @@ final readonly class Option
      */
     private Some | None $value;
 
-    /**
-     * @param Some<T>|None $value
-     */
+    /** @param Some<T>|None $value */
     private function __construct(Some | None $value)
     {
         $this->value = $value;
@@ -42,11 +40,9 @@ final readonly class Option
     }
 
     /**
-     * Applies functions depending on whether the Option is Some or None.
-     *
      * @template U
-     * @param callable(T): U $some Function to apply if Option is Some
-     * @param callable(): U $none Function to apply if Option is None
+     * @param callable(T): U $some
+     * @param callable(): U $none
      * @return U
      */
     public function match(callable $some, callable $none): mixed
@@ -63,20 +59,12 @@ final readonly class Option
         return $none();
     }
 
-    /**
-     * Checks if this Option is Some.
-     */
     public function isSome(): bool
     {
         return $this->value instanceof Some;
     }
 
-    /**
-     * Checks if this Option is Some and satisfies the given predicate.
-     *
-     * @param callable(T): bool $predicate Predicate to check
-     * @return bool True if Option is Some and predicate is satisfied, false otherwise
-     */
+    /** @param callable(T): bool $predicate */
     public function isSomeAnd(callable $predicate): bool
     {
         if ($this->isSome()) {
@@ -91,10 +79,8 @@ final readonly class Option
     }
 
     /**
-     * Returns the contained value or throws an exception if None.
-     *
-     * @throws UnwrapError If the Option is None
-     * @return T The contained value
+     * @throws UnwrapError
+     * @return T
      */
     public function unwrap(): mixed
     {
@@ -108,20 +94,12 @@ final readonly class Option
         return $value->unwrap();
     }
 
-    /**
-     * Checks if this Option is None.
-     */
     public function isNone(): bool
     {
         return $this->value instanceof None;
     }
 
-    /**
-     * Checks if this Option is None or the provided predicate returns true.
-     *
-     * @param callable(T): bool $predicate Predicate to apply if Option is Some
-     * @return bool True if Option is None or the predicate returns true
-     */
+    /** @param callable(T): bool $predicate */
     public function isNoneOr(callable $predicate): bool
     {
         if ($this->isNone()) {
@@ -136,10 +114,8 @@ final readonly class Option
     }
 
     /**
-     * Returns the contained value or returns a default value if None.
-     *
-     * @param T $default Default value to return if Option is None
-     * @return T The contained value or the default
+     * @param T $default
+     * @return T
      */
     public function unwrapOr(mixed $default): mixed
     {
@@ -154,10 +130,8 @@ final readonly class Option
     }
 
     /**
-     * Returns the contained value or call the default function if None.
-     *
-     * @param callable(): T $default Function to apply if Option is None
-     * @return T The result of the default function or the contained value
+     * @param callable(): T $default
+     * @return T
      */
     public function unwrapOrElse(callable $default): mixed
     {
@@ -173,11 +147,9 @@ final readonly class Option
     }
 
     /**
-     * Maps the contained value using a mapper function.
-     *
      * @template U
-     * @param callable(T): U $mapper Mapper function to apply if Option is Some
-     * @return Option<U> A new Option containing the mapped value or None
+     * @param callable(T): U $mapper
+     * @return Option<U>
      */
     public function map(callable $mapper): self
     {
@@ -193,12 +165,10 @@ final readonly class Option
     }
 
     /**
-     * Maps the contained value using a mapper function or returns a default value.
-     *
      * @template U
-     * @param callable(T): U $mapper Mapper function to apply if Option is Some
-     * @param U $default Default value to return if Option is None
-     * @return U The mapped value or the default value
+     * @param callable(T): U $mapper
+     * @param U $default
+     * @return U
      */
     public function mapOr(callable $mapper, mixed $default): mixed
     {
@@ -214,12 +184,10 @@ final readonly class Option
     }
 
     /**
-     * Maps the contained value using a mapper function or returns a default value.
-     *
      * @template U
-     * @param callable(T): U $mapper Mapper function to apply if Option is Some
-     * @param callable(): U $default Default value to return if Option is None
-     * @return U The mapped value or the default value
+     * @param callable(T): U $mapper
+     * @param callable(): U $default
+     * @return U
      */
     public function mapOrElse(callable $mapper, callable $default): mixed
     {
@@ -236,8 +204,6 @@ final readonly class Option
     }
 
     /**
-     * Creates a new Option with no value.
-     *
      * @template U
      * @return self<U>
      * @psalm-pure
@@ -248,8 +214,6 @@ final readonly class Option
     }
 
     /**
-     * Creates a new Option with a value.
-     *
      * @template U
      * @param U $value
      * @return self<U>
@@ -261,9 +225,7 @@ final readonly class Option
     }
 
     /**
-     * Creates an Option from a nullable value.
-     *
-     * Returns Some($value) if non-null, None otherwise.
+     * None if $value is null.
      *
      * @template U
      * @param U|null $value
@@ -277,10 +239,8 @@ final readonly class Option
     }
 
     /**
-     * Filters the contained value using a predicate function.
-     *
-     * @param callable(T): bool $predicate Predicate function to apply if Option is Some
-     * @return Option<T> A new Option containing the original value if predicate is true, otherwise None
+     * @param callable(T): bool $predicate
+     * @return Option<T>
      */
     public function filter(callable $predicate): self
     {
@@ -297,11 +257,9 @@ final readonly class Option
     }
 
     /**
-     * Flattens the Option by unwrapping the contained value if it is an Option itself.
+     * Flattens one level of nesting.
      *
-     * This only flattens one level of nesting.
-     *
-     * @return Option<T> The flattened Option
+     * @return Option<T>
      */
     public function flatten(): self
     {
@@ -317,12 +275,10 @@ final readonly class Option
     }
 
     /**
-     * Converts the Option to a Result, returning an error if the Option is None.
-     *
      * @template E
      *
-     * @param E $err Error value to use if Option is None
-     * @return Result<T, E> A new Result containing the unwrapped value if Option is Some, otherwise an error
+     * @param E $err
+     * @return Result<T, E>
      */
     public function toResult(mixed $err): Result
     {
@@ -338,12 +294,10 @@ final readonly class Option
     }
 
     /**
-     * Converts the Option to a Result, returning an error if the Option is None.
-     *
      * @template E
      *
-     * @param callable(): E $err Error value to use if Option is None
-     * @return Result<T, E> A new Result containing the unwrapped value if Option is Some, otherwise an error
+     * @param callable(): E $err
+     * @return Result<T, E>
      */
     public function toResultOrElse(callable $err): Result
     {
@@ -360,10 +314,8 @@ final readonly class Option
     }
 
     /**
-     * Returns the Option if it is Some, otherwise returns the provided Option.
-     *
-     * @param Option<T> $other Option to return if this Option is None
-     * @return Option<T> A new Option containing the unwrapped value if Option is Some, otherwise the provided Option
+     * @param Option<T> $other
+     * @return Option<T>
      */
     public function or(self $other): self
     {
@@ -379,10 +331,8 @@ final readonly class Option
     }
 
     /**
-     * Returns the Option if it is Some, otherwise returns the result of the provided callable.
-     *
-     * @param callable(): Option<T> $fallback Callable to return if this Option is None
-     * @return Option<T> A new Option containing the unwrapped value if Option is Some, otherwise the result of the provided callable
+     * @param callable(): Option<T> $fallback
+     * @return Option<T>
      */
     public function orElse(callable $fallback): self
     {
@@ -399,11 +349,9 @@ final readonly class Option
     }
 
     /**
-     * Calls the mapper if the Option is Some, otherwise returns None.
-     *
      * @template U
-     * @param callable(T): Option<U> $mapper Mapper function to apply if Option is Some
-     * @return Option<U> A new Option containing the mapped value or None
+     * @param callable(T): Option<U> $mapper
+     * @return Option<U>
      */
     public function flatMap(callable $mapper): self
     {
@@ -420,10 +368,8 @@ final readonly class Option
     }
 
     /**
-     * Execute the given callback on the Option's value if it is Some.
-     *
-     * @param callable(T): void $callback Callback to execute if this Option is Some
-     * @return Option<T> A new Option containing the unwrapped value if Option is Some, otherwise None
+     * @param callable(T): void $callback
+     * @return Option<T>
      */
     public function inspect(callable $callback): self
     {

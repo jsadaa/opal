@@ -1,193 +1,55 @@
-# IO Module
+# IO
 
-Static methods for reading from stdin and writing to stdout/stderr. All operations return `Result`. When format arguments are provided, messages are formatted via [`Fmt::str()`](./fmt.md). Distinct from [Filesystem](./filesystem.md) (file I/O) and [Process](./process.md) (external process streams).
+Static methods to write to stdout and stderr and to read a line from stdin, returning a `Result` instead of failing silently. With extra arguments, the message is a [`Fmt`](./fmt.md) template. Files are in [Filesystem](./filesystem.md), the streams of child processes in [Process](./process.md).
 
-## Table of Contents
+`IO` uses the `STDIN`, `STDOUT` and `STDERR` constants, which only exist in the CLI SAPI.
 
-- [Writing to stdout](#writing-to-stdout)
-- [Writing to stderr](#writing-to-stderr)
-- [Reading from stdin](#reading-from-stdin)
-- [Formatting](#formatting)
+| Method                                               | Returns                     | Notes                                                                                         |
+| ---------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `IO::println(Str\|string $message, mixed ...$args)`  | `Result<Unit, WriteFailed>` | stdout, then `PHP_EOL`.                                                                       |
+| `IO::print(Str\|string $message, mixed ...$args)`    | `Result<Unit, WriteFailed>` | stdout, no line break.                                                                        |
+| `IO::eprintln(Str\|string $message, mixed ...$args)` | `Result<Unit, WriteFailed>` | stderr, then `PHP_EOL`.                                                                       |
+| `IO::eprint(Str\|string $message, mixed ...$args)`   | `Result<Unit, WriteFailed>` | stderr, no line break.                                                                        |
+| `IO::readLine(?Str $prompt = null)`                  | `Result<Str, ReadFailed>`   | One line, without its line break. Prints `$prompt` first. `Err` at the end of input (Ctrl+D). |
 
-## Writing to stdout
+A formatting error, such as a missing argument, returns `Err(WriteFailed)` with the `FormatError` message instead of throwing, and nothing is written. `readLine()` uses `readline()` when the extension is loaded, `fgets(STDIN)` otherwise.
 
-### println()
-
-Writes a message to stdout followed by a newline (`PHP_EOL`).
+## Examples
 
 ```php
 use Opal\Io\IO;
+
+IO::println('Hello, {}!', 'Alice');                         // "Hello, Alice!\n"
+IO::println('Connecting to {host}:{port}', host: 'db', port: 5432);
+IO::eprintln('Config error: {}', $error->getMessage());
+IO::print('Continue? [y/N] ');
+```
+
+Ask for a value and check it:
+
+```php
+use Opal\Result\Result;
 use Opal\Type\Str;
 
-// Simple output
-IO::println('Hello, world!');
-// stdout: "Hello, world!\n"
-
-// With Str instance
-IO::println(Str::of('Hello'));
-// stdout: "Hello\n"
-
-// With format arguments (positional)
-IO::println('Hello, {}!', 'Alice');
-// stdout: "Hello, Alice!\n"
-
-IO::println('{} + {} = {}', 1, 2, 3);
-// stdout: "1 + 2 = 3\n"
-
-// With named arguments
-IO::println('Connecting to {host}:{port}', host: 'localhost', port: 5432);
-// stdout: "Connecting to localhost:5432\n"
-
-// Returns Result<Unit, WriteFailed>
-$result = IO::println('Hello');
-$result->match(
-    fn($unit) => null,                       // success, nothing to do
-    fn($error) => handleError($error),       // pipe broken, etc.
-);
-```
-
-### Parameters
-
-| Parameter  | Type          | Default    | Description                                         |
-| ---------- | ------------- | ---------- | --------------------------------------------------- |
-| `$message` | `Str\|string` | (required) | The message or format template                      |
-| `...$args` | `mixed`       | (none)     | Optional format arguments (positional and/or named) |
-
-### print()
-
-Same as `println()` but without a trailing newline.
-
-```php
-IO::print('Enter name: ');
-// stdout: "Enter name: " (no newline — useful before readLine)
-
-IO::print('Count: {}', 42);
-// stdout: "Count: 42"
-```
-
-## Writing to stderr
-
-### eprintln()
-
-Writes a message to stderr followed by a newline. Same signature and formatting as `println()`.
-
-```php
-IO::eprintln('Error: file not found');
-// stderr: "Error: file not found\n"
-
-IO::eprintln('Failed to connect to {host}', host: 'db.example.com');
-// stderr: "Failed to connect to db.example.com\n"
-
-// Chain error reporting with operations
-File::withOpen('/etc/app/config.json', fn(File $f): Result => $f->readAll())
-    ->inspectErr(fn($e) => IO::eprintln('Config error: {}', $e->getMessage()))
-    ->orElse(fn($e) => Result::ok(Str::of('{}')));
-```
-
-### eprint()
-
-Same as `eprintln()` but without a trailing newline.
-
-```php
-IO::eprint('Warning: ');
-IO::eprintln('deprecated function called');
-// stderr: "Warning: deprecated function called\n"
-```
-
-## Reading from stdin
-
-### readLine()
-
-Reads a single line from stdin. Uses `readline` when available, falls back to `fgets(STDIN)`. The trailing newline is stripped.
-
-```php
-// Simple read
-$result = IO::readLine();
-// Result<Str, ReadFailed>
-
-// With prompt
-$result = IO::readLine(Str::of('Enter your name: '));
-// Displays "Enter your name: " then waits for input
-
-// EOF (Ctrl+D) returns ReadFailed
-$result = IO::readLine();
-$result->match(
-    fn(Str $input) => IO::println('You entered: {}', $input),
-    fn($error) => IO::eprintln('No input received'),
-);
-```
-
-### Parameters
-
-| Parameter | Type        | Default | Description                              |
-| --------- | ----------- | ------- | ---------------------------------------- |
-| `$prompt` | `Str\|null` | `null`  | Optional prompt displayed before reading |
-
-### Monadic chaining with readLine
-
-`readLine` returns `Result<Str, ReadFailed>`, which integrates directly into monadic pipelines:
-
-```php
-// Read, parse, and validate — each step can fail independently
 $port = IO::readLine(Str::of('Port: '))
-    ->flatMap(fn(Str $s) => $s->trim()->parseInt())
-    ->flatMap(fn(int $n) => $n > 0 && $n < 65536
+    ->flatMap(fn(Str $input) => $input->trim()->parseInt())
+    ->flatMap(fn(int $n) => $n >= 1 && $n <= 65535
         ? Result::ok($n)
-        : Result::err(new \InvalidArgumentException('Port must be 1-65535')),
+        : Result::err(new InvalidPort($n)),
     );
 
 $port->match(
-    fn(int $p) => IO::println('Starting server on port {}', $p),
-    fn($e) => IO::eprintln('Invalid port: {}', $e->getMessage()),
+    fn(int $p) => IO::println('Starting on port {}', $p),
+    fn(\Throwable $e) => IO::eprintln('Invalid port: {}', $e->getMessage()),
 );
-
-// Read a filename and load its content
-$content = IO::readLine(Str::of('File path: '))
-    ->map(fn(Str $s) => $s->trim())
-    ->flatMap(fn(Str $path) => File::withOpen($path->toString(), fn(File $f): Result => $f->readAll()));
-
-// Read and decode JSON input
-$data = IO::readLine()
-    ->flatMap(fn(Str $s) => Json::decode($s->toString()))
-    ->map(fn(array $d) => $d['value'] ?? null);
 ```
 
-## Formatting
-
-`IO::println`, `IO::print`, `IO::eprintln`, and `IO::eprint` all support inline formatting when extra arguments are provided. Formatting is delegated to `Fmt::str()`.
-
-### Placeholder types
-
-| Syntax      | Behavior                                 |
-| ----------- | ---------------------------------------- |
-| `{}`        | Positional — consumes arguments in order |
-| `{name}`    | Named — uses PHP named arguments         |
-| `{{` / `}}` | Escaped literal braces                   |
-
-### Argument resolution
-
-| Argument type                                       | Resolution                                            |
-| --------------------------------------------------- | ----------------------------------------------------- |
-| `\Stringable` (Str, Path, Char, Integer, Double...) | Calls `__toString()`                                  |
-| `string`, `int`, `float`                            | Cast to string                                        |
-| `bool`                                              | `'true'` or `'false'`                                 |
-| `null`                                              | `'null'`                                              |
-| Other                                               | `WriteFailed` (the internal `FormatError` is wrapped) |
+Report an error without breaking a chain:
 
 ```php
-// Positional
-IO::println('{} items found in {} ms', 42, 3.14);
+use Opal\Filesystem\File;
 
-// Named
-IO::println('User {name} (id: {id})', name: 'Alice', id: 7);
-
-// Stringable objects — including Integer and Double
-IO::println('Path: {}', Path::of('/var/www'));
-IO::println('Content: {}', Str::of('hello'));
-IO::println('Count: {}', Integer::of(42));
-IO::println('Ratio: {}', Double::of(3.14));
-
-// Escaped braces
-IO::println('Use {{}} for placeholders');
-// stdout: "Use {} for placeholders\n"
+$config = File::readString('/etc/app/config.json')
+    ->inspectErr(fn(\Throwable $e) => IO::eprintln('Using defaults: {}', $e->getMessage()))
+    ->unwrapOr(Str::of('{}'));
 ```

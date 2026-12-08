@@ -1,107 +1,49 @@
-# Fmt (Formatting)
+# Fmt
 
-String formatting with positional and named placeholders, inspired by Rust's `format!` macro. Returns `Str` instances. Used internally by [`IO::println`](./io.md) and friends.
+`{}` formatting, after Rust's `format!`. `IO::println()` and the other [`IO`](./io.md) writers use it when they receive arguments.
 
-## Table of Contents
+| Method                                          | Returns                    | Notes                                                              |
+| ----------------------------------------------- | -------------------------- | ------------------------------------------------------------------ |
+| `Fmt::str(string $template, mixed ...$args)`    | `Str`                      | Throws `FormatError`.                                              |
+| `Fmt::tryStr(string $template, mixed ...$args)` | `Result<Str, FormatError>` | For templates that come from outside the code, such as user input. |
 
-- [Formatting](#formatting)
-- [Argument Resolution](#argument-resolution)
-- [Throwing vs Result variants](#throwing-vs-result-variants)
+`str()` throws because a wrong literal template is a bug in the calling code, not a runtime condition: [design.md](./design.md#when-to-throw-vs-when-to-return-result) explains the rule.
 
-## Formatting
+## Template
 
-### Fmt::str()
+| Syntax     | Replaced by                                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| `{}`       | The next positional argument.                                                                   |
+| `{name}`   | The named argument `name:`. A name without argument stays as is: `{missing}` gives `{missing}`. |
+| `{{`, `}}` | `{`, `}`                                                                                        |
 
-Formats a string template with positional or named arguments. Returns a new `Str` instance.
+The template is read once: a value that contains braces is inserted as is, never parsed. Positional arguments beyond the placeholders are ignored.
 
-```php
-// Positional placeholders — {} consumes arguments in order
-$greeting = Fmt::str('Hello, {}!', 'Alice');
-// Str('Hello, Alice!')
+## Arguments
 
-$sum = Fmt::str('{} + {} = {}', 1, 2, 3);
-// Str('1 + 2 = 3')
+| Argument                                                   | Written as        |
+| ---------------------------------------------------------- | ----------------- |
+| `\Stringable`: `Str`, `Path`, `Char`, `Integer`, `Double`… | `__toString()`    |
+| `string`, `int`, `float`                                   | Cast to string.   |
+| `bool`                                                     | `true` or `false` |
+| `null`                                                     | `null`            |
+| Anything else (array, object without `__toString()`)       | `FormatError`     |
 
-// Named placeholders — via PHP named arguments
-$dsn = Fmt::str('{host}:{port}/{db}', host: 'localhost', port: 5432, db: 'myapp');
-// Str('localhost:5432/myapp')
+A placeholder without a positional argument also gives a `FormatError`.
 
-// Mix positional and named
-$log = Fmt::str('{} at {location}', 'Event', location: 'Paris');
-// Str('Event at Paris')
-
-// Stringable objects resolved via __toString()
-$path = Fmt::str('Config: {}', Path::of('/etc/app.conf'));
-// Str('Config: /etc/app.conf')
-
-// Escaped braces
-$tpl = Fmt::str('Use {{}} for placeholders');
-// Str('Use {} for placeholders')
-```
-
-## Argument Resolution
-
-| Argument type                                       | Resolution              |
-| --------------------------------------------------- | ----------------------- |
-| `\Stringable` (Str, Path, Char, Integer, Double...) | Calls `__toString()`    |
-| `string`, `int`, `float`                            | Cast to string          |
-| `bool`                                              | `'true'` or `'false'`   |
-| `null`                                              | `'null'`                |
-| Other                                               | `FormatError` exception |
-
-All library types implement `\Stringable` and work directly:
+## Examples
 
 ```php
-Fmt::str('Count: {}', Integer::of(42));
-// Str('Count: 42')
+use Opal\Fmt\Fmt;
+use Opal\Filesystem\Path;
 
-Fmt::str('Ratio: {}', Double::of(3.14));
-// Str('Ratio: 3.14')
+Fmt::str('Hello, {}!', 'Alice');                                // Str('Hello, Alice!')
+Fmt::str('{host}:{port}/{db}', host: 'localhost', port: 5432, db: 'app'); // Str('localhost:5432/app')
+Fmt::str('{} at {place}', 'Meeting', place: 'Paris');           // Str('Meeting at Paris')
+Fmt::str('Config: {}', Path::of('/etc/app.conf'));             // Str('Config: /etc/app.conf')
+Fmt::str('Use {{}} as a placeholder');                          // Str('Use {} as a placeholder')
 
-Fmt::str('Path: {}', Path::of('/tmp'));
-// Str('Path: /tmp')
+Fmt::str('{} and {}', 'only one');       // throws FormatError
+Fmt::tryStr('{} and {}', 'only one');    // Err(FormatError)
+Fmt::tryStr($userTemplate, ...$values)->unwrapOr(Str::of('Invalid template'));
 ```
-
-## Result-Based Formatting
-
-### Fmt::tryStr()
-
-Same behavior as `Fmt::str()` but returns `Result<Str, FormatError>` instead of throwing. Use this when the format template or arguments may be invalid at runtime (e.g., user-provided templates).
-
-```php
-// Safe formatting — returns Result
-$result = Fmt::tryStr('Hello, {}!', 'Alice');
-// Result::ok(Str('Hello, Alice!'))
-
-$result = Fmt::tryStr('{} and {}', 'only one');
-// Result::err(FormatError)
-
-// Useful for user-provided templates
-$output = Fmt::tryStr($userTemplate, ...$args)
-    ->unwrapOr(Str::of('Invalid format'));
-```
-
-## Throwing vs Result variants
-
-`Fmt::str()` throws `FormatError` for convenience when templates are known at compile time. Use `Fmt::tryStr()` when errors should be handled as values.
-
-```php
-// Not enough positional arguments
-Fmt::str('{} and {}', 'only one');
-// throws FormatError
-
-// Non-Stringable object
-Fmt::str('{}', new \stdClass());
-// throws FormatError
-```
-
-## Integration with IO
-
-The `IO` module uses `Fmt::tryStr()` internally when format arguments are provided, converting format errors into `WriteFailed` errors in the returned `Result`:
-
-```php
-IO::println('Hello, {}!', 'world');
-// Result::ok(Unit) — equivalent to IO::println(Fmt::str('Hello, {}!', 'world'))
-```
-
-See [IO Documentation](./io.md) for details.

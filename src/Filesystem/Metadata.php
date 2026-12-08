@@ -10,10 +10,7 @@ use Opal\Result\Result;
 use Opal\Time\SystemTime;
 
 /**
- * Represents a snapshot of metadata about a file or directory.
- *
- * All values are captured at construction time via a single lstat() call.
- * No method on this class performs live filesystem queries.
+ * Snapshot from a single lstat() call: describes a symlink itself and never refreshes.
  *
  * @psalm-immutable
  */
@@ -29,12 +26,6 @@ final readonly class Metadata {
     ) {}
 
     /**
-     * Create a new Metadata instance from a path.
-     *
-     * Uses lstat() to capture all metadata atomically. Symlinks are not
-     * followed -- the metadata describes the link itself.
-     *
-     * @param string|Path $path The path to get metadata for
      * @return Result<self, FileNotFound|InvalidMetadata>
      * @psalm-pure
      * @psalm-suppress ImpureFunctionCall
@@ -66,95 +57,57 @@ final readonly class Metadata {
         ));
     }
 
-    /**
-     * Get the path of this Metadata instance.
-     */
     public function path(): Path
     {
         return $this->path;
     }
 
-    /**
-     * Get the file type captured at snapshot time.
-     */
     public function fileType(): FileType
     {
         return $this->fileType;
     }
 
-    /**
-     * Check if the entry is a directory.
-     *
-     * @psalm-suppress ImpureMethodCall
-     */
+    /** @psalm-suppress ImpureMethodCall */
     public function isDir(): bool
     {
         return $this->fileType->isDir();
     }
 
-    /**
-     * Check if the entry is a regular file.
-     *
-     * @psalm-suppress ImpureMethodCall
-     */
+    /** @psalm-suppress ImpureMethodCall */
     public function isFile(): bool
     {
         return $this->fileType->isFile();
     }
 
-    /**
-     * Check if the entry is a symbolic link.
-     *
-     * @psalm-suppress ImpureMethodCall
-     */
+    /** @psalm-suppress ImpureMethodCall */
     public function isSymLink(): bool
     {
         return $this->fileType->isSymLink();
     }
 
-    /**
-     * Get the size in bytes.
-     *
-     * For directories, the value is platform-dependent.
-     * For symbolic links, returns the size of the link itself.
-     */
+    /** For a symlink, the link's own size; for a directory, depends on the platform. */
     public function size(): int
     {
         return $this->size;
     }
 
-    /**
-     * Get the permissions captured at snapshot time.
-     */
     public function permissions(): Permissions
     {
         return $this->permissions;
     }
 
-    /**
-     * Get the last modification time.
-     */
     public function modified(): SystemTime
     {
         return $this->modified;
     }
 
-    /**
-     * Get the last access time.
-     *
-     * May not be updated on filesystems mounted with noatime.
-     */
+    /** May lag on a filesystem mounted with noatime. */
     public function accessed(): SystemTime
     {
         return $this->accessed;
     }
 
-    /**
-     * Get the creation time (or inode change time on Unix).
-     *
-     * On Unix/Linux, this is typically the inode change time (ctime),
-     * not the actual creation time.
-     */
+    /** On Linux, usually the inode change time (ctime), not the creation time. */
     public function created(): SystemTime
     {
         return $this->created;

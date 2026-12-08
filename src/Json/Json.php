@@ -12,19 +12,15 @@ use Opal\Type\Str;
 use Opal\Type\Unit;
 
 /**
- * Json module provides safe wrapper methods for encoding, decoding, and validating JSON data.
+ * Adds JSON_THROW_ON_ERROR to $flags and returns the error as an Err.
  *
  * @psalm-immutable
  */
 final readonly class Json
 {
     /**
-     * Encode a PHP value to JSON string.
-     *
-     * @param mixed $data The data to encode.
-     * @param int $flags Flags to pass to json_encode.
-     * @param int<1, 2147483647> $depth Maximum depth of the data structure.
-     * @return Result<string, JsonEncodingError> The encoded JSON string or an error.
+     * @param int<1, 2147483647> $depth
+     * @return Result<string, JsonEncodingError>
      */
     public static function encode(mixed $data, int $flags = 0, int $depth = 512): Result {
         try {
@@ -38,12 +34,8 @@ final readonly class Json
     }
 
     /**
-     * Encode a PHP value to JSON string wrapped in a Str
-     *
-     * @param mixed $data The data to encode.
-     * @param int $flags Flags to pass to json_encode.
-     * @param int<1, 2147483647> $depth Maximum depth of the data structure.
-     * @return Result<Str, JsonEncodingError> The encoded JSON Str or an error.
+     * @param int<1, 2147483647> $depth
+     * @return Result<Str, JsonEncodingError>
      */
     public static function encodeToStr(mixed $data, int $flags = 0, int $depth = 512): Result {
         try {
@@ -59,12 +51,10 @@ final readonly class Json
     }
 
     /**
-     * Decode a JSON string to PHP value.
+     * Objects become associative arrays.
      *
-     * @param string|Str $json The JSON string to decode.
-     * @param int $flags Flags to pass to json_decode.
-     * @param int<1, 2147483647> $depth Maximum depth of the data structure.
-     * @return Result<mixed, JsonDecodingError> The decoded PHP value or an error.
+     * @param int<1, 2147483647> $depth
+     * @return Result<mixed, JsonDecodingError>
      */
     public static function decode(string | Str $json, int $flags = 0, int $depth = 512): Result {
         try {
@@ -78,12 +68,10 @@ final readonly class Json
     }
 
     /**
-     * Validate a JSON string.
+     * Checks without decoding.
      *
-     * @param string|Str $json The JSON string to validate.
-     * @param int $flags Flags to pass to json_validate.
-     * @param int<1, 2147483647> $depth Maximum depth of the data structure.
-     * @return Result<Unit, JsonValidationError> The validation result
+     * @param int<1, 2147483647> $depth
+     * @return Result<Unit, JsonValidationError>
      */
     public static function validate(string | Str $json, int $flags = 0, int $depth = 512): Result {
         /** @psalm-suppress ImpureFunctionCall */

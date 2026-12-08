@@ -19,8 +19,7 @@ use Opal\Type\Str;
 use Time\Duration;
 
 /**
- * High-level command execution with pipeline support.
- * Acts as a convenient wrapper around ProcessBuilder.
+ * Runs a program to the end: 30 s timeout by default, pipelines, redirections.
  *
  * @psalm-immutable
  */
@@ -31,9 +30,7 @@ final readonly class Command
     private Sequence $pipeline;
     private Duration $timeout;
 
-    /**
-     * @param Sequence<ProcessBuilder> $pipeline
-     */
+    /** @param Sequence<ProcessBuilder> $pipeline */
     private function __construct(
         ProcessBuilder $builder,
         Sequence $pipeline,
@@ -45,7 +42,7 @@ final readonly class Command
     }
 
     /**
-     * Creates a new command.
+     * Piped streams, current directory, inherited environment.
      *
      * @psalm-suppress ImpureFunctionCall
      */
@@ -76,6 +73,7 @@ final readonly class Command
         );
     }
 
+    /** Added to the inherited environment. */
     public function withEnv(string | Str $var, string | Str $value): self
     {
         return new self(
@@ -85,6 +83,7 @@ final readonly class Command
         );
     }
 
+    /** An int counts seconds. */
     public function withTimeout(int | Duration $timeout): self
     {
         $duration = match (true) {
@@ -99,9 +98,6 @@ final readonly class Command
         );
     }
 
-    /**
-     * Configures input/output streams.
-     */
     public function withStreams(ProcessStreams $streams): self
     {
         return new self(
@@ -111,9 +107,6 @@ final readonly class Command
         );
     }
 
-    /**
-     * Redirects stdin from a file.
-     */
     public function fromFile(string | Path $path): self
     {
         return new self(
@@ -123,9 +116,6 @@ final readonly class Command
         );
     }
 
-    /**
-     * Redirects stdout to a file.
-     */
     public function toFile(string | Path $path): self
     {
         return new self(
@@ -135,9 +125,6 @@ final readonly class Command
         );
     }
 
-    /**
-     * Redirects stderr to a file.
-     */
     public function errorToFile(string | Path $path): self
     {
         return new self(
@@ -147,9 +134,6 @@ final readonly class Command
         );
     }
 
-    /**
-     * Suppresses all output (redirects to null).
-     */
     public function quiet(): self
     {
         return new self(
@@ -162,7 +146,8 @@ final readonly class Command
     }
 
     /**
-     * Pipe this command into another command.
+     * Sends the stdout of this command to the stdin of $command. The stderr of every stage
+     * but the last goes to the stderr of the PHP process.
      */
     public function pipe(self | ProcessBuilder $command): self
     {
@@ -176,11 +161,8 @@ final readonly class Command
     }
 
     /**
-     * Executes the command and returns the output.
-     *
-     * Always returns Ok(Output) on successful process execution, regardless of exit code.
-     * Check Output::isSuccess() to determine if the command exited successfully.
-     * Returns Err only for process spawn/IO failures, not for non-zero exit codes.
+     * Ok whatever the exit code: check Output::isSuccess(). Err only when the program
+     * could not run, timed out or could not be read.
      *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
@@ -195,7 +177,7 @@ final readonly class Command
     }
 
     /**
-     * Spawns the command without waiting for it to complete.
+     * Starts without waiting. Err(PipelineSpawnNotAllowed) on a pipeline.
      *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
@@ -212,10 +194,7 @@ final readonly class Command
     }
 
     /**
-     * Executes the command and returns only stdout as a string.
-     *
-     * Returns Err(Str) with the stderr content if the exit code is non-zero,
-     * or with the error message if the process could not be spawned.
+     * stdout. On a non-zero exit code, Err holds stderr; when the program did not run, the error message.
      *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
@@ -239,9 +218,6 @@ final readonly class Command
         return Result::ok($output->stdout());
     }
 
-    /**
-     * Gets the underlying ProcessBuilder for advanced configuration.
-     */
     public function builder(): ProcessBuilder
     {
         return $this->builder;

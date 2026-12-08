@@ -5,8 +5,6 @@ declare(strict_types = 1);
 namespace Opal\Collection;
 
 /**
- * An immutable pair of two values.
- *
  * @template A
  * @template B
  * @psalm-immutable
@@ -19,9 +17,7 @@ final readonly class Pair
      */
     private function __construct(private mixed $first, private mixed $second) {}
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function __debugInfo(): array
     {
         return ['Pair' => [$this->first, $this->second]];
@@ -40,17 +36,13 @@ final readonly class Pair
         return new self($first, $second);
     }
 
-    /**
-     * @return A
-     */
+    /** @return A */
     public function first(): mixed
     {
         return $this->first;
     }
 
-    /**
-     * @return B
-     */
+    /** @return B */
     public function second(): mixed
     {
         return $this->second;

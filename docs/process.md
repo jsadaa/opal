@@ -1,629 +1,202 @@
-# Process Module
+# Process
 
-> [!WARNING]
-> Unix-only. Calls into the Process module fail with `\RuntimeException` on Windows.
+Run external programs, on Unix only. Arguments reach the program as they are, without a shell (`proc_open()` with an argument array), so they cannot inject shell syntax. Failures to start, time out or read return a `Result`; the errors live in `Opal\Process\Exception`.
 
-Safe, immutable-builder API for spawning OS processes. Commands are built immutably; shell interpretation is bypassed for security; all I/O is wrapped in `Result`. Classes holding mutable OS resources (`Process`, `StreamReader`, `StreamWriter`) are intentionally not `@psalm-immutable`. See [Design: Mutable Resource Handles](./design.md#the-exception-mutable-handles-for-os-resources) for the rationale.
+`Process::kill()` and every timeout send signals, so they need `ext-pcntl`. Pipelines and `StreamDescriptor::inherit()` use the `STDIN`, `STDOUT` and `STDERR` constants, which only exist in the CLI SAPI.
 
-## Choosing between Command and ProcessBuilder
+Two entry points:
 
-The Process module provides two builder APIs. The fundamental difference is **lifecycle management**: `Command` manages the full process lifecycle (spawn, collect output, close), while `ProcessBuilder` returns a raw `Process` handle that you control entirely.
+- `Command` runs a program to the end and returns its output. It handles the timeout (30 s by default), pipelines and redirections, and closes everything. Use it unless you need the other one.
+- `ProcessBuilder` starts a program and hands you the `Process`: write to its stdin or read its output while it runs, choose exactly which environment it gets. Reading, timeouts and `close()` are then up to you.
 
-Think of it like `file_get_contents()` vs `fopen()`/`fread()`/`fclose()` — one handles everything, the other gives you direct control.
+`Command::builder()` returns the `ProcessBuilder` behind a `Command`.
 
-|                           | Command                                                         | ProcessBuilder                                                 |
-| ------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Lifecycle**             | Managed — `run()` handles spawn, output collection, and cleanup | Manual — `spawn()` returns a `Process` you must close yourself |
-| **Execution modes**       | `run()`, `output()`, `spawn()`                                  | `spawn()` only                                                 |
-| **Pipeline**              | Built-in `pipe()`                                               | Not available                                                  |
-| **Timeout**               | Built-in (30s default)                                          | Manual via `Process::wait()` / `Process::output()`             |
-| **Environment isolation** | `withEnv()` only (always inherits parent)                       | `withEnv()`, `withoutInheritEnv()`, `clearEnv()`               |
-| **Bulk arguments**        | One at a time (`withArg()`)                                     | `withArg()` and `withArgs(array)`                              |
-| **Stream config**         | Named helpers (`fromFile`, `toFile`, `quiet`)                   | Per-stream (`withStdin`, `withStdout`, `withStderr`)           |
-| **Real-time I/O**         | Not available                                                   | Write to stdin, read stdout/stderr incrementally               |
-
-**Use `Command` when** you want to execute a command and get its result — the most common case.
-
-**Use `ProcessBuilder` when** you need to interact with a process while it runs (write to stdin, read output incrementally), require full environment control (`clearEnv`, `withoutInheritEnv`), or are building a wrapper that manages its own process lifecycle.
-
-`Command` exposes a `builder()` escape hatch to retrieve its inner `ProcessBuilder` when you need to cross over.
-
-## Table of Contents
-
-- [Choosing between Command and ProcessBuilder](#choosing-between-command-and-processbuilder)
-- [Command](#command)
-- [ProcessBuilder](#processbuilder)
-- [Process](#process)
-- [Pipeline](#pipeline)
-- [Stream I/O](#stream-io)
-  - [StreamReader](#streamreader)
-  - [StreamWriter](#streamwriter)
-- [Stream Configuration](#stream-configuration)
-  - [StreamDescriptor](#streamdescriptor)
-  - [ProcessStreams](#processstreams)
-  - [FileDescriptor](#filedescriptor)
-- [Output and Status](#output-and-status)
-  - [Output](#output)
-  - [Status](#status)
+|             | `Command`                                            | `ProcessBuilder`                                     |
+| ----------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| Runs with   | `run()`, `output()`, `spawn()`                       | `spawn()`, then the `Process` methods                |
+| Pipelines   | `pipe()`                                             | No                                                   |
+| Timeout     | Built in, 30 s by default                            | Pass one to `Process::wait()` or `Process::output()` |
+| Environment | Inherited, plus `withEnv()`                          | Also `withoutInheritEnv()` and `clearEnv()`          |
+| Arguments   | `withArg()`                                          | Also `withArgs()`                                    |
+| Streams     | `fromFile()`, `toFile()`, `errorToFile()`, `quiet()` | `withStdin()`, `withStdout()`, `withStderr()`        |
 
 ## Command
 
-`Command` is the recommended entry point for most use cases. It wraps `ProcessBuilder` with an immutable, fluent API and manages the full process lifecycle: spawning, output collection, timeout enforcement, and resource cleanup are all handled internally.
+| Method                                           | Returns                                                                                                                                      | Notes                                                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `Command::of(string\|Str $name)`                 | `Command`                                                                                                                                    | Piped streams, current directory, inherited environment.                                              |
+| `withArg(string\|Str $arg)`                      | `Command`                                                                                                                                    |                                                                                                       |
+| `withWorkingDirectory(string\|Path $path)`       | `Command`                                                                                                                                    |                                                                                                       |
+| `withEnv(string\|Str $name, string\|Str $value)` | `Command`                                                                                                                                    | Added to the inherited environment.                                                                   |
+| `withTimeout(int\|Duration $timeout)`            | `Command`                                                                                                                                    | An `int` counts seconds.                                                                              |
+| `fromFile($path)`                                | `Command`                                                                                                                                    | stdin from a file.                                                                                    |
+| `toFile($path)`, `errorToFile($path)`            | `Command`                                                                                                                                    | stdout, or stderr, to a file.                                                                         |
+| `quiet()`                                        | `Command`                                                                                                                                    | stdout and stderr to `/dev/null`.                                                                     |
+| `withStreams(ProcessStreams $streams)`           | `Command`                                                                                                                                    |                                                                                                       |
+| `pipe(Command\|ProcessBuilder $next)`            | `Command`                                                                                                                                    | Sends the stdout of this command to the stdin of `$next`.                                             |
+| `run()`                                          | `Result<Output, InvalidCommand\|InvalidWorkingDirectory\|ProcessSpawnFailed\|ProcessTimeout\|StreamReadFailed\|TimeOverflow\|TimeUnderflow>` | `Ok` whatever the exit code: check `Output::isSuccess()`.                                             |
+| `output()`                                       | `Result<Str, Str>`                                                                                                                           | stdout. On a non-zero exit code, `Err` holds stderr; when the program did not run, the error message. |
+| `spawn()`                                        | `Result<Process, InvalidCommand\|InvalidWorkingDirectory\|ProcessSpawnFailed\|PipelineSpawnNotAllowed>`                                      | Starts without waiting. Not for pipelines.                                                            |
+| `builder()`                                      | `ProcessBuilder`                                                                                                                             |                                                                                                       |
 
-Sensible defaults: 30-second timeout, piped stdin/stdout/stderr, current working directory.
+In a pipeline, the stderr of every stage but the last goes to the stderr of the PHP process: a pipe nobody reads would block the stage. The last stage's stderr ends up in `Output`. When a stage fails to start or the timeout expires, the stages still running are killed with `SIGKILL`.
 
-### Creation
+## ProcessBuilder
+
+| Method                                                                 | Returns                                                                        | Notes                                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `ProcessBuilder::of(string\|Str $command)`                             | `ProcessBuilder`                                                               | Piped streams, current directory, inherited environment.    |
+| `withArg(string\|Str $arg)`                                            | `ProcessBuilder`                                                               |                                                             |
+| `withArgs(array<string>\|Sequence<Str> $args)`                         | `ProcessBuilder`                                                               |                                                             |
+| `withWorkingDirectory(string\|Path $path)`                             | `ProcessBuilder`                                                               |                                                             |
+| `withEnv(string\|Str $name, string\|Str $value)`                       | `ProcessBuilder`                                                               | Added on top of the inherited environment.                  |
+| `withoutInheritEnv()`                                                  | `ProcessBuilder`                                                               | Stops inheriting; keeps the variables set with `withEnv()`. |
+| `clearEnv()`                                                           | `ProcessBuilder`                                                               | Drops the variables set so far and stops inheriting.        |
+| `withInheritEnv()`                                                     | `ProcessBuilder`                                                               | Inherits again, the default.                                |
+| `withStdin(StreamDescriptor $d)`, `withStdout(...)`, `withStderr(...)` | `ProcessBuilder`                                                               |                                                             |
+| `withStreams(ProcessStreams $streams)`                                 | `ProcessBuilder`                                                               |                                                             |
+| `streams()`                                                            | `ProcessStreams`                                                               |                                                             |
+| `spawn()`                                                              | `Result<Process, InvalidCommand\|InvalidWorkingDirectory\|ProcessSpawnFailed>` |                                                             |
+
+## Process
+
+A running or finished program. Call `close()` when you are done, usually in a `finally`: there is no destructor to do it, because `proc_close()` blocks until the program ends ([design.md](./design.md#the-exception-mutable-handles-for-os-resources)).
+
+| Method                            | Returns                                                                         | Notes                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pid()`                           | `Result<int, ProcessNotStarted>`                                                |                                                                                                                                                 |
+| `isRunning()`                     | `bool`                                                                          |                                                                                                                                                 |
+| `status()`                        | `Status`                                                                        | Kept once the program has ended: `proc_get_status()` reports the exit code only once.                                                           |
+| `wait(?Duration $timeout = null)` | `Result<Status, ProcessTimeout\|TimeOverflow\|TimeUnderflow>`                   | Checks every 10 ms. Without a timeout, waits as long as it takes. After a timeout, the program keeps running.                                   |
+| `output(Duration $timeout)`       | `Result<Output, ProcessTimeout\|StreamReadFailed\|TimeOverflow\|TimeUnderflow>` | Closes stdin, reads stdout and stderr together, waits for the end. A redirected stream gives `''`. Kills the program with `SIGKILL` on timeout. |
+| `kill(int $signal = SIGTERM)`     | `Result<Unit, ProcessSignalFailed>`                                             | `Ok` if the program has already ended.                                                                                                          |
+| `writeStdin(string\|Str $data)`   | `Result<int, StreamReadFailed\|StreamWriteFailed\|StreamFlushFailed>`           | Writes and flushes. Returns the number of bytes written.                                                                                        |
+| `stdinWriter()`                   | `Result<StreamWriter, StreamReadFailed>`                                        | For several writes.                                                                                                                             |
+| `readStdout()`, `readStderr()`    | `Result<Str, StreamReadFailed>`                                                 | What is available now, without waiting.                                                                                                         |
+| `stdin()`, `stdout()`, `stderr()` | `Option<resource>`                                                              | The raw pipe, `None` when the stream is not a pipe.                                                                                             |
+| `close()`                         | `void`                                                                          | Closes the pipes and the process handle.                                                                                                        |
+
+## Output and Status
+
+`Output` is what `run()` and `Process::output()` return.
+
+| Method                       | Returns  | Notes                                 |
+| ---------------------------- | -------- | ------------------------------------- |
+| `stdout()`, `stderr()`       | `Str`    |                                       |
+| `exitCode()`                 | `int`    |                                       |
+| `isSuccess()`, `isFailure()` | `bool`   | Exit code `0` or not.                 |
+| `toString()`                 | `string` | stdout on success, stderr on failure. |
+
+`Status` is a snapshot of `proc_get_status()`.
+
+| Method                                                                     | Returns |
+| -------------------------------------------------------------------------- | ------- |
+| `command()`                                                                | `Str`   |
+| `pid()`, `exitCode()`, `termSignal()`, `stopSignal()`                      | `int`   |
+| `isRunning()`, `isSignaled()`, `isStopped()`, `isSuccess()`, `isFailure()` | `bool`  |
+
+## Streams
+
+`StreamReader` and `StreamWriter` work on a raw pipe, such as `Process::stdout()->unwrap()`.
+
+| Method                                                             | Returns                                                                      | Notes                                                       |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `StreamReader::of(resource $stream, int $bufferSize = 8192)`       | `StreamReader`                                                               |                                                             |
+| `readAvailable()`                                                  | `Result<Str, StreamReadFailed>`                                              | Up to `$bufferSize` bytes, without waiting.                 |
+| `readAll(Duration $timeout)`                                       | `Result<Str, StreamReadFailed\|ProcessTimeout\|TimeOverflow\|TimeUnderflow>` | Until the end of the stream.                                |
+| `readUntil(string\|Str $delimiter, Duration $timeout)`             | `Result<Str, StreamReadFailed\|ProcessTimeout\|TimeOverflow\|TimeUnderflow>` | Delimiter included; what was read if the stream ends first. |
+| `isEof()`                                                          | `bool`                                                                       |                                                             |
+| `close()`                                                          | `void`                                                                       |                                                             |
+| `StreamWriter::of(resource $stream)`                               | `StreamWriter`                                                               | 8192-byte chunks, `PHP_EOL` line ending.                    |
+| `withBufferSize(int $size)`, `withLineEnding(string\|Str $ending)` | `StreamWriter`                                                               |                                                             |
+| `write(string\|Str $data)`                                         | `Result<int, StreamWriteFailed>`                                             | Bytes written. Goes straight to the stream.                 |
+| `writeLine(string\|Str $line)`                                     | `Result<int, StreamWriteFailed>`                                             | Adds the line ending.                                       |
+| `writeLines(array<string>\|Sequence<Str> $lines)`                  | `Result<int, StreamWriteFailed>`                                             |                                                             |
+| `writeChunked(string\|Str $data)`                                  | `Result<int, StreamWriteFailed>`                                             | Writes `$bufferSize` bytes at a time.                       |
+| `flush()`                                                          | `Result<null, StreamFlushFailed>`                                            | Flushes PHP's stream buffer.                                |
+
+`ProcessStreams` tells a builder how to set up the child's file descriptors, one `StreamDescriptor` each.
+
+| Method                                                                 | Returns                    | Notes                                              |
+| ---------------------------------------------------------------------- | -------------------------- | -------------------------------------------------- |
+| `ProcessStreams::defaults()`                                           | `ProcessStreams`           | stdin, stdout and stderr as pipes.                 |
+| `ProcessStreams::inherit()`                                            | `ProcessStreams`           | The parent's streams.                              |
+| `ProcessStreams::null()`                                               | `ProcessStreams`           | All three to `/dev/null`.                          |
+| `withStdin(StreamDescriptor $d)`, `withStdout(...)`, `withStderr(...)` | `ProcessStreams`           |                                                    |
+| `withDescriptor(FileDescriptor $fd, StreamDescriptor $d)`              | `ProcessStreams`           | Any descriptor number.                             |
+| `get(FileDescriptor $fd)`                                              | `Option<StreamDescriptor>` |                                                    |
+| `toDescriptorArray()`                                                  | `array`                    | In the `proc_open()` format.                       |
+| `StreamDescriptor::pipe(string\|Str $mode = 'r')`                      | `StreamDescriptor`         |                                                    |
+| `StreamDescriptor::file(string\|Path $path, string\|Str $mode = 'r')`  | `StreamDescriptor`         |                                                    |
+| `StreamDescriptor::resource(resource $r)`                              | `StreamDescriptor`         | An open stream.                                    |
+| `StreamDescriptor::inherit()`                                          | `StreamDescriptor`         | The parent's stream for that descriptor. CLI only. |
+| `StreamDescriptor::null()`                                             | `StreamDescriptor`         | `/dev/null`.                                       |
+| `isPipe()`, `isFile()`, `isResource()`, `isInherit()`, `isNull()`      | `bool`                     |                                                    |
+| `FileDescriptor::stdin()`, `stdout()`, `stderr()`, `custom(int $n)`    | `FileDescriptor`           | Descriptors 0, 1, 2, or any other.                 |
+| `toInt()`                                                              | `int`                      |                                                    |
+| `isStdin()`, `isStdout()`, `isStderr()`, `eq(FileDescriptor $other)`   | `bool`                     |                                                    |
+
+## Examples
+
+Run a command and handle each outcome:
 
 ```php
 use Opal\Process\Command;
+use Opal\Process\Exception\ProcessTimeout;
+use Opal\Process\Output;
 
-// Create a command
-$cmd = Command::of('ls');
-
-// With Str type
-$cmd = Command::of(Str::of('grep'));
-```
-
-### Adding Arguments
-
-```php
-// Single argument
-$cmd = Command::of('grep')
-    ->withArg('-r')
-    ->withArg('pattern');
-
-// Fluent chaining
-$result = Command::of('find')
-    ->withArg('/var/log')
-    ->withArg('-name')
-    ->withArg('*.log')
-    ->output();
-```
-
-### Configuration
-
-```php
-// Set working directory
-$cmd = Command::of('ls')->withWorkingDirectory('/var/www');
-
-// Set environment variables
-$cmd = Command::of('node')
-    ->withEnv('NODE_ENV', 'production')
-    ->withEnv('PORT', '3000');
-
-// Set timeout
-$cmd = Command::of('make')
-    ->withTimeout(60);
-```
-
-### Execution
-
-#### run()
-
-Executes the command and returns the full `Output` on success, or an error on failure.
-
-> [!IMPORTANT]
-> `run()` always returns `Ok(Output)` when the process executes, regardless of exit code. A non-zero exit code is not an error — check `Output::isSuccess()` instead. `Err` is only returned for spawn or I/O failures (invalid command, spawn failed, timeout, stream read error).
-
-```php
-$result = Command::of('echo')
-    ->withArg('hello')
+$message = Command::of('git')
+    ->withArg('status')
+    ->withArg('--short')
+    ->withWorkingDirectory('/srv/app')
+    ->withTimeout(10)
     ->run()
     ->match(
-        fn(Output $output) => $output->isSuccess()
-            ? $output->stdout()->toString() // "hello\n"
-            : 'Failed: ' . $output->stderr()->toString(),
-        fn($error) => match (true) {
-            $error instanceof ProcessTimeout => 'Timed out',
-            $error instanceof ProcessSpawnFailed => 'Could not start',
-            default => $error->getMessage(),
-        },
+        fn(Output $out) => $out->isSuccess() ? $out->stdout()->toString() : 'git failed: ' . $out->stderr(),
+        fn(\Throwable $e) => $e instanceof ProcessTimeout ? 'git timed out' : $e->getMessage(),
     );
 ```
 
-Monadic composition on the result:
+Read the output, then parse it:
 
 ```php
-// Chain on success: extract and transform output
-$lines = Command::of('ls')
-    ->withArg('-la')
-    ->run()
-    ->map(fn(Output $output) => $output->stdout())
-    ->map(fn(Str $content) => $content->lines());
+use Opal\Type\Str;
 
-// flatMap: run command then decode its output
-$config = Command::of('cat')
-    ->withArg('config.json')
-    ->output()
-    ->flatMap(fn(Str $content) => Json::decode($content->toString()));
+$files = Command::of('find')
+    ->withArg('src')
+    ->withArg('-name')
+    ->withArg('*.php')
+    ->pipe(Command::of('wc')->withArg('-l'))
+    ->output()                                  // Result<Str, Str>
+    ->flatMap(fn(Str $out) => $out->trim()->parseInt());
 ```
 
-#### output()
-
-Convenience method that returns only stdout as `Str`.
+Talk to a running program:
 
 ```php
-$result = Command::of('date')->output();
+use Opal\Process\ProcessBuilder;
+use Time\Duration;
 
-if ($result->isOk()) {
-    echo $result->unwrap()->toString(); // "Thu Feb 6 14:30:00 UTC 2026\n"
-}
-```
+$process = ProcessBuilder::of('sort')
+    ->spawn()
+    ->unwrap();
 
-Monadic composition:
-
-```php
-// Transform output
-$version = Command::of('php')
-    ->withArg('--version')
-    ->output()
-    ->map(fn(Str $content) => $content->lines()->first())
-    ->flatMap(fn(Option $first) => $first->toResult(new \RuntimeException('No output')));
-
-// Fallback with orElse
-$content = Command::of('cat')
-    ->withArg('/etc/app.conf')
-    ->output()
-    ->orElse(fn() => Command::of('cat')
-        ->withArg('/etc/app.conf.default')
-        ->output(),
-    );
-```
-
-#### spawn()
-
-Starts the process without waiting for completion. Returns a `Process` handle. Pipeline commands cannot use `spawn()`; use `run()` or `output()` instead.
-
-```php
-$result = Command::of('sleep')
-    ->withArg('10')
-    ->spawn();
-
-if ($result->isOk()) {
-    $process = $result->unwrap();
-    // Process is running in the background
-    $process->kill();
+try {
+    $process->writeStdin("pear\napple\nfig\n");
+    $sorted = $process->output(Duration::fromSeconds(5)); // Ok(Output), stdout "apple\nfig\npear\n"
+} finally {
     $process->close();
 }
 ```
 
-Monadic composition with spawn and output collection:
+Start from a `Command`, finish with the builder for a clean environment:
 
 ```php
-$result = Command::of('grep')
-    ->withArg('-r')
-    ->withArg('TODO')
-    ->withArg('src/')
-    ->spawn()
-    ->flatMap(fn(Process $process) => $process->output(Duration::fromSeconds(10)))
-    ->map(fn(Output $output) => $output
-        ->stdout()
-        ->lines()
-        ->size(),
-    );
-```
-
-### I/O Redirection
-
-```php
-// Redirect stdin from a file
-$cmd = Command::of('sort')->fromFile('/tmp/data.txt');
-
-// Redirect stdout to a file
-$cmd = Command::of('ls')->toFile('/tmp/listing.txt');
-
-// Redirect stderr to a file
-$cmd = Command::of('make')->errorToFile('/tmp/errors.log');
-
-// Suppress all output
-$cmd = Command::of('make')->quiet();
-
-// Custom stream configuration
-$cmd = Command::of('cat')->withStreams(ProcessStreams::defaults());
-```
-
-### Escape to ProcessBuilder
-
-When you need capabilities that `Command` does not expose (environment isolation, bulk arguments, per-stream descriptors), retrieve the inner `ProcessBuilder` with `builder()`:
-
-```php
-// Start with Command's convenience, then switch to ProcessBuilder for env isolation
 $process = Command::of('node')
     ->withArg('server.js')
-    ->withEnv('PORT', '3000')
-    ->builder()                // ProcessBuilder
-    ->withoutInheritEnv()      // not available on Command
-    ->withArgs(['--verbose', '--watch'])
-    ->spawn()
-    ->unwrap();
-
-// Then manage the process
-$output = $process->output(Duration::fromSeconds(30));
-$process->close();
-```
-
-## ProcessBuilder
-
-`ProcessBuilder` is the lower-level API used internally by `Command`. Unlike `Command`, it exposes only `spawn()` and returns a raw `Process` handle — you are responsible for reading output, managing timeouts, and calling `close()` to release OS resources.
-
-This is the right choice when you need to **interact with a running process** (write to stdin, read output incrementally, react to partial results) or require **full environment control** (`withoutInheritEnv()`, `clearEnv()`) that `Command` does not expose.
-
-### Creation and Configuration
-
-```php
-use Opal\Process\ProcessBuilder;
-
-$builder = ProcessBuilder::of('gcc')
-    ->withArg('-o')
-    ->withArg('output')
-    ->withArg('main.c')
-    ->withWorkingDirectory('/home/user/project')
-    ->withEnv('CC', 'gcc-13');
-
-// Add multiple arguments at once
-$builder = ProcessBuilder::of('docker')
-    ->withArgs(['build', '-t', 'myapp', '.']);
-```
-
-### Environment Control
-
-> [!IMPORTANT]
-> By default, the child process inherits the parent's environment variables. Custom variables set with `withEnv()` are merged on top. Use `clearEnv()` or `withoutInheritEnv()` to start with a clean environment.
-
-```php
-// Inherit parent env + add custom vars (default)
-$builder = ProcessBuilder::of('node')
-    ->withEnv('NODE_ENV', 'production');
-
-// Only custom vars, no inheritance
-$builder = ProcessBuilder::of('env')
-    ->withoutInheritEnv()
-    ->withEnv('ONLY_THIS', 'value');
-
-// Clear everything and start fresh
-$builder = ProcessBuilder::of('env')
+    ->builder()
     ->clearEnv()
-    ->withEnv('CLEAN', 'slate');
-```
-
-### Spawning
-
-`ProcessBuilder` uses `bypass_shell => true` with array command format, executing the command directly without shell interpretation. This prevents shell injection attacks; arguments are passed as-is to the process.
-
-```php
-$result = $builder->spawn();
-
-$result->match(
-    fn(Process $process) => 'Process started with PID: ' . $process->pid()->unwrap(),
-    fn($error) => match (true) {
-        $error instanceof InvalidCommand => 'Empty command',
-        $error instanceof InvalidWorkingDirectory => $error->getMessage(),
-        $error instanceof ProcessSpawnFailed => 'Failed to start process',
-        default => $error->getMessage(),
-    },
-);
-```
-
-## Process
-
-The `Process` class represents a running or finished OS process. It holds mutable resources (process handle, pipe file descriptors).
-
-> [!CAUTION]
-> `Process` wraps OS resources that must be explicitly released. Always call `close()` when done, even if the process has already finished. The `output()` method closes stdout and stderr pipes automatically, but `close()` must still be called to release the process handle itself.
-
-### Lifecycle
-
-```php
-$process = ProcessBuilder::of('sleep')
-    ->withArg('5')
-    ->spawn()
-    ->unwrap();
-
-// Check if running
-$process->isRunning(); // true
-
-// Get PID
-$pid = $process->pid()->unwrap();
-
-// Wait for completion (with optional timeout)
-$status = $process->wait(Duration::fromSeconds(10));
-
-// Kill the process
-$process->kill();           // SIGTERM
-$process->kill(\SIGKILL);   // SIGKILL
-
-// Release resources
-$process->close();
-```
-
-### Reading Output
-
-The `output()` method closes stdin, reads stdout and stderr simultaneously using `stream_select()` for non-blocking I/O multiplexing, and waits for the process to exit.
-
-```php
-$process = ProcessBuilder::of('echo')
-    ->withArg('hello')
-    ->spawn()
-    ->unwrap();
-
-// Collect all output
-$output = $process->output(Duration::fromSeconds(5));
-
-if ($output->isOk()) {
-    echo $output->unwrap()->stdout()->toString(); // "hello\n"
-    echo $output->unwrap()->stderr()->toString(); // ""
-    echo $output->unwrap()->exitCode();  // 0
-}
-
-$process->close();
-```
-
-### Writing to stdin
-
-```php
-$process = ProcessBuilder::of('cat')
-    ->spawn()
-    ->unwrap();
-
-// Write data to stdin
-$process->writeStdin('Hello from PHP');
-
-// Or get a StreamWriter for more control
-$writer = $process->stdinWriter()->unwrap();
-$writer->writeLine('Line 1');
-$writer->writeLine('Line 2');
-```
-
-### Direct Stream Access
-
-```php
-// Access raw pipe resources via Option
-$stdin  = $process->stdin();  // Option<resource>
-$stdout = $process->stdout(); // Option<resource>
-$stderr = $process->stderr(); // Option<resource>
-
-// Read directly
-$result = $process->readStdout(); // Result<Str, StreamReadFailed>
-$result = $process->readStderr(); // Result<Str, StreamReadFailed>
-```
-
-## Pipeline
-
-Pipelines connect the stdout of one command to the stdin of the next, similar to Unix pipes.
-
-> [!IMPORTANT]
-> Pipeline commands can only be executed with `run()` or `output()`. Calling `spawn()` on a pipeline returns a `PipelineSpawnNotAllowed` error.
-
-```php
-// Simple pipeline: echo | grep
-$result = Command::of('echo')
-    ->withArg('hello world')
-    ->pipe(Command::of('grep')->withArg('world'))
-    ->output();
-
-echo $result->unwrap()->toString(); // "hello world\n"
-
-// Multi-stage pipeline: echo | tr | sort | uniq
-$result = Command::of('echo')
-    ->withArg('banana apple cherry apple banana')
-    ->pipe(Command::of('tr')->withArg(' ')->withArg("\n"))
-    ->pipe(Command::of('sort'))
-    ->pipe(Command::of('uniq'))
-    ->output();
-
-// "apple\nbanana\ncherry\n"
-```
-
-Monadic composition on pipeline results:
-
-```php
-// Chain pipeline result: count PHP files
-$count = Command::of('find')
-    ->withArg('.')
-    ->withArg('-name')
-    ->withArg('*.php')
-    ->pipe(Command::of('wc')->withArg('-l'))
-    ->output()
-    ->map(fn(Str $s) => $s->trim())
-    ->flatMap(fn(Str $s) => $s->parseInt());
-```
-
-## Stream I/O
-
-### StreamReader
-
-Non-blocking stream reader with timeout support using `stream_select()`.
-
-```php
-use Opal\Process\StreamReader;
-
-$process = ProcessBuilder::of('cat')
-    ->withArg('/var/log/syslog')
-    ->spawn()
-    ->unwrap();
-
-$reader = StreamReader::of($process->stdout()->unwrap());
-
-// Read all available data (non-blocking)
-$data = $reader->readAvailable(); // Result<Str, StreamReadFailed>
-
-// Read until EOF with timeout
-$all = $reader->readAll(Duration::fromSeconds(5)); // Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow>
-
-// Read until a delimiter
-$line = $reader->readUntil("\n", Duration::fromSeconds(2));
-
-// Check EOF
-$reader->isEof();
-
-// Close the stream
-$reader->close();
-```
-
-### StreamWriter
-
-Stream writer with chunked writing support. Each write goes straight to the stream; call `flush()` to flush PHP's stream buffer. For one-shot interactive writes that must reach the child immediately, use `Process::writeStdin()` which writes and flushes in a single call.
-
-```php
-use Opal\Process\StreamWriter;
-
-$process = ProcessBuilder::of('cat')
-    ->spawn()
-    ->unwrap();
-
-$writer = StreamWriter::of($process->stdin()->unwrap());
-
-// Write data
-$writer->write('Hello'); // Result<int, StreamWriteFailed>
-
-// Write a line (appends line ending)
-$writer->writeLine('World'); // Result<int, StreamWriteFailed>
-
-// Write multiple lines
-$writer->writeLines(['Line 1', 'Line 2', 'Line 3']);
-
-// Write large data in chunks
-$writer->writeChunked($largeData);
-
-// Configure the writer
-$writer = $writer
-    ->withBufferSize(4096)
-    ->withLineEnding(Str::of("\r\n"));
-
-// Flush manually
-$writer->flush(); // Result<null, StreamFlushFailed>
-```
-
-## Stream Configuration
-
-### StreamDescriptor
-
-Describes how a file descriptor should be set up for a process before it starts.
-
-```php
-use Opal\Process\StreamDescriptor;
-
-// Pipe for inter-process communication
-$desc = StreamDescriptor::pipe('r');   // read pipe
-$desc = StreamDescriptor::pipe('w');   // write pipe
-
-// File descriptor
-$desc = StreamDescriptor::file('/tmp/output.log', 'w');
-$desc = StreamDescriptor::file(Path::of('/tmp/input.txt'), 'r');
-
-// From existing resource
-$desc = StreamDescriptor::resource(\STDIN);
-
-// Inherit from parent process
-$desc = StreamDescriptor::inherit();
-
-// Redirect to /dev/null
-$desc = StreamDescriptor::null();
-
-// Type checks
-$desc->isPipe();     // bool
-$desc->isFile();     // bool
-$desc->isResource(); // bool
-$desc->isInherit();  // bool
-$desc->isNull();     // bool
-```
-
-### ProcessStreams
-
-Immutable collection of stream descriptors for configuring process I/O.
-
-```php
-use Opal\Process\ProcessStreams;
-
-// Default: all pipes (stdin=r, stdout=w, stderr=w)
-$streams = ProcessStreams::defaults();
-
-// Inherit all from parent
-$streams = ProcessStreams::inherit();
-
-// Redirect all to /dev/null
-$streams = ProcessStreams::null();
-
-// Customize individual streams
-$streams = ProcessStreams::defaults()
-    ->withStdin(StreamDescriptor::file('/tmp/input.txt', 'r'))
-    ->withStdout(StreamDescriptor::file('/tmp/output.txt', 'w'))
-    ->withStderr(StreamDescriptor::null());
-
-// Custom file descriptor
-$streams = $streams->withDescriptor(
-    FileDescriptor::custom(3),
-    StreamDescriptor::pipe('w'),
-);
-
-// Convert to proc_open format
-$descriptorArray = $streams->toDescriptorArray();
-```
-
-### FileDescriptor
-
-Represents a file descriptor number in a process.
-
-```php
-use Opal\Process\FileDescriptor;
-
-$stdin  = FileDescriptor::stdin();    // fd 0
-$stdout = FileDescriptor::stdout();   // fd 1
-$stderr = FileDescriptor::stderr();   // fd 2
-$custom = FileDescriptor::custom(3);  // fd 3
-
-// Inspection
-$fd->toInt();     // int
-$fd->isStdin();   // bool
-$fd->isStdout();  // bool
-$fd->isStderr();  // bool
-
-// Equality
-$fd->eq(FileDescriptor::stdin()); // bool
-```
-
-## Output and Status
-
-### Output
-
-Immutable value object holding the result of a process execution.
-
-```php
-$output = Command::of('ls')->withArg('-la')->run()->unwrap();
-
-$output->stdout();    // Str - standard output content
-$output->stderr();    // Str - standard error content
-$output->exitCode();  // int - exit code
-$output->isSuccess(); // bool - exit code == 0
-$output->isFailure(); // bool - exit code != 0
-
-// toString() returns stdout on success, stderr on failure
-$output->toString();
-```
-
-### Status
-
-Immutable snapshot of process state from `proc_get_status`.
-
-> [!CAUTION]
-> `proc_get_status()` only returns the correct exit code on the **first** call after process termination. Subsequent calls return `-1`. The `Status` object captures this snapshot, so always use it from the first call.
-
-```php
-$process = ProcessBuilder::of('sleep')
-    ->withArg('1')
-    ->spawn()
-    ->unwrap();
-
-$status = $process->status();
-
-$status->command();    // Str
-$status->pid();        // int
-$status->isRunning();  // bool
-$status->isSignaled(); // bool
-$status->isStopped();  // bool
-$status->exitCode();   // int
-$status->termSignal(); // int
-$status->stopSignal(); // int
-$status->isSuccess();  // bool (exitCode == 0)
-$status->isFailure();  // bool (exitCode != 0)
+    ->withEnv('PATH', '/usr/bin')
+    ->withEnv('PORT', '3000')
+    ->spawn();
 ```

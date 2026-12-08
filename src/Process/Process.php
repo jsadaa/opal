@@ -18,10 +18,8 @@ use Opal\Type\Unit;
 use Time\Duration;
 
 /**
- * Represents a running or finished process.
- *
- * This class wraps mutable OS resources (process handle, pipes) and is
- * intentionally NOT marked @psalm-immutable.
+ * Running or finished program. Call close() when done: there is no destructor,
+ * because proc_close() blocks until the program ends.
  */
 final class Process
 {
@@ -55,13 +53,7 @@ final class Process
         return new self($handle, $pipes, SystemTime::now());
     }
 
-    /**
-     * Returns the process status, caching the result after termination.
-     *
-     * PHP's proc_get_status() only returns the correct exit code on the
-     * first call after termination — subsequent calls return -1. Caching
-     * the Status on first termination detection prevents this race.
-     */
+    /** Kept once the program has ended: proc_get_status() reports the exit code only once. */
     public function status(): Status
     {
         if ($this->exitStatus !== null) {
@@ -82,9 +74,7 @@ final class Process
         return $this->status()->isRunning();
     }
 
-    /**
-     * @return Result<int, ProcessNotStarted>
-     */
+    /** @return Result<int, ProcessNotStarted> */
     public function pid(): Result
     {
         $pid = $this->status()->pid();
@@ -97,7 +87,7 @@ final class Process
     }
 
     /**
-     * Waits for the process to finish with optional timeout.
+     * Checks every 10 ms. After a timeout, the program keeps running.
      *
      * @return Result<Status, ProcessTimeout|TimeOverflow|TimeUnderflow>
      */
@@ -127,7 +117,7 @@ final class Process
     }
 
     /**
-     * Kills the process with the specified signal.
+     * Ok if the program has already ended.
      *
      * @return Result<Unit, ProcessSignalFailed>
      */
@@ -146,35 +136,25 @@ final class Process
         return Result::err(new ProcessSignalFailed());
     }
 
-    /**
-     * @return Option<resource>
-     */
+    /** @return Option<resource> */
     public function stdin(): Option
     {
         return $this->getPipe(0);
     }
 
-    /**
-     * @return Option<resource>
-     */
+    /** @return Option<resource> */
     public function stdout(): Option
     {
         return $this->getPipe(1);
     }
 
-    /**
-     * @return Option<resource>
-     */
+    /** @return Option<resource> */
     public function stderr(): Option
     {
         return $this->getPipe(2);
     }
 
-    /**
-     * Gets a writer for stdin.
-     *
-     * @return Result<StreamWriter, StreamReadFailed>
-     */
+    /** @return Result<StreamWriter, StreamReadFailed> */
     public function stdinWriter(): Result
     {
         $stdin = $this->stdin();
@@ -187,7 +167,7 @@ final class Process
     }
 
     /**
-     * Writes data to the process's stdin and flushes immediately, returning the number of bytes written.
+     * Writes and flushes. Returns the number of bytes written.
      *
      * @return Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed>
      */
@@ -215,7 +195,7 @@ final class Process
     }
 
     /**
-     * Reads all available data from stdout.
+     * What is available now, without waiting.
      *
      * @return Result<Str, StreamReadFailed>
      */
@@ -238,7 +218,7 @@ final class Process
     }
 
     /**
-     * Reads all available data from stderr.
+     * What is available now, without waiting.
      *
      * @return Result<Str, StreamReadFailed>
      */
@@ -261,11 +241,8 @@ final class Process
     }
 
     /**
-     * Collects all output from the process using stream_select for efficiency.
-     *
-     * When stdout or stderr are redirected (to a file, /dev/null, etc.),
-     * no pipe exists for that stream. In that case the corresponding output
-     * is returned as an empty string — the data went where the caller asked.
+     * Closes stdin, reads stdout and stderr together and waits for the end. A redirected stream
+     * gives ''. Kills the program with SIGKILL on timeout.
      *
      * @return Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
      */
@@ -386,9 +363,6 @@ final class Process
         ));
     }
 
-    /**
-     * Closes all pipes and the process handle.
-     */
     public function close(): void
     {
         foreach ($this->pipes as $pipe) {
@@ -404,9 +378,7 @@ final class Process
         }
     }
 
-    /**
-     * @return Option<resource>
-     */
+    /** @return Option<resource> */
     private function getPipe(int $fd): Option
     {
         if (isset($this->pipes[$fd])) {

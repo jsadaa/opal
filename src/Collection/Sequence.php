@@ -10,8 +10,7 @@ use Opal\Option\Option;
 use Opal\Result\Result;
 
 /**
- * An ordered collection of elements of the same type.
- * Type safety is enforced via static analysis only - no runtime type checking.
+ * Ordered list of elements of one type, checked by Psalm only.
  *
  * @psalm-immutable
  * @template T
@@ -19,33 +18,22 @@ use Opal\Result\Result;
  */
 final readonly class Sequence implements \Countable, \IteratorAggregate
 {
-    /**
-     * @var array<int, T>
-     */
+    /** @var array<int, T> */
     private array $collection;
 
-    /**
-     * @param array<array-key, T> $collection
-     */
+    /** @param array<array-key, T> $collection */
     private function __construct(array $collection = [])
     {
         $this->collection = \array_values($collection);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function __debugInfo(): array
     {
         return ['Sequence' => $this->collection];
     }
 
-    /**
-     * Check if all elements satisfy the given predicate
-     *
-     * @param callable(T): bool $predicate The predicate to check each element against
-     * @return bool True if all elements satisfy the predicate, false otherwise
-     */
+    /** @param callable(T): bool $predicate */
     public function all(callable $predicate): bool
     {
         foreach ($this->collection as $value) {
@@ -58,12 +46,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return true;
     }
 
-    /**
-     * Check if any element satisfies the given predicate
-     *
-     * @param callable(T): bool $predicate The predicate to check each element against
-     * @return bool True if any element satisfies the predicate, false otherwise
-     */
+    /** @param callable(T): bool $predicate */
     public function any(callable $predicate): bool
     {
         foreach ($this->collection as $value) {
@@ -77,11 +60,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map each element to an optional value and filter out the None values
-     *
      * @template U
-     * @param callable(T): Option<U> $mapper The function to map each element to an optional value
-     * @return self<U> The new collection with the mapped elements
+     * @param callable(T): Option<U> $mapper
+     * @return self<U>
      */
     public function filterMap(callable $mapper): self
     {
@@ -100,11 +81,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map each element to an optional value and return the first Some value
-     *
      * @template U
-     * @param callable(T): Option<U> $mapper The function to map each element to an optional value
-     * @return Option<U> The first Some value or None if no element matches
+     * @param callable(T): Option<U> $mapper
+     * @return Option<U>
      */
     public function findMap(callable $mapper): Option
     {
@@ -121,10 +100,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Check if two Sequences are equal
+     * Same elements in the same order, compared with ===.
      *
-     * @param Sequence<T> $other The Sequence to compare with
-     * @return bool True if the Sequences are equal, false otherwise
+     * @param Sequence<T> $other
      */
     public function eq(self $other): bool
     {
@@ -141,19 +119,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return true;
     }
 
-    /**
-     * Get the length of the collection
-     *
-     * @return int The length of the collection
-     */
     public function size(): int
     {
         return \count($this->collection);
     }
 
-    /**
-     * Returns the number of elements (implements Countable).
-     */
     #[\Override]
     public function count(): int
     {
@@ -161,8 +131,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Returns an iterator over the elements (implements IteratorAggregate).
-     *
      * @return \Generator<int, T>
      * @psalm-suppress ImpureMethodCall
      */
@@ -175,13 +143,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Zip two Sequences together
-     *
-     * If the Sequences are of different lengths, the resulting Sequence will be as long as the shorter one.
+     * Stops at the end of the shorter sequence.
      *
      * @template U
-     * @param self<U> $other The Sequence to zip with
-     * @return self<Pair<T, U>> A Sequence containing Pair elements
+     * @param self<U> $other
+     * @return self<Pair<T, U>>
      */
     public function zip(self $other): self
     {
@@ -196,11 +162,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new collection from the given elements
-     *
      * @template U
-     * @param U ...$elements The elements to create the collection from
-     * @return self<U> The new collection
+     * @param U ...$elements
+     * @return self<U>
      * @psalm-pure
      */
     public static function of(mixed ...$elements): self
@@ -210,13 +174,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new collection from the given array
-     *
-     * Helper constructor to avoid performance issues with variadic arguments in the Sequence::of method when workin with large arrays
+     * Drops the keys. Faster than of(...$elements) on large arrays.
      *
      * @template U
-     * @param array<U> $elements The array to create the collection from
-     * @return self<U> The new collection
+     * @param array<U> $elements
+     * @return self<U>
      * @psalm-pure
      */
     public static function ofArray(array $elements): self
@@ -226,10 +188,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Append another collection to the current one
-     *
-     * @param self<T> $other The collection to append
-     * @return self<T> The new collection with the elements appended
+     * @param self<T> $other
+     * @return self<T>
      */
     public function append(self $other): self
     {
@@ -237,10 +197,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Create a new empty collection
-     *
      * @template U
-     * @return self<U> The new empty collection
+     * @return self<U>
      * @psalm-pure
      */
     public static function new(): self
@@ -249,31 +207,22 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Clear the collection
-     *
      * @template U
-     * @return self<U> The cleared collection
+     * @return self<U>
      */
     public function clear(): self
     {
         return self::new();
     }
 
-    /**
-     * Check if the collection is empty
-     *
-     * @return bool True if the collection is empty, false otherwise
-     */
     public function isEmpty(): bool
     {
         return \count($this->collection) === 0;
     }
 
     /**
-     * Get an element from the collection at the given index
-     *
-     * @param int<0, max> $index The index of the element to get
-     * @return Option<T> The element at the given index, or None if the index is out of bounds
+     * @param int<0, max> $index
+     * @return Option<T>
      */
     public function get(int $index): Option
     {
@@ -283,10 +232,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Find the first element in the collection that satisfies the given predicate
-     *
-     * @param callable(T): bool $predicate The predicate to apply to each element
-     * @return Option<T> The first element that satisfies the predicate, or None if no such element exists
+     * @param callable(T): bool $predicate
+     * @return Option<T>
      */
     public function find(callable $predicate): Option
     {
@@ -301,10 +248,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Get the index of the first occurrence of the given element
+     * Index of the first element === $element.
      *
-     * @param mixed $element The element to search for
-     * @return Option<int> The index of the first occurrence of the element, or None if not found
+     * @return Option<int>
      */
     public function indexOf(mixed $element): Option
     {
@@ -314,10 +260,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Check if the collection contains the given element
+     * Compares with ===.
      *
-     * @param T $element The element to check for
-     * @return bool True if the collection contains the element, false otherwise
+     * @param T $element
      */
     public function contains(mixed $element): bool
     {
@@ -325,12 +270,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Filter the elements of the collection using the given predicate
-     *
-     * Array keys are not preserved
-     *
-     * @param callable(T): bool $predicate The predicate to apply to each element
-     * @return self<T> A new collection with the filtered elements
+     * @param callable(T): bool $predicate
+     * @return self<T>
      */
     public function filter(callable $predicate): self
     {
@@ -339,12 +280,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Fold the collection to a single value using the given reducer.
-     *
      * @template U
-     * @param callable(U, T): U $reducer The reducer to apply to each element
-     * @param U $initial The initial value for the reduction
-     * @return U The result of the reduction
+     * @param callable(U, T): U $reducer
+     * @param U $initial
+     * @return U
      */
     public function fold(callable $reducer, mixed $initial): mixed
     {
@@ -353,10 +292,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Generate sliding windows of the given size from the collection
+     * Overlapping windows; empty if the sequence holds fewer than $size elements.
      *
-     * @param int<1, max> $size The size of the windows
-     * @return self<Sequence<T>> A new collection containing the windows
+     * @param int<1, max> $size
+     * @return self<Sequence<T>>
      */
     public function windows(int $size): self
     {
@@ -376,11 +315,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Map elements to iterables and then flatten the result into a single collection
-     *
      * @template U
-     * @param callable(T): iterable<U> $mapper The mapper to apply to each element
-     * @return self<U> A new collection with the mapped and flattened elements
+     * @param callable(T): iterable<U> $mapper
+     * @return self<U>
      */
     public function flatMap(callable $mapper): self
     {
@@ -388,12 +325,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Flattens a collection of collections into a single collection
-     *
-     * Only one level of nesting is flattened
+     * Flattens one level of nesting.
      *
      * @template U
-     * @return self<U> A new collection with the elements flattened
+     * @return self<U>
      */
     public function flatten(): self
     {
@@ -427,22 +362,16 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return self::of(...$flattened);
     }
 
-    /**
-     * Convert the collection to an array
-     *
-     * @return array<int, T> The array representation of the collection
-     */
+    /** @return array<int, T> */
     public function toArray(): array
     {
         return $this->collection;
     }
 
     /**
-     * Map the elements of the collection using the given mapper
-     *
      * @template U
-     * @param callable(T): U $mapper The mapper to apply to each element
-     * @return self<U> A new collection with the mapped elements
+     * @param callable(T): U $mapper
+     * @return self<U>
      */
     public function map(callable $mapper): self
     {
@@ -450,11 +379,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return new self(\array_map($mapper, $this->collection));
     }
 
-    /**
-     * Apply the given callback to each element of the collection
-     *
-     * @param callable(T): void $callback The callback to apply to each element
-     */
+    /** @param callable(T): void $callback */
     public function forEach(callable $callback): void
     {
         foreach ($this->collection as $item) {
@@ -464,14 +389,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Insert an element at the given index.
+     * Returns the sequence unchanged if $index is outside [0, size()].
      *
-     * If the index is out of bounds (`< 0` or `> size()`), the collection is returned
-     * unchanged. Use `add()` to append explicitly at the end.
-     *
-     * @param int<0, max> $index The index at which to insert the element
-     * @param T $item The element to insert
-     * @return self<T> A new collection with the element inserted, or unchanged if out of bounds
+     * @param int<0, max> $index
+     * @param T $item
+     * @return self<T>
      */
     public function insertAt(int $index, mixed $item): self
     {
@@ -487,10 +409,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Add an element to the end of the collection
-     *
-     * @param T $item The element to append
-     * @return self<T> A new collection with the element appended
+     * @param T $item
+     * @return self<T>
      */
     public function add(mixed $item): self
     {
@@ -501,10 +421,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Remove an element at the specified index
+     * Returns the sequence unchanged if $index is out of bounds.
      *
-     * @param int<0, max> $index The index of the element to remove
-     * @return self<T> A new collection with the element removed
+     * @param int<0, max> $index
+     * @return self<T>
      */
     public function removeAt(int $index): self
     {
@@ -519,11 +439,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return new self($newCollection);
     }
 
-    /**
-     * Return the first element of the collection
-     *
-     * @return Option<T> The first element of the collection or None if the collection is empty
-     */
+    /** @return Option<T> */
     public function first(): Option
     {
         if ($this->isEmpty()) {
@@ -533,11 +449,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return Option::some($this->collection[0]);
     }
 
-    /**
-     * Return the last element of the collection
-     *
-     * @return Option<T> The last element of the collection or None if the collection is empty
-     */
+    /** @return Option<T> */
     public function last(): Option
     {
         if ($this->isEmpty()) {
@@ -548,12 +460,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Return a new Sequence with duplicate elements removed.
+     * Keeps the first occurrence. Scalars compare by type and value (1, '1' and true differ),
+     * arrays by value, objects by identity.
      *
-     * Objects compare by reference (`spl_object_id`), arrays by structural
-     * value (`serialize`), scalars by their encoded value.
-     *
-     * @return self<T> A new Sequence with duplicate elements removed
+     * @return self<T>
      */
     public function unique(): self
     {
@@ -577,12 +487,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Splits the sequence into chunks of the given size.
+     * The last chunk may be shorter.
      *
-     * The last chunk may be smaller than $size if the sequence length is not evenly divisible.
-     *
-     * @param int<1, max> $size The maximum number of elements per chunk
-     * @return self<self<T>> A sequence of sequences
+     * @param int<1, max> $size
+     * @return self<self<T>>
      */
     public function chunk(int $size): self
     {
@@ -596,10 +504,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Partitions the sequence into two sequences based on a predicate.
-     *
-     * Returns a Pair where first() contains elements matching the predicate
-     * and second() contains elements that do not.
+     * first() holds the matching elements, second() the others.
      *
      * @param callable(T): bool $predicate
      * @return Pair<self<T>, self<T>>
@@ -622,11 +527,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Resize the collection to a given size, filling with a specified value.
+     * Truncates to $size, or pads with $value.
      *
-     * @param int<1, max> $size The size to resize to.
-     * @param T $value The value to fill with if the collection is growing.
-     * @return self<T> The resized collection.
+     * @param int<1, max> $size
+     * @param T $value
+     * @return self<T>
      */
     public function resize(int $size, mixed $value): self
     {
@@ -647,10 +552,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Truncates the Sequence to the specified size.
-     *
-     * @param int<0, max> $size The size to truncate to.
-     * @return self<T> The new Sequence with the specified size.
+     * @param int<0, max> $size
+     * @return self<T>
      */
     public function truncate(int $size): self
     {
@@ -661,21 +564,15 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return new self(\array_slice($this->collection, 0, $size));
     }
 
-    /**
-     * Reverses the order of elements in the Sequence.
-     *
-     * @return self<T> The new Sequence with elements in reverse order.
-     */
+    /** @return self<T> */
     public function reverse(): self
     {
         return new self(\array_reverse($this->collection));
     }
 
     /**
-     * Takes elements from the beginning of the Sequence while the predicate is true and returns a new Sequence.
-     *
-     * @param callable(T): bool $predicate The predicate to apply to each element.
-     * @return self<T> The new Sequence containing the elements that satisfy the predicate.
+     * @param callable(T): bool $predicate
+     * @return self<T>
      */
     public function takeWhile(callable $predicate): self
     {
@@ -693,10 +590,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Creates a new Sequence by skipping elements from the beginning of the Sequence while the predicate is true.
-     *
-     * @param callable(T): bool $predicate The predicate to apply to each element.
-     * @return self<T> The new Sequence containing the elements that do not satisfy the predicate.
+     * @param callable(T): bool $predicate
+     * @return self<T>
      */
     public function skipWhile(callable $predicate): self
     {
@@ -714,12 +609,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Takes elements from the beginning of the Sequence up to the specified count and returns a new Sequence.
-     *
-     * If the provided count is negative, it will be treated as zero.
-     *
-     * @param int<0, max> $count The number of elements to take.
-     * @return self<T> The new Sequence containing the taken elements.
+     * @param int<0, max> $count
+     * @return self<T>
      */
     public function take(int $count): self
     {
@@ -729,12 +620,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Skips elements from the beginning of the Sequence up to the specified count and returns a new Sequence.
-     *
-     * If the provided count is negative, it will be treated as zero.
-     *
-     * @param int<0, max> $count The number of elements to skip.
-     * @return self<T> The new Sequence containing the elements after skipping.
+     * @param int<0, max> $count
+     * @return self<T>
      */
     public function skip(int $count): self
     {
@@ -744,11 +631,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Swaps two elements in the Sequence and returns a new Sequence.
-     *
-     * @param int<0, max> $index1 The index of the first element to swap.
-     * @param int<0, max> $index2 The index of the second element to swap.
-     * @return Result<self<T>, IndexOutOfBounds> The result of the swap operation.
+     * @param int<0, max> $index1
+     * @param int<0, max> $index2
+     * @return Result<self<T>, IndexOutOfBounds>
      */
     public function swap(int $index1, int $index2): Result
     {
@@ -771,10 +656,8 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Sorts the collection using a custom comparator.
-     *
-     * @param callable(T, T): int $comparator The comparison function must return an integer less than, equal to, or greater than zero if the first argument is considered to be respectively less than, equal to, or greater than the second.
-     * @return self<T> A new Sequence instance with the elements sorted
+     * @param callable(T, T): int $comparator
+     * @return self<T>
      */
     public function sortBy(callable $comparator): self
     {
@@ -787,9 +670,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Sorts the collection using the default sorting algorithm.
+     * Numeric order for int and float, string order for strings, PHP order otherwise.
+     * The type of the first element decides.
      *
-     * @return self<T> A new Sequence instance with the elements sorted
+     * @return self<T>
      */
     public function sort(): self
     {
@@ -809,11 +693,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         return new self($sorted);
     }
 
-    /**
-     * Converts the collection to a Set.
-     *
-     * @return Set<T> A new Set instance with the deduplicated elements of the collection
-     */
+    /** @return Set<T> */
     public function toSet(): Set
     {
         return Set::ofArray($this->collection);

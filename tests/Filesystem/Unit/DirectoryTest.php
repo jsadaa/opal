@@ -121,6 +121,18 @@ final class DirectoryTest extends TestCase
         $this->assertTrue(\is_dir($path->toString()));
     }
 
+    public function testRemoveWithGlobCharactersInPath(): void
+    {
+        $dir = $this->workspace . '/data[1]';
+        \mkdir($dir);
+        \file_put_contents($dir . '/.hidden', 'x');
+
+        $result = Directory::remove($dir);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(DirectoryNotEmpty::class, $result->unwrapErr());
+    }
+
     public function testRemoveWithNonExistentDir(): void
     {
         $path = Path::of($this->workspace . '/nonExistentDir');

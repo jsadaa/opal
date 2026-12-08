@@ -108,15 +108,14 @@ final readonly class Directory
             return Result::err(new InvalidFileType(\sprintf('Path is not a directory: %s', $pathObj->toString())));
         }
 
-        // Check if the directory is empty (including hidden files)
-        $dirContent = \glob($pathObj->toString() . '/{*,.[!.]*,..?*}', \GLOB_BRACE | \GLOB_NOSORT);
+        $entries = @\scandir($pathObj->toString());
 
-        if ($dirContent === false) {
+        if ($entries === false) {
             /** @var Result<Unit, RemoveFailed|DirectoryNotEmpty|DirectoryNotFound|InvalidFileType> */
             return Result::err(new RemoveFailed(\sprintf('Failed to check directory contents: %s', $pathObj->toString())));
         }
 
-        if (!empty($dirContent)) {
+        if (\count($entries) > 2) {
             /** @var Result<Unit, RemoveFailed|DirectoryNotEmpty|DirectoryNotFound|InvalidFileType> */
             return Result::err(new DirectoryNotEmpty(\sprintf('Directory is not empty: %s', $pathObj->toString())));
         }

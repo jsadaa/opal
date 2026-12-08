@@ -483,6 +483,8 @@ if ($result->isErr()) {
 > [!CAUTION]
 > Permanently and recursively deletes all contents. Equivalent to `rm -rf`. There is no undo.
 
+Symbolic links are removed, never followed. If the path itself is a symbolic link, only the link is removed.
+
 ```php
 Directory::removeAll('/path/to/directory')->unwrap();
 ```

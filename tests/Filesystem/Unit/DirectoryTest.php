@@ -10,6 +10,7 @@ use Opal\Filesystem\Exception\CreateFailed;
 use Opal\Filesystem\Exception\DirectoryNotEmpty;
 use Opal\Filesystem\Exception\DirectoryNotFound;
 use Opal\Filesystem\Exception\PermissionDenied;
+use Opal\Filesystem\Exception\RemoveFailed;
 use Opal\Filesystem\Exception\RenameFailed;
 use Opal\Filesystem\Path;
 use Opal\Filesystem\Permissions;
@@ -168,6 +169,44 @@ final class DirectoryTest extends TestCase
         \chmod($dir, 0755);
 
         $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(RemoveFailed::class, $result->unwrapErr());
+    }
+
+    public function testRemoveAllDoesNotFollowSymlinks(): void
+    {
+        \mkdir($this->workspace . '/outside');
+        \file_put_contents($this->workspace . '/outside/keep.txt', 'keep');
+        \mkdir($this->workspace . '/tree');
+        \symlink($this->workspace . '/outside', $this->workspace . '/tree/linkToDir');
+        \symlink($this->workspace . '/outside/keep.txt', $this->workspace . '/tree/linkToFile');
+        \symlink($this->workspace . '/missing', $this->workspace . '/tree/danglingLink');
+
+        $result = Directory::removeAll($this->workspace . '/tree');
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\file_exists($this->workspace . '/tree'));
+        $this->assertFileExists($this->workspace . '/outside/keep.txt');
+    }
+
+    public function testRemoveAllOnSymlinkRemovesOnlyTheLink(): void
+    {
+        \symlink($this->workspace . '/nonEmptyDir', $this->workspace . '/link');
+
+        $result = Directory::removeAll($this->workspace . '/link');
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\is_link($this->workspace . '/link'));
+        $this->assertFileExists($this->workspace . '/nonEmptyDir/file1.txt');
+    }
+
+    public function testRemoveAllRemovesReadOnlyFiles(): void
+    {
+        \chmod($this->workspace . '/nonEmptyDir/subDir/subFile.txt', 0444);
+
+        $result = Directory::removeAll($this->workspace . '/nonEmptyDir');
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\file_exists($this->workspace . '/nonEmptyDir'));
     }
 
     public function testRename(): void

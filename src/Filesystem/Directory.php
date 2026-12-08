@@ -139,67 +139,34 @@ final readonly class Directory
      * If this method fails during the removal process due to permissions or other issues,
      * it may result in partial removal of the directory structure.
      *
+     * Symbolic links are removed, never followed. If $path itself is a symbolic link,
+     * only the link is removed.
+     *
      * @param string|Path $path The directory to remove
-     * @return Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied>
+     * @return Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType>
      */
     public static function removeAll(string | Path $path): Result
     {
         $path = $path instanceof Path ? $path : Path::of($path);
+        $pathStr = $path->toString();
 
-        if (!$path->exists()) {
-            /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
-            return Result::err(new DirectoryNotFound(\sprintf('Directory does not exist: %s', $path->toString())));
+        if (\is_link($pathStr)) {
+            /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType> */
+            return self::removeEntry($pathStr);
         }
 
-        if (!$path->isDir()) {
-            /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
-            return Result::err(new InvalidFileType(\sprintf('Path is not a directory: %s', $path->toString())));
+        if (!\file_exists($pathStr)) {
+            /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType> */
+            return Result::err(new DirectoryNotFound(\sprintf('Directory does not exist: %s', $pathStr)));
         }
 
-        $dir = @\opendir($path->toString());
-
-        if ($dir === false) {
-            /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
-            return Result::err(new RemoveFailed(\sprintf('Failed to open directory: %s', $path->toString())));
+        if (!\is_dir($pathStr)) {
+            /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType> */
+            return Result::err(new InvalidFileType(\sprintf('Path is not a directory: %s', $pathStr)));
         }
 
-        while (false !== ($file = \readdir($dir))) {
-            if (($file !== '.') && ($file !== '..')) {
-                $full = $path->toString() . '/' . $file;
-
-                if (\is_dir($full)) {
-                    $subDirResult = self::removeAll(Path::of($full));
-
-                    if ($subDirResult->isErr()) {
-                        \closedir($dir);
-
-                        /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
-                        return $subDirResult;
-                    }
-                } else {
-                    $result = File::remove($full);
-
-                    if ($result->isErr()) {
-                        \closedir($dir);
-
-                        /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
-                        return $result;
-                    }
-                }
-            }
-        }
-
-        \closedir($dir);
-
-        $result = @\rmdir($path->toString());
-
-        if ($result === false) {
-            /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
-            return Result::err(new RemoveFailed(\sprintf('Failed to remove directory: %s', $path->toString())));
-        }
-
-        /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType|PermissionDenied> */
-        return Result::ok(Unit::new());
+        /** @var Result<Unit, DirectoryNotFound|RemoveFailed|InvalidFileType> */
+        return self::removeTree($pathStr);
     }
 
     /**
@@ -346,6 +313,58 @@ final readonly class Directory
         }
 
         /** @var Result<Unit, PermissionDenied> */
+        return Result::ok(Unit::new());
+    }
+
+    /**
+     * @return Result<Unit, RemoveFailed>
+     */
+    private static function removeTree(string $dir): Result
+    {
+        $entries = @\scandir($dir);
+
+        if ($entries === false) {
+            /** @var Result<Unit, RemoveFailed> */
+            return Result::err(new RemoveFailed(\sprintf('Failed to read directory: %s', $dir)));
+        }
+
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+
+            $entryPath = $dir . '/' . $entry;
+
+            // is_link() first: is_dir() follows links, and recursing through one would delete outside the tree.
+            $result = !\is_link($entryPath) && \is_dir($entryPath)
+                ? self::removeTree($entryPath)
+                : self::removeEntry($entryPath);
+
+            if ($result->isErr()) {
+                return $result;
+            }
+        }
+
+        if (!@\rmdir($dir)) {
+            /** @var Result<Unit, RemoveFailed> */
+            return Result::err(new RemoveFailed(\sprintf('Failed to remove directory: %s', $dir)));
+        }
+
+        /** @var Result<Unit, RemoveFailed> */
+        return Result::ok(Unit::new());
+    }
+
+    /**
+     * @return Result<Unit, RemoveFailed>
+     */
+    private static function removeEntry(string $path): Result
+    {
+        if (!@\unlink($path)) {
+            /** @var Result<Unit, RemoveFailed> */
+            return Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
+        }
+
+        /** @var Result<Unit, RemoveFailed> */
         return Result::ok(Unit::new());
     }
 }

@@ -57,18 +57,6 @@ $seq = Sequence::of(1);
 $isEmpty = $seq->isEmpty(); // false
 ```
 
-### String Representation
-
-Returns a string representation of the collection, including the type of elements it contains.
-
-```php
-$seq = Sequence::of(1, 2, 3);
-echo $seq; // "Sequence<integer> [1, 2, 3]"
-
-$empty = Sequence::new();
-echo $empty; // "Sequence<> []"
-```
-
 ### Equality
 
 Checks if two Sequences contain the same elements in the same order. The comparison is done using strict equality (`===`).
@@ -374,7 +362,7 @@ Applies the given callback to each element of the collection. This should be use
 
 ```php
 $seq = Sequence::of(1, 2, 3);
-$seq->forEach(fn($n) => echo "$n, "); // Outputs: 1, 2, 3,
+$seq->forEach(fn($n) => print("$n, ")); // Outputs: 1, 2, 3,
 ```
 
 **Note:** Unlike most Sequence methods, this method doesn't return a new Sequence as it's intended for side effects only. This is one of the few non-pure functions in the Sequence API.
@@ -557,6 +545,6 @@ Types are enforced by Psalm, not at runtime. Keep collections homogeneous:
 // Psalm infers Sequence<int>
 $numbers = Sequence::of(1, 2, 3);
 
-// This will fail static analysis — mixed types
-// $mixed = Sequence::of(1, "two", 3.0);
+// Mixed types are not rejected: Psalm infers Sequence<int|string|float>.
+// Keep collections homogeneous.
 ```

@@ -300,7 +300,7 @@ Multiplies by another integer, checking for overflow. Returns an error on overfl
 $int = Integer::of(10);
 $product = $int->checkedMul(5); // Result::ok(Integer::of(50))
 
-$large = Integer::of(PHP_INT_MAX / 2 + 1);
+$large = Integer::of(\intdiv(PHP_INT_MAX, 2) + 1);
 $overflow = $large->checkedMul(2); // Result::err(new \OverflowException('Integer overflow'))
 ```
 
@@ -350,7 +350,7 @@ Multiplies by another integer, saturating at the bounds of the integer range.
 $int = Integer::of(10);
 $product = $int->saturatingMul(5); // Integer::of(50)
 
-$large = Integer::of(PHP_INT_MAX / 2 + 1);
+$large = Integer::of(\intdiv(PHP_INT_MAX, 2) + 1);
 $saturated = $large->saturatingMul(3); // Integer::of(PHP_INT_MAX) - saturates instead of overflowing
 ```
 

@@ -1,6 +1,6 @@
 # Pair
 
-`Pair<A, B>` holds exactly two values of potentially different types. It is the element type produced by `Sequence::zip()` and `Map` iteration. Use it to associate two related values without defining a dedicated class.
+`Pair<A, B>` holds exactly two values of potentially different types. It is the element type produced by `Sequence::zip()` and `Map::find()`. Use it to associate two related values without defining a dedicated class.
 
 ## Table of Contents
 

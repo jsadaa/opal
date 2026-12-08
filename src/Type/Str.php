@@ -442,7 +442,7 @@ final readonly class Str implements \Stringable
      * Pads the string to the specified length with the given pad string at the start
      *
      * @param int<0, max>|Integer $targetLength The target length after padding
-     * @param string|Str $padString The string to use for padding (default: space)
+     * @param string|Str $padString The string to use for padding
      * @return self A new Str instance with padding applied
      */
     public function padStart(int | Integer $targetLength, string | self $padString): self
@@ -473,7 +473,7 @@ final readonly class Str implements \Stringable
      * Pads the string to the specified length with the given pad string at the end
      *
      * @param int<0, max>|Integer $targetLength The target length after padding
-     * @param string|Str $padString The string to use for padding (default: space)
+     * @param string|Str $padString The string to use for padding
      * @return self A new Str instance with padding applied
      */
     public function padEnd(int | Integer $targetLength, string | self $padString): self

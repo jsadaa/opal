@@ -42,7 +42,7 @@ The library makes a strict distinction between two categories of failure:
 **Programming errors** — bugs that should never occur in correct code, where throwing is the right signal. These `throw`:
 
 - `unwrap()` on `None` or `Err` — the caller asserted a condition that wasn't met
-- `Fmt::str()` with wrong arity or a non-Stringable argument — the format template is misused
+- `Fmt::str()` with too few arguments or a non-Stringable argument — the format template is misused. Extra arguments and unknown named placeholders are left as is.
 
 The key question is: _can the caller reasonably anticipate and recover from this failure at runtime?_ If yes, `Result`. If the failure indicates a bug in the calling code, `throw`.
 

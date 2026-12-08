@@ -34,7 +34,7 @@ IO::println('Hello, {}!', 'Alice');
 IO::println('{} + {} = {}', 1, 2, 3);
 // stdout: "1 + 2 = 3\n"
 
-// With named arguments (PHP 8.3 named args)
+// With named arguments
 IO::println('Connecting to {host}:{port}', host: 'localhost', port: 5432);
 // stdout: "Connecting to localhost:5432\n"
 

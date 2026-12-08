@@ -11,7 +11,7 @@ use Opal\Result\Result;
 use Opal\Type\Str;
 
 /**
- * Buffered stream writer. Flushing is explicit via `flush()`.
+ * Stream writer. Each write goes straight to the stream; `flush()` flushes PHP's stream buffer.
  */
 final class StreamWriter
 {

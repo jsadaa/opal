@@ -334,9 +334,9 @@ Compares this Double with another value and returns -1, 0, or 1.
 
 ```php
 $double = Double::of(3.14);
-$cmp = $double->cmp(3.0); // 1 (greater)
-$cmp = $double->cmp(Double::of(3.14)); // 0 (equal)
-$cmp = $double->cmp(4.0); // -1 (less)
+$cmp = $double->cmp(3.0); // Integer::of(1) (greater)
+$cmp = $double->cmp(Double::of(3.14)); // Integer::of(0) (equal)
+$cmp = $double->cmp(4.0); // Integer::of(-1) (less)
 ```
 
 ### Approximate Equality
@@ -536,7 +536,7 @@ Rounds this Double to the nearest integer.
 
 ```php
 $double = Double::of(3.5);
-$rounded = $double->round(); // Double::of(4.0)
+$rounded = $double->round(); // Integer::of(4)
 ```
 
 #### Floor
@@ -545,7 +545,7 @@ Returns the largest integer less than or equal to this Double.
 
 ```php
 $double = Double::of(3.7);
-$floored = $double->floor(); // Double::of(3.0)
+$floored = $double->floor(); // Integer::of(3)
 ```
 
 #### Ceiling
@@ -554,7 +554,7 @@ Returns the smallest integer greater than or equal to this Double.
 
 ```php
 $double = Double::of(3.2);
-$ceiled = $double->ceil(); // Double::of(4.0)
+$ceiled = $double->ceil(); // Integer::of(4)
 ```
 
 #### Truncate
@@ -563,10 +563,10 @@ Returns the integer part of this Double by removing the fractional digits.
 
 ```php
 $double = Double::of(3.7);
-$truncated = $double->truncate(); // Double::of(3.0)
+$truncated = $double->truncate(); // Integer::of(3)
 
 $negative = Double::of(-3.7);
-$truncated = $negative->truncate(); // Double::of(-3.0)
+$truncated = $negative->truncate(); // Integer::of(-3)
 ```
 
 #### Fractional Part

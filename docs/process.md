@@ -462,7 +462,7 @@ $reader->close();
 
 ### StreamWriter
 
-Buffered stream writer with chunked writing support. Flushing is explicit: call `flush()` to force buffered data to the OS. For one-shot interactive writes that must reach the child immediately, use `Process::writeStdin()` which writes and flushes in a single call.
+Stream writer with chunked writing support. Each write goes straight to the stream; call `flush()` to flush PHP's stream buffer. For one-shot interactive writes that must reach the child immediately, use `Process::writeStdin()` which writes and flushes in a single call.
 
 ```php
 use Opal\Process\StreamWriter;

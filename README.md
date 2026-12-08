@@ -112,7 +112,7 @@ $users->size(); // unchanged
 | `Set<T>`       | Immutable collection of unique values with set operations | [docs](./docs/set.md)      |
 | `Str`          | Immutable UTF-8 string with chainable operations          | [docs](./docs/str.md)      |
 | `Char`         | Immutable Unicode character with classification           | [docs](./docs/char.md)     |
-| `Integer`      | Overflow-safe integer arithmetic (opt-in toolbox)         | [docs](./docs/integer.md)  |
+| `Integer`      | Checked, saturating and wrapping arithmetic (opt-in)      | [docs](./docs/integer.md)  |
 | `Double`       | Float with mathematical functions (opt-in toolbox)        | [docs](./docs/double.md)   |
 | `Pair<A, B>`   | Immutable two-element tuple                               | [docs](./docs/pair.md)     |
 | `Unit`         | No meaningful value (like Rust's `()`)                    | —                          |

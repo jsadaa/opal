@@ -211,7 +211,7 @@ File::withOpen(
     static fn(File $file) => $file->writeAtomic(Json::encode($config)->unwrapOr($defaultConfig)),
 )
     ->match(
-        static fn(int $bytesWritten) => IO::println($bytesWritten),
+        static fn() => IO::println('Config written'),
         static fn(WriteFailed $e) => IO::eprintln("Failed to write file: {}", $e->getMessage()),
     );
 ```
@@ -347,7 +347,7 @@ File::withOpen(
 #### Set Times
 
 > [!WARNING]
-> Creation time (`withCreated`) only takes effect on Windows and macOS. On Linux, this timestamp is silently ignored.
+> Creation time (`withCreated`) is not applied by `setTimes()`: PHP cannot set a file's birth time.
 
 Sets multiple timestamps at once. `FileTimes` uses an immutable builder pattern where each setter returns a new instance.
 
@@ -584,7 +584,7 @@ $now = SystemTime::now();
 $times = FileTimes::new()
     ->withAccessed($now)
     ->withModified($now)
-    ->withCreated($now); // Only effective on Windows/macOS
+    ->withCreated($now); // Not applied by File::setTimes()
 ```
 
 ### Getting Times

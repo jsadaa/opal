@@ -22,7 +22,7 @@ $greeting = Fmt::str('Hello, {}!', 'Alice');
 $sum = Fmt::str('{} + {} = {}', 1, 2, 3);
 // Str('1 + 2 = 3')
 
-// Named placeholders — via PHP 8.3 named arguments
+// Named placeholders — via PHP named arguments
 $dsn = Fmt::str('{host}:{port}/{db}', host: 'localhost', port: 5432, db: 'myapp');
 // Str('localhost:5432/myapp')
 

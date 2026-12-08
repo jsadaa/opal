@@ -281,7 +281,7 @@ Applies a callback to each element. Intended for side effects.
 
 ```php
 $tags = Set::of('php', 'functional', 'immutable');
-$tags->forEach(fn($tag) => echo "#$tag ");
+$tags->forEach(fn($tag) => print("#$tag "));
 // Outputs: #php #functional #immutable
 ```
 

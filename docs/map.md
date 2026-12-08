@@ -300,7 +300,7 @@ Applies a callback to each key-value pair. Intended for side effects.
 $scores = Map::of('Alice', 95)
     ->add('Bob', 78);
 
-$scores->forEach(fn($name, $score) => echo "$name: $score\n");
+$scores->forEach(fn($name, $score) => print("$name: $score\n"));
 // Outputs:
 // Alice: 95
 // Bob: 78

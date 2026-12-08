@@ -370,6 +370,8 @@ Splits the string into lines, returning a Sequence of Str instances.
 ```php
 $str = Str::of("Line 1\nLine 2\nLine 3");
 $lines = $str->lines(); // Sequence of Str with ["Line 1", "Line 2", "Line 3"]
+
+Str::of("a\nb\n")->lines(); // ["a", "b", ""]: a trailing line break yields a last empty line
 ```
 
 ## Searching
@@ -429,12 +431,12 @@ $after = Str::of('key=value')->find('=')
 
 ### Matches
 
-Checks if the string matches the given regex pattern.
+Returns every match of the regex pattern as a `Sequence<Str>`. The `u` modifier is added if missing.
 
 ```php
-$str = Str::of('Hello123');
-$matches = $str->matches('/^[A-Za-z]+\d+$/'); // true
-$matches = $str->matches('/^\d+$/'); // false
+$str = Str::of('a1 b22 c333');
+$numbers = $str->matches('/\d+/'); // Sequence of Str with ['1', '22', '333']
+$none = $str->matches('/x/'); // empty Sequence
 ```
 
 ### Match Indices
@@ -652,7 +654,7 @@ $result = $str->forceUtf8(); // Result::ok(Str) or Result::err(InvalidSourceChar
 $result = $str->forceUtf8('ISO-8859-1'); // Result::ok(Str) or Result::err(InvalidSourceCharacters|InvalidUTF8Sequences)
 ```
 
-**Note:** If encoding conversion fails (invalid source characters or invalid UTF-8 sequences), the method returns a `Result::err()` instead of silently dropping characters. No data is lost silently.
+**Note:** Characters that do not exist in the target encoding are replaced with `?` by `mb_convert_encoding()`, without an error. `Result::err()` is returned only when the converted string is still not valid UTF-8. An unknown encoding name throws a `ValueError`.
 
 Supported source encodings for auto-detection: `UTF-8`, `ASCII`, `ISO-8859-1`, `Windows-1252`, `ISO-8859-15`, `Windows-1251`, `ISO-8859-2`, `ISO-8859-5`, `ISO-8859-9`, `Shift_JIS`, `GB2312`.
 

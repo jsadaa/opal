@@ -33,14 +33,16 @@ final class File
     /** @var resource */
     private $handle;
     private Path $path;
+    private OpenMode $mode;
 
     /**
      * @param resource $handle
      */
-    private function __construct($handle, Path $path)
+    private function __construct($handle, Path $path, OpenMode $mode)
     {
         $this->handle = $handle;
         $this->path = $path;
+        $this->mode = $mode;
     }
 
     /**
@@ -52,13 +54,14 @@ final class File
     }
 
     /**
-     * Open an existing file for reading and writing.
+     * Open an existing file, read-only by default.
      *
-     * The file must exist and be a regular file.
+     * The file must exist and be a regular file. Writing through a handle opened with
+     * OpenMode::Read returns Err(WriteFailed).
      *
      * @return Result<self, FileNotFound|InvalidFileType|PermissionDenied>
      */
-    public static function open(string | Path $path): Result
+    public static function open(string | Path $path, OpenMode $mode = OpenMode::Read): Result
     {
         $path = $path instanceof Path ? $path : Path::of($path);
         $pathStr = $path->toString();
@@ -71,14 +74,14 @@ final class File
             return Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $pathStr)));
         }
 
-        if (!\is_readable($pathStr) || !\is_writable($pathStr)) {
+        if (!\is_readable($pathStr) || ($mode === OpenMode::ReadWrite && !\is_writable($pathStr))) {
             return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
         }
 
-        $handle = @\fopen($pathStr, 'r+b');
+        $handle = @\fopen($pathStr, self::fopenMode($mode));
 
         if ($handle === false) {
-            // stat said readable+writable but fopen still failed: ACL, locking,
+            // stat allowed the access but fopen still failed: ACL, locking,
             // or TOCTOU race. Fall back on the underlying error message.
             $error = \error_get_last();
             $message = $error['message'] ?? '';
@@ -90,7 +93,7 @@ final class File
             return Result::err(new FileNotFound(\sprintf('Failed to open file: %s', $pathStr)));
         }
 
-        return Result::ok(new self($handle, $path));
+        return Result::ok(new self($handle, $path, $mode));
     }
 
     /**
@@ -116,7 +119,7 @@ final class File
             return Result::err(new CreateFailed(\sprintf('Failed to create file: %s', $pathStr)));
         }
 
-        return Result::ok(new self($handle, $path));
+        return Result::ok(new self($handle, $path, OpenMode::ReadWrite));
     }
 
     /**
@@ -630,9 +633,9 @@ final class File
      * @param callable(File): Result<T, E> $callback
      * @return Result<T, FileNotFound|InvalidFileType|PermissionDenied|E>
      */
-    public static function withOpen(string | Path $path, callable $callback): Result
+    public static function withOpen(string | Path $path, callable $callback, OpenMode $mode = OpenMode::Read): Result
     {
-        $fileResult = self::open($path);
+        $fileResult = self::open($path, $mode);
 
         if ($fileResult->isErr()) {
             return Result::err($fileResult->unwrapErr());
@@ -680,6 +683,11 @@ final class File
     private function writeAtomicWithDurability(string | Str $data, bool $sync): Result
     {
         $pathStr = $this->path->toString();
+
+        if ($this->mode === OpenMode::Read) {
+            return Result::err(new WriteFailed(\sprintf('File is open read-only: %s', $pathStr)));
+        }
+
         $tempPath = $pathStr . '.tmp.' . \bin2hex(\random_bytes(8));
         $dataStr = $data instanceof Str ? $data->toString() : $data;
 
@@ -720,7 +728,7 @@ final class File
             @\unlink($tempPath);
 
             // Attempt to reopen the original file
-            $reopen = @\fopen($pathStr, 'r+b');
+            $reopen = @\fopen($pathStr, self::fopenMode($this->mode));
 
             if ($reopen !== false) {
                 $this->handle = $reopen;
@@ -733,7 +741,7 @@ final class File
         }
 
         // Reopen the handle on the new file
-        $newHandle = @\fopen($pathStr, 'r+b');
+        $newHandle = @\fopen($pathStr, self::fopenMode($this->mode));
 
         if ($newHandle === false) {
             return Result::err(new WriteFailed(\sprintf(
@@ -745,5 +753,13 @@ final class File
         $this->handle = $newHandle;
 
         return Result::ok(Unit::new());
+    }
+
+    private static function fopenMode(OpenMode $mode): string
+    {
+        return match ($mode) {
+            OpenMode::Read => 'rb',
+            OpenMode::ReadWrite => 'r+b',
+        };
     }
 }

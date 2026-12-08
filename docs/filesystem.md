@@ -25,7 +25,7 @@ Types for files, directories, links, and filesystem metadata. `File` wraps an OS
 
 #### Open
 
-Opens an existing file for reading and writing. The file must exist and be a regular file.
+Opens an existing regular file, read-only by default. Pass `OpenMode::ReadWrite` to write through the handle; writing through a read-only handle returns `Err(WriteFailed)`.
 
 ```php
 $result = File::open('/etc/hosts')
@@ -38,6 +38,9 @@ $result = File::open('/etc/hosts')
 // Using a Path object
 $path = Path::of('/etc/hosts');
 $file = File::open($path)->unwrap();
+
+// Open for writing
+$log = File::open('/var/log/app.log', OpenMode::ReadWrite)->unwrap();
 ```
 
 #### Create
@@ -193,6 +196,7 @@ Seeks to end of file, then writes data. Returns the number of bytes written as `
 File::withOpen(
     '/var/log/app.log',
     static fn(File $file) => $file->append(date('Y-m-d H:i:s') . " Application started\n"),
+    OpenMode::ReadWrite,
 )
     ->match(
         static fn(int $written) => IO::println("Appended {} bytes", $written),
@@ -209,6 +213,7 @@ File::withOpen(
 File::withOpen(
     '/path/to/config.json',
     static fn(File $file) => $file->writeAtomic(Json::encode($config)->unwrapOr($defaultConfig)),
+    OpenMode::ReadWrite,
 )
     ->match(
         static fn() => IO::println('Config written'),
@@ -819,6 +824,7 @@ $updated = File::withOpen(
         ->map(fn(array $config) => array_merge($config, ['version' => 2]))
         ->flatMap(fn(array $config) => Json::encode($config))
         ->flatMap(fn(string $json) => $file->writeAtomicSync($json)),
+    OpenMode::ReadWrite,
 );
 
 $updated->match(

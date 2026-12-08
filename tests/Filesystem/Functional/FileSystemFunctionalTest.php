@@ -10,6 +10,7 @@ use Opal\Filesystem\Directory;
 use Opal\Filesystem\File;
 use Opal\Filesystem\Link;
 use Opal\Filesystem\Metadata;
+use Opal\Filesystem\OpenMode;
 use Opal\Filesystem\Path;
 use Opal\Filesystem\Permissions;
 use Opal\Fmt\Fmt;
@@ -99,7 +100,7 @@ final class FileSystemFunctionalTest extends TestCase
         $logEntries->forEach(
             static function(string $entry) use ($currentLogFile) {
                 $file = match ($currentLogFile->exists()) {
-                    true => File::open($currentLogFile)->unwrap(),
+                    true => File::open($currentLogFile, OpenMode::ReadWrite)->unwrap(),
                     false => File::create($currentLogFile)->unwrap(),
                 };
 
@@ -108,7 +109,7 @@ final class FileSystemFunctionalTest extends TestCase
             },
         );
 
-        $logFile = File::open($currentLogFile)->unwrap();
+        $logFile = File::open($currentLogFile, OpenMode::ReadWrite)->unwrap();
         $size = $logFile->size()->unwrap();
         $logFile->close();
         $this->assertGreaterThan(100, $size);
@@ -157,7 +158,7 @@ final class FileSystemFunctionalTest extends TestCase
         $config['features'][] = 'logging';
 
         $updatedJson = Json::encode($config, \JSON_PRETTY_PRINT)->unwrap();
-        $file = File::open($configFile)->unwrap();
+        $file = File::open($configFile, OpenMode::ReadWrite)->unwrap();
         $file->writeAtomicSync($updatedJson)->unwrap();
         $file->close();
 
@@ -302,7 +303,7 @@ final class FileSystemFunctionalTest extends TestCase
         $this->assertEquals(2, $backupEntries->size());
 
         $documentPath = $sourceDir->join(Path::of('document.txt'));
-        $file = File::open($documentPath)->unwrap();
+        $file = File::open($documentPath, OpenMode::ReadWrite)->unwrap();
         $file->writeAtomic('CORRUPTED DATA')->unwrap();
         $file->close();
 
@@ -383,7 +384,7 @@ final class FileSystemFunctionalTest extends TestCase
             ->flatMap(static fn() => Link::read($projectConfig))
             ->inspect(fn(Path $target) => $this->assertEquals($sharedConfig->toString(), $target->toString()));
 
-        $sharedFile = File::open($sharedConfig)->unwrap();
+        $sharedFile = File::open($sharedConfig, OpenMode::ReadWrite)->unwrap();
         $sharedFile->write('shared_setting=false\nnew_setting=enabled')->unwrap();
         $sharedFile->close();
 
@@ -418,7 +419,7 @@ final class FileSystemFunctionalTest extends TestCase
 
         $entries->forEach(
             static function(string $entry) use ($sharedFile) {
-                $file = File::open($sharedFile)->unwrap();
+                $file = File::open($sharedFile, OpenMode::ReadWrite)->unwrap();
                 $file->append($entry . "\n")->unwrap();
                 $file->close();
             },
@@ -542,7 +543,7 @@ final class FileSystemFunctionalTest extends TestCase
         $backupFile = Path::of($this->tempDir . '/recovery-test.backup');
         File::copy($testFile, $backupFile)->unwrap();
 
-        $file = File::open($testFile)->unwrap();
+        $file = File::open($testFile, OpenMode::ReadWrite)->unwrap();
         $file->writeAtomic('CORRUPTED DATA')->unwrap();
         $file->close();
 

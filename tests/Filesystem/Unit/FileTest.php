@@ -10,9 +10,11 @@ use Opal\Filesystem\Exception\CreateFailed;
 use Opal\Filesystem\Exception\FileNotFound;
 use Opal\Filesystem\Exception\InvalidFileType;
 use Opal\Filesystem\Exception\PermissionDenied;
+use Opal\Filesystem\Exception\WriteFailed;
 use Opal\Filesystem\File;
 use Opal\Filesystem\FileTimes;
 use Opal\Filesystem\Metadata;
+use Opal\Filesystem\OpenMode;
 use Opal\Filesystem\Path;
 use Opal\Filesystem\Permissions;
 use Opal\Result\Result;
@@ -59,6 +61,27 @@ final class FileTest extends TestCase
         $file = $result->unwrap();
         $this->assertInstanceOf(File::class, $file);
         $this->assertEquals($this->tempFile, $file->path()->toString());
+        $file->close();
+    }
+
+    public function testOpenReadOnlyFileByDefault(): void
+    {
+        $path = $this->workspace . '/readOnly.txt';
+        \file_put_contents($path, 'content');
+        \chmod($path, 0444);
+
+        $content = File::withOpen($path, static fn(File $file): Result => $file->readAll());
+
+        $this->assertSame('content', $content->unwrap()->toString());
+        $this->assertInstanceOf(PermissionDenied::class, File::open($path, OpenMode::ReadWrite)->unwrapErr());
+    }
+
+    public function testWriteThroughReadModeHandleFails(): void
+    {
+        $file = File::open($this->tempFile)->unwrap();
+
+        $this->assertInstanceOf(WriteFailed::class, $file->write('data')->unwrapErr());
+        $this->assertInstanceOf(WriteFailed::class, $file->writeAtomic('data')->unwrapErr());
         $file->close();
     }
 
@@ -268,7 +291,7 @@ final class FileTest extends TestCase
 
     public function testAppend(): void
     {
-        $file = File::open($this->tempFile)->unwrap();
+        $file = File::open($this->tempFile, OpenMode::ReadWrite)->unwrap();
 
         $result = $file->append('Appended line');
 
@@ -324,7 +347,7 @@ final class FileTest extends TestCase
         $path = $this->workspace . '/atomicPermissions.txt';
         \file_put_contents($path, 'secret');
         \chmod($path, 0600);
-        $file = File::open($path)->unwrap();
+        $file = File::open($path, OpenMode::ReadWrite)->unwrap();
 
         $result = $file->writeAtomic('new secret');
         $file->close();
@@ -585,7 +608,7 @@ final class FileTest extends TestCase
             $file->write('written via withOpen')->unwrap();
 
             return $file->readAll();
-        });
+        }, OpenMode::ReadWrite);
 
         $this->assertTrue($result->isOk());
         $this->assertSame('written via withOpen', $result->unwrap()->toString());

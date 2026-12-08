@@ -311,7 +311,8 @@ final readonly class ProcessBuilder
             return $custom;
         }
 
+        // $_ENV is empty unless variables_order contains "E", which the default php.ini does not.
         /** @psalm-suppress ImpureFunctionCall */
-        return \array_merge($_ENV, $custom);
+        return \array_merge(\getenv(), $custom);
     }
 }

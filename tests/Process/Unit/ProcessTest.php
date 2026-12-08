@@ -379,6 +379,17 @@ class ProcessTest extends TestCase
         $this->assertEquals("hello_env\n", $result->unwrap()->toString());
     }
 
+    public function testCommandEnvKeepsInheritedVariables(): void
+    {
+        $result = Command::of('printenv')
+            ->withArg('PATH')
+            ->withEnv('MY_VAR', 'hello_env')
+            ->output();
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame(\getenv('PATH') . "\n", $result->unwrap()->toString());
+    }
+
     public function testCommandWithStrArg(): void
     {
         $result = Command::of(Str::of('echo'))

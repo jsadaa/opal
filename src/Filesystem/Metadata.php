@@ -63,7 +63,7 @@ final readonly class Metadata {
         return Result::ok(new self(
             $path,
             FileType::ofMode($stat['mode']),
-            Permissions::of($stat['mode']),
+            Permissions::of($stat['mode'] & 07777),
             $stat['size'],
             SystemTime::ofTimestamp($stat['mtime']),
             SystemTime::ofTimestamp($stat['atime']),

@@ -145,6 +145,15 @@ final class MetadataTest extends TestCase
         $this->assertGreaterThan(0, $mode);
     }
 
+    public function testPermissionsExcludeFileTypeBits(): void
+    {
+        \chmod($this->workspace . '/testFile.txt', 0640);
+
+        $permissions = Metadata::of($this->workspace . '/testFile.txt')->unwrap()->permissions();
+
+        $this->assertSame(0640, $permissions->mode());
+    }
+
     public function testTimestampsConsistency(): void
     {
         $path = Path::of($this->workspace . '/testFile.txt');

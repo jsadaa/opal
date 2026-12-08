@@ -79,7 +79,29 @@ final class IntegerEdgeCaseTest extends TestCase
 
         $result = $min->div($negOne);
 
-        $this->assertEquals(\PHP_INT_MIN, $result->unwrap()->toInt(), 'Dividing INT_MIN by -1 should yield INT_MAX');
+        $this->assertEquals(\PHP_INT_MIN, $result->unwrap()->toInt(), 'Dividing INT_MIN by -1 should wrap to INT_MIN');
+    }
+
+    public function testDivKeepsPrecisionOnLargeValues(): void
+    {
+        $this->assertSame(4_611_686_018_427_387_903, Integer::of(\PHP_INT_MAX)->div(2)->unwrap()->toInt());
+        $this->assertSame(-3, Integer::of(-7)->div(2)->unwrap()->toInt());
+    }
+
+    public function testDivFloorKeepsPrecisionOnLargeValues(): void
+    {
+        $this->assertSame(4_611_686_018_427_387_903, Integer::of(\PHP_INT_MAX)->divFloor(2)->unwrap()->toInt());
+        $this->assertSame(-4, Integer::of(-7)->divFloor(2)->unwrap()->toInt());
+        $this->assertSame(-4, Integer::of(7)->divFloor(-2)->unwrap()->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MIN)->divFloor(-1)->unwrap()->toInt());
+    }
+
+    public function testDivCeilKeepsPrecisionOnLargeValues(): void
+    {
+        $this->assertSame(4_611_686_018_427_387_903, Integer::of(\PHP_INT_MAX - 1)->divCeil(2)->unwrap()->toInt());
+        $this->assertSame(4_611_686_018_427_387_904, Integer::of(\PHP_INT_MAX)->divCeil(2)->unwrap()->toInt());
+        $this->assertSame(-3, Integer::of(-7)->divCeil(2)->unwrap()->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MIN)->divCeil(-1)->unwrap()->toInt());
     }
 
     public function testEdgeCaseAbsOfMinInt(): void

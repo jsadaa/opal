@@ -182,4 +182,19 @@ final class IntegerOverflowTest extends TestCase
         $this->assertInstanceOf(DivisionByZero::class, $result->unwrapErr());
         $this->assertSame('Division by zero', $result->unwrapErr()->getMessage());
     }
+
+    public function testOverflowingDivMinByMinusOne(): void
+    {
+        $result = Integer::of(\PHP_INT_MIN)->overflowingDiv(-1);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
+    }
+
+    public function testSaturatingDivMinByMinusOne(): void
+    {
+        $result = Integer::of(\PHP_INT_MIN)->saturatingDiv(-1);
+
+        $this->assertSame(\PHP_INT_MAX, $result->unwrap()->toInt());
+    }
 }

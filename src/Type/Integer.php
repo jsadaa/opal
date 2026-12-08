@@ -209,6 +209,8 @@ final readonly class Integer implements \Stringable {
      * Divides this integer by another one and returns the result.
      * Returns an error if the divisor is zero.
      *
+     * Truncates towards zero. PHP_INT_MIN / -1 wraps to PHP_INT_MIN, like add(), sub() and mul().
+     *
      * @param int<1, max>|self $other The divisor
      * @return Result<self, DivisionByZero> A Result containing either the quotient or an error
      */
@@ -223,13 +225,20 @@ final readonly class Integer implements \Stringable {
             return Result::err(new DivisionByZero());
         }
 
+        if (self::overflowsOnDivision($this->value, $other)) {
+            /** @var Result<self, DivisionByZero> */
+            return Result::ok(new self(\PHP_INT_MIN));
+        }
+
         /** @var Result<self, DivisionByZero> */
-        return Result::ok(new self((int) ($this->value / $other)));
+        return Result::ok(new self(\intdiv($this->value, $other)));
     }
 
     /**
      * Divides this integer by another one and returns the floor of the result.
      * Returns an error if the divisor is zero.
+     *
+     * PHP_INT_MIN / -1 wraps to PHP_INT_MIN, like div().
      *
      * @param int<1, max>|self $other The divisor
      * @return Result<self, DivisionByZero> A Result containing either the floor quotient or an error
@@ -245,13 +254,26 @@ final readonly class Integer implements \Stringable {
             return Result::err(new DivisionByZero());
         }
 
-        /** @var Result<self,DivisionByZero> */
-        return Result::ok(new self((int) (\floor($this->value / $other))));
+        if (self::overflowsOnDivision($this->value, $other)) {
+            /** @var Result<self, DivisionByZero> */
+            return Result::ok(new self(\PHP_INT_MIN));
+        }
+
+        $quotient = \intdiv($this->value, $other);
+
+        if ($this->value % $other !== 0 && ($this->value < 0) !== ($other < 0)) {
+            $quotient--;
+        }
+
+        /** @var Result<self, DivisionByZero> */
+        return Result::ok(new self($quotient));
     }
 
     /**
      * Divides this integer by another one and returns the ceiling of the result.
      * Returns an error if the divisor is zero.
+     *
+     * PHP_INT_MIN / -1 wraps to PHP_INT_MIN, like div().
      *
      * @param int<1, max>|self $other The divisor
      * @return Result<self, DivisionByZero> A Result containing either the ceiling quotient or an error
@@ -267,8 +289,19 @@ final readonly class Integer implements \Stringable {
             return Result::err(new DivisionByZero());
         }
 
+        if (self::overflowsOnDivision($this->value, $other)) {
+            /** @var Result<self, DivisionByZero> */
+            return Result::ok(new self(\PHP_INT_MIN));
+        }
+
+        $quotient = \intdiv($this->value, $other);
+
+        if ($this->value % $other !== 0 && ($this->value < 0) === ($other < 0)) {
+            $quotient++;
+        }
+
         /** @var Result<self, DivisionByZero> */
-        return Result::ok(new self((int) (\ceil($this->value / $other))));
+        return Result::ok(new self($quotient));
     }
 
     /**
@@ -361,15 +394,13 @@ final readonly class Integer implements \Stringable {
             return Result::err(new DivisionByZero());
         }
 
-        $quotient = $this->value / $other;
-
-        if ($quotient > \PHP_INT_MAX || $quotient < \PHP_INT_MIN) {
+        if (self::overflowsOnDivision($this->value, $other)) {
             /** @var Result<self, IntegerOverflow|DivisionByZero> */
             return Result::err(new IntegerOverflow());
         }
 
         /** @var Result<self, IntegerOverflow|DivisionByZero> */
-        return Result::ok(new self((int) $quotient));
+        return Result::ok(new self(\intdiv($this->value, $other)));
     }
 
     /**
@@ -465,20 +496,13 @@ final readonly class Integer implements \Stringable {
             return Result::err(new DivisionByZero());
         }
 
-        $quotient = $this->value / $other;
-
-        if ($quotient <= \PHP_INT_MIN) {
-            /** @var Result<self, DivisionByZero> */
-            return Result::ok(new self(\PHP_INT_MIN));
-        }
-
-        if ($quotient >= \PHP_INT_MAX) {
+        if (self::overflowsOnDivision($this->value, $other)) {
             /** @var Result<self, DivisionByZero> */
             return Result::ok(new self(\PHP_INT_MAX));
         }
 
         /** @var Result<self, DivisionByZero> */
-        return Result::ok(new self((int) $quotient));
+        return Result::ok(new self(\intdiv($this->value, $other)));
     }
 
     /**
@@ -892,5 +916,13 @@ final readonly class Integer implements \Stringable {
     public static function minimum(): self
     {
         return self::of(\PHP_INT_MIN);
+    }
+
+    /**
+     * @psalm-pure
+     */
+    private static function overflowsOnDivision(int $dividend, int $divisor): bool
+    {
+        return $dividend === \PHP_INT_MIN && $divisor === -1;
     }
 }

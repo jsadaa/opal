@@ -19,6 +19,6 @@ v0.x is a maturation period, not a permanent state. v1.0 will mark API stability
 
 ## Using Opal during v0
 
-- Pin to an exact version (`opal/opal-std:0.1.0`) rather than a caret range.
+- Pin to an exact version (`opal/opal-std:0.1.0`) rather than a caret range. Opal is not on Packagist yet: see the [installation steps](../README.md#installation).
 - Read the [CHANGELOG](../CHANGELOG.md) before upgrading.
 - Report rough edges — bugs, missing use cases, awkward APIs — on [GitHub Issues](https://github.com/jsadaa/opal/issues). That feedback is what drives the path to v1.0.

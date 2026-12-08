@@ -36,8 +36,11 @@ $config = File::withOpen(
 
 ## Installation
 
+Opal is not on Packagist yet. Install it from GitHub, pinned to an exact version:
+
 ```bash
-composer require opal/opal-std
+composer config repositories.opal vcs https://github.com/jsadaa/opal
+composer require opal/opal-std:0.1.0
 ```
 
 ## Quick Start
@@ -45,6 +48,7 @@ composer require opal/opal-std
 ### Errors are values you compose
 
 ```php
+use Opal\Io\IO;
 use Opal\Result\Result;
 use Opal\Type\Str;
 
@@ -53,26 +57,27 @@ $result = Str::of($input)
     ->parseInt()                                          // Result<int, ParseError>
     ->flatMap(fn(int $n) => $n > 0 && $n <= 65535
         ? Result::ok($n)
-        : Result::err('Port must be between 1 and 65535')
+        : Result::err(new \RangeException('Port must be between 1 and 65535'))
     )
     ->map(fn(int $port) => "http://localhost:{$port}");
 
 $result->match(
     fn(string $url) => IO::println('Listening on {}', $url),
-    fn($error) => IO::eprintln('Invalid port: {}', $error),
+    fn(\Throwable $error) => IO::eprintln('Invalid port: {}', $error->getMessage()),
 );
 ```
 
 ### Absence is explicit
 
 ```php
-use Opal\Option\Option;
 use Opal\Collection\Sequence;
+use Opal\Io\IO;
+use Opal\Type\Str;
 
 // No null, no IndexOutOfBounds — Option propagates through the chain
 Sequence::of('redis://cache', 'pgsql://db', 'smtp://mail')
     ->map(Str::of(...))
-    ->find(fn(Str $dsn) => $dsn->startsWith('pgsql://'))  // Option<string>
+    ->find(fn(Str $dsn) => $dsn->startsWith('pgsql://'))  // Option<Str>
     ->map(fn(Str $dsn) => new DatabaseConnection($dsn->toString()))  // Option<DatabaseConnection>
     ->match(
         fn($conn) => $conn->connect(),

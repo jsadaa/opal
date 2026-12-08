@@ -6,3 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-08
+
+First public release. Any 0.x release may break the API: see [Stability](docs/stability.md).
+
+### Added
+
+- `Option` and `Result` for absence and failure, with `map`, `flatMap`, `match` and the usual combinators.
+- Immutable collections: `Sequence`, `Map`, `Set` and `Pair`.
+- `Str` and `Char` for UTF-8 text; `Integer` (checked, saturating and wrapping arithmetic) and `Double`.
+- Filesystem: `File` (read-only by default, `OpenMode::ReadWrite` to write), `Directory`, `Link`, `Path`, `Metadata`, `Permissions` and `FileTimes`.
+- Process: `Command` for one-shot runs and pipelines with timeouts, `ProcessBuilder` and `Process` for interactive processes.
+- `Fmt` for `{}` formatting, `IO` for stdin, stdout and stderr, `Json` for encoding, decoding and validation.
+- `SystemTime`, using PHP's native `Time\Duration` for time spans.
+
+### Known limitations
+
+- Unix only (Linux, macOS), PHP 8.6 or later.
+- `IO` and `Command` pipelines need the CLI SAPI. `Process::kill()` and process timeouts need `ext-pcntl`.
+- Not on Packagist: install from GitHub, see the [README](README.md#installation).
+
+[Unreleased]: https://github.com/jsadaa/opal/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/jsadaa/opal/releases/tag/v0.1.0

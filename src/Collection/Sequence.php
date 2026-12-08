@@ -682,8 +682,9 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         }
 
         $sorted = $this->collection;
+        // int stays on SORT_REGULAR: SORT_NUMERIC compares as float and misorders ints above 2^53.
         $sortType = match (\get_debug_type($sorted[0])) {
-            'integer', 'float' => \SORT_NUMERIC,
+            'float' => \SORT_NUMERIC,
             'string' => \SORT_STRING,
             default => \SORT_REGULAR,
         };

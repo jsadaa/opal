@@ -491,6 +491,13 @@ final class SequenceOperationsTest extends TestCase
         $this->assertSame([1, 2, 3, 4, 5], $sorted->toArray());
     }
 
+    public function testSortWithIntegersBeyondFloatPrecision(): void
+    {
+        $sorted = Sequence::of(2 ** 53 + 1, 2 ** 53)->sort();
+
+        $this->assertSame([2 ** 53, 2 ** 53 + 1], $sorted->toArray());
+    }
+
     public function testSortWithFloats(): void
     {
         $seq = Sequence::of(3.5, 1.2, 4.8, 2.1);

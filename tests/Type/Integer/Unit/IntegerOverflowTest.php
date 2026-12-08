@@ -197,4 +197,19 @@ final class IntegerOverflowTest extends TestCase
 
         $this->assertSame(\PHP_INT_MAX, $result->unwrap()->toInt());
     }
+
+    public function testPowOverflow(): void
+    {
+        $result = Integer::of(10)->pow(30);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
+        $this->assertTrue(Integer::of(2)->pow(63)->isErr());
+    }
+
+    public function testPowAtIntegerBounds(): void
+    {
+        $this->assertSame(1 << 62, Integer::of(2)->pow(62)->unwrap()->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::of(-2)->pow(63)->unwrap()->toInt());
+    }
 }

@@ -103,10 +103,10 @@ final readonly class Integer implements \Stringable {
     /**
      * Raises this integer to the power of the given exponent.
      * Returns an error if the exponent is negative, as integer exponentiation
-     * cannot represent fractional results.
+     * cannot represent fractional results, or if the result overflows.
      *
      * @param int|self $exponent The exponent to raise this integer to
-     * @return Result<self, NegativeExponent> A Result containing the power or an error for negative exponents
+     * @return Result<self, NegativeExponent|IntegerOverflow> A Result containing the power or an error
      */
     public function pow(int | self $exponent): Result
     {
@@ -115,17 +115,19 @@ final readonly class Integer implements \Stringable {
         }
 
         if ($exponent < 0) {
-            /** @var Result<self, NegativeExponent> */
+            /** @var Result<self, NegativeExponent|IntegerOverflow> */
             return Result::err(new NegativeExponent());
         }
 
-        if ($exponent === 0) {
-            /** @var Result<self, NegativeExponent> */
-            return Result::ok(new self(1));
+        $power = $this->value ** $exponent;
+
+        if (\is_float($power)) {
+            /** @var Result<self, NegativeExponent|IntegerOverflow> */
+            return Result::err(new IntegerOverflow());
         }
 
-        /** @var Result<self, NegativeExponent> */
-        return Result::ok(new self($this->value ** $exponent));
+        /** @var Result<self, NegativeExponent|IntegerOverflow> */
+        return Result::ok(new self($power));
     }
 
     /**
@@ -519,6 +521,20 @@ final readonly class Integer implements \Stringable {
             return Result::err(new InvalidLogarithmInput());
         }
 
+        // A base at or beyond PHP_INT_MAX exceeds every int value.
+        if ($base >= \PHP_INT_MAX) {
+            /** @var Result<self, InvalidLogarithmInput> */
+            return Result::ok(new self(0));
+        }
+
+        if ($base >= 2.0 && \floor($base) === $base) {
+            /** @var int<2, max> $intBase */
+            $intBase = (int) $base;
+
+            /** @var Result<self, InvalidLogarithmInput> */
+            return Result::ok(new self(self::integerLog($this->value, $intBase)));
+        }
+
         /** @var Result<self, InvalidLogarithmInput> */
         return Result::ok(new self((int) (\floor(\log((float) ($this->value), $base)))));
     }
@@ -537,7 +553,7 @@ final readonly class Integer implements \Stringable {
         }
 
         /** @var Result<self, InvalidLogarithmInput> */
-        return Result::ok(new self((int) (\floor(\log((float) ($this->value), 2)))));
+        return Result::ok(new self(self::integerLog($this->value, 2)));
     }
 
     /**
@@ -554,7 +570,7 @@ final readonly class Integer implements \Stringable {
         }
 
         /** @var Result<self, InvalidLogarithmInput> */
-        return Result::ok(new self((int) (\floor(\log((float) ($this->value), 10)))));
+        return Result::ok(new self(self::integerLog($this->value, 10)));
     }
 
     /**
@@ -570,8 +586,19 @@ final readonly class Integer implements \Stringable {
             return Result::err(new NegativeSqrtInput());
         }
 
+        $root = (int) \sqrt((float) $this->value);
+
+        // The float estimate can be off by one above 2^52: settle it with integer division.
+        while ($root > 0 && $root > \intdiv($this->value, $root)) {
+            $root--;
+        }
+
+        while ($root + 1 <= \intdiv($this->value, $root + 1)) {
+            $root++;
+        }
+
         /** @var Result<self, NegativeSqrtInput> */
-        return Result::ok(new self((int) (\floor(\sqrt((float) ($this->value))))));
+        return Result::ok(new self($root));
     }
 
     /**
@@ -916,6 +943,23 @@ final readonly class Integer implements \Stringable {
     public static function minimum(): self
     {
         return self::of(\PHP_INT_MIN);
+    }
+
+    /**
+     * @param int<1, max> $value
+     * @param int<2, max> $base
+     * @psalm-pure
+     */
+    private static function integerLog(int $value, int $base): int
+    {
+        $log = 0;
+
+        while ($value >= $base) {
+            $value = \intdiv($value, $base);
+            $log++;
+        }
+
+        return $log;
     }
 
     /**

@@ -251,4 +251,27 @@ final class IntegerEdgeCaseTest extends TestCase
 
         $this->assertSame(\PHP_INT_MIN, $result->toInt());
     }
+
+    public function testLogIsExactForIntegerBases(): void
+    {
+        $this->assertSame(5, Integer::of(243)->log(3)->unwrap()->toInt());
+        $this->assertSame(18, Integer::of(1_000_000_000_000_000_000)->log(10)->unwrap()->toInt());
+        $this->assertSame(0, Integer::of(\PHP_INT_MAX)->log(1e19)->unwrap()->toInt());
+    }
+
+    public function testLog2AndLog10AreExactOnLargeValues(): void
+    {
+        $this->assertSame(59, Integer::of((1 << 60) - 1)->log2()->unwrap()->toInt());
+        $this->assertSame(60, Integer::of(1 << 60)->log2()->unwrap()->toInt());
+        $this->assertSame(2, Integer::of(999)->log10()->unwrap()->toInt());
+        $this->assertSame(17, Integer::of(999_999_999_999_999_999)->log10()->unwrap()->toInt());
+    }
+
+    public function testSqrtIsExactOnLargeValues(): void
+    {
+        $this->assertSame(2_147_483_647, Integer::of((1 << 62) - 1)->sqrt()->unwrap()->toInt());
+        $this->assertSame(3_037_000_499, Integer::of(\PHP_INT_MAX)->sqrt()->unwrap()->toInt());
+        $this->assertSame(0, Integer::of(0)->sqrt()->unwrap()->toInt());
+        $this->assertSame(1, Integer::of(3)->sqrt()->unwrap()->toInt());
+    }
 }

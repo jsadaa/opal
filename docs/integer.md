@@ -226,12 +226,13 @@ Integer::of(\PHP_INT_MAX)->absDiff(\PHP_INT_MIN); // Result::err(IntegerOverflow
 
 ### Power
 
-Raises this integer to the power of the given exponent.
+Raises this integer to the power of the given exponent. Returns `Err(NegativeExponent)` for a negative exponent and `Err(IntegerOverflow)` when the result does not fit in an int.
 
 ```php
 $int = Integer::of(2);
-$squared = $int->pow(2); // Integer::of(4)
-$cubed = $int->pow(Integer::of(3)); // Integer::of(8)
+$squared = $int->pow(2); // Result::ok(Integer::of(4))
+$cubed = $int->pow(Integer::of(3)); // Result::ok(Integer::of(8))
+$overflow = Integer::of(10)->pow(30); // Result::err(IntegerOverflow)
 ```
 
 ### Min
@@ -429,43 +430,26 @@ $cmp = $int->cmp(50); // -1 (less)
 
 ## Mathematical Functions
 
-### Logarithm (Base e)
+### Logarithm
 
-Returns the natural logarithm (base e) of this integer.
-
-```php
-$int = Integer::of(10);
-$log = $int->log(); // Integer::of(2) - floor of natural log
-```
-
-### Logarithm (Base 2)
-
-Returns the base-2 logarithm of this integer.
+`log()`, `log2()` and `log10()` return the floor of the logarithm as `Result<Integer, InvalidLogarithmInput>`. The result is exact for integer bases; `log()` with a fractional base, including the default base e, goes through floats. A value or base <= 0, or a base of 1, gives `Err(InvalidLogarithmInput)`.
 
 ```php
-$int = Integer::of(8);
-$log2 = $int->log2(); // Integer::of(3)
-```
-
-### Logarithm (Base 10)
-
-Returns the base-10 logarithm of this integer.
-
-```php
-$int = Integer::of(100);
-$log10 = $int->log10(); // Integer::of(2)
+Integer::of(10)->log();      // Result::ok(Integer::of(2)), floor of ln(10)
+Integer::of(243)->log(3);    // Result::ok(Integer::of(5))
+Integer::of(8)->log2();      // Result::ok(Integer::of(3))
+Integer::of(100)->log10();   // Result::ok(Integer::of(2))
+Integer::of(0)->log10();     // Result::err(InvalidLogarithmInput)
 ```
 
 ### Square Root
 
-Returns the square root of this integer, rounded down.
+Returns the exact floor of the square root as `Result<Integer, NegativeSqrtInput>`.
 
 ```php
-$int = Integer::of(16);
-$sqrt = $int->sqrt(); // Integer::of(4)
-
-$int = Integer::of(10);
-$sqrt = $int->sqrt(); // Integer::of(3) - floor of square root
+Integer::of(16)->sqrt(); // Result::ok(Integer::of(4))
+Integer::of(10)->sqrt(); // Result::ok(Integer::of(3))
+Integer::of(-1)->sqrt(); // Result::err(NegativeSqrtInput)
 ```
 
 ## Bit Operations

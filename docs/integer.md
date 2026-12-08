@@ -125,7 +125,7 @@ $sign = $positive->signum(); // Integer::of(1)
 ## Arithmetic Operations
 
 > [!WARNING]
-> `add()`, `sub()`, and `mul()` use **wrapping arithmetic**: on overflow, the result silently wraps around in two's complement : `Integer::maximum()->add(1)` gives `Integer::minimum()`. For safe alternatives, use `overflowingAdd()` / `overflowingSub()` / `overflowingMul()` (return `Result`) or `saturatingAdd()` / `saturatingSub()` / `saturatingMul()` (clamp to bounds).
+> `add()`, `sub()`, and `mul()` use **wrapping arithmetic**: on overflow, the result silently wraps around in two's complement : `Integer::maximum()->add(1)` gives `Integer::minimum()`. For safe alternatives, use `checkedAdd()` / `checkedSub()` / `checkedMul()` (return `Result`) or `saturatingAdd()` / `saturatingSub()` / `saturatingMul()` (clamp to bounds).
 
 ### Add
 
@@ -268,50 +268,50 @@ $clamped = $int->clamp(1, 5); // Integer::of(5) - above range
 
 ## Overflow-Safe Arithmetic
 
-### Overflowing Add
+### Checked Add
 
 Adds another integer, checking for overflow. Returns an error on overflow.
 
 ```php
 $int = Integer::of(10);
-$sum = $int->overflowingAdd(5); // Result::ok(Integer::of(15))
+$sum = $int->checkedAdd(5); // Result::ok(Integer::of(15))
 
 $max = Integer::of(PHP_INT_MAX);
-$overflow = $max->overflowingAdd(1); // Result::err(new \OverflowException('Integer overflow'))
+$overflow = $max->checkedAdd(1); // Result::err(new \OverflowException('Integer overflow'))
 ```
 
-### Overflowing Subtract
+### Checked Subtract
 
 Subtracts another integer, checking for overflow. Returns an error on overflow.
 
 ```php
 $int = Integer::of(10);
-$diff = $int->overflowingSub(5); // Result::ok(Integer::of(5))
+$diff = $int->checkedSub(5); // Result::ok(Integer::of(5))
 
 $min = Integer::of(PHP_INT_MIN);
-$overflow = $min->overflowingSub(1); // Result::err(new \OverflowException('Integer overflow'))
+$overflow = $min->checkedSub(1); // Result::err(new \OverflowException('Integer overflow'))
 ```
 
-### Overflowing Multiply
+### Checked Multiply
 
 Multiplies by another integer, checking for overflow. Returns an error on overflow.
 
 ```php
 $int = Integer::of(10);
-$product = $int->overflowingMul(5); // Result::ok(Integer::of(50))
+$product = $int->checkedMul(5); // Result::ok(Integer::of(50))
 
 $large = Integer::of(PHP_INT_MAX / 2 + 1);
-$overflow = $large->overflowingMul(2); // Result::err(new \OverflowException('Integer overflow'))
+$overflow = $large->checkedMul(2); // Result::err(new \OverflowException('Integer overflow'))
 ```
 
-### Overflowing Divide
+### Checked Divide
 
 Divides by another integer, checking for overflow and division by zero. Returns an error on either condition.
 
 ```php
 $int = Integer::of(10);
-$quotient = $int->overflowingDiv(2); // Result::ok(Integer::of(5))
-$divByZero = $int->overflowingDiv(0); // Result::err(new \InvalidArgumentException('Division by zero'))
+$quotient = $int->checkedDiv(2); // Result::ok(Integer::of(5))
+$divByZero = $int->checkedDiv(0); // Result::err(new \InvalidArgumentException('Division by zero'))
 ```
 
 ## Saturating Arithmetic

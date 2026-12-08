@@ -154,7 +154,7 @@ final readonly class Integer implements \Stringable {
      * Adds another integer to this one and returns the result.
      *
      * WARNING: This operation uses wrapping arithmetic. On overflow, the result
-     * silently wraps around. Use overflowingAdd() for checked arithmetic or
+     * silently wraps around. Use checkedAdd() for checked arithmetic or
      * saturatingAdd() for saturating arithmetic.
      *
      * @param int|self $other The value to add
@@ -173,7 +173,7 @@ final readonly class Integer implements \Stringable {
      * Subtracts another integer from this one and returns the result.
      *
      * WARNING: This operation uses wrapping arithmetic. On overflow, the result
-     * silently wraps around. Use overflowingSub() for checked arithmetic or
+     * silently wraps around. Use checkedSub() for checked arithmetic or
      * saturatingSub() for saturating arithmetic.
      *
      * @param int|self $other The value to subtract
@@ -192,7 +192,7 @@ final readonly class Integer implements \Stringable {
      * Multiplies this integer by another one and returns the result.
      *
      * WARNING: This operation uses wrapping arithmetic. On overflow, the result
-     * silently wraps around. Use overflowingMul() for checked arithmetic or
+     * silently wraps around. Use checkedMul() for checked arithmetic or
      * saturatingMul() for saturating arithmetic.
      *
      * @param int|self $other The value to multiply by
@@ -313,7 +313,7 @@ final readonly class Integer implements \Stringable {
      * @param int|self $other The value to add
      * @return Result<self, IntegerOverflow> A Result containing either the sum or an overflow error
      */
-    public function overflowingAdd(int | self $other): Result
+    public function checkedAdd(int | self $other): Result
     {
         if ($other instanceof self) {
             $other = $other->value;
@@ -337,7 +337,7 @@ final readonly class Integer implements \Stringable {
      * @param int|self $other The value to subtract
      * @return Result<self, IntegerOverflow> A Result containing either the difference or an overflow error
      */
-    public function overflowingSub(int | self $other): Result
+    public function checkedSub(int | self $other): Result
     {
         if ($other instanceof self) {
             $other = $other->value;
@@ -361,7 +361,7 @@ final readonly class Integer implements \Stringable {
      * @param int|self $other The value to multiply by
      * @return Result<self, IntegerOverflow> A Result containing either the product or an overflow error
      */
-    public function overflowingMul(int | self $other): Result
+    public function checkedMul(int | self $other): Result
     {
         if ($other instanceof self) {
             $other = $other->value;
@@ -385,7 +385,7 @@ final readonly class Integer implements \Stringable {
      * @param int<1, max>|self $other The divisor
      * @return Result<self, IntegerOverflow|DivisionByZero> A Result containing either the quotient or an error
      */
-    public function overflowingDiv(int | self $other): Result
+    public function checkedDiv(int | self $other): Result
     {
         if ($other instanceof self) {
             $other = $other->value;

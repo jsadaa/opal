@@ -165,18 +165,18 @@ final class IntegerEdgeCaseTest extends TestCase
         $this->assertSame(0, $result->toInt());
     }
 
-    public function testEdgeCaseOverflowingAddNearBoundary(): void
+    public function testEdgeCaseCheckedAddNearBoundary(): void
     {
         $nearMax = Integer::of(\PHP_INT_MAX - 10);
         $small = Integer::of(5);
 
-        $result = $nearMax->overflowingAdd($small);
+        $result = $nearMax->checkedAdd($small);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(\PHP_INT_MAX - 5, $result->unwrap()->toInt());
 
         $large = Integer::of(15);
-        $overflow = $nearMax->overflowingAdd($large);
+        $overflow = $nearMax->checkedAdd($large);
 
         $this->assertTrue($overflow->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $overflow->unwrapErr());
@@ -195,18 +195,18 @@ final class IntegerEdgeCaseTest extends TestCase
         $this->assertSame(\PHP_INT_MAX, $result2->toInt(), 'Should saturate at PHP_INT_MAX');
     }
 
-    public function testEdgeCaseOverflowingSubNearBoundary(): void
+    public function testEdgeCaseCheckedSubNearBoundary(): void
     {
         $nearMin = Integer::of(\PHP_INT_MIN + 10);
         $small = Integer::of(5);
 
-        $result = $nearMin->overflowingSub($small);
+        $result = $nearMin->checkedSub($small);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(\PHP_INT_MIN + 5, $result->unwrap()->toInt());
 
         $large = Integer::of(15);
-        $overflow = $nearMin->overflowingSub($large);
+        $overflow = $nearMin->checkedSub($large);
 
         $this->assertTrue($overflow->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $overflow->unwrapErr());

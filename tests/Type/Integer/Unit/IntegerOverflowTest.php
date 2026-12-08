@@ -11,89 +11,89 @@ use PHPUnit\Framework\TestCase;
 
 final class IntegerOverflowTest extends TestCase
 {
-    public function testOverflowingAdd(): void
+    public function testCheckedAdd(): void
     {
         $a = Integer::of(5);
         $b = Integer::of(3);
 
-        $result = $a->overflowingAdd($b);
+        $result = $a->checkedAdd($b);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(8, $result->unwrap()->toInt());
     }
 
-    public function testOverflowingAddWithMaxInt(): void
+    public function testCheckedAddWithMaxInt(): void
     {
         $max = Integer::of(\PHP_INT_MAX);
         $one = Integer::of(1);
 
-        $result = $max->overflowingAdd($one);
+        $result = $max->checkedAdd($one);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
     }
 
-    public function testOverflowingSub(): void
+    public function testCheckedSub(): void
     {
         $a = Integer::of(10);
         $b = Integer::of(7);
 
-        $result = $a->overflowingSub($b);
+        $result = $a->checkedSub($b);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(3, $result->unwrap()->toInt());
     }
 
-    public function testOverflowingSubWithMinInt(): void
+    public function testCheckedSubWithMinInt(): void
     {
         $min = Integer::of(\PHP_INT_MIN);
         $one = Integer::of(1);
 
-        $result = $min->overflowingSub($one);
+        $result = $min->checkedSub($one);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
     }
 
-    public function testOverflowingMul(): void
+    public function testCheckedMul(): void
     {
         $a = Integer::of(5);
         $b = Integer::of(4);
 
-        $result = $a->overflowingMul($b);
+        $result = $a->checkedMul($b);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(20, $result->unwrap()->toInt());
     }
 
-    public function testOverflowingMulWithLargeValues(): void
+    public function testCheckedMulWithLargeValues(): void
     {
         // A value close to sqrt(PHP_INT_MAX)
         $largeValue = Integer::of((int)\sqrt(\PHP_INT_MAX) + 1);
 
-        $result = $largeValue->overflowingMul($largeValue);
+        $result = $largeValue->checkedMul($largeValue);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
     }
 
-    public function testOverflowingDiv(): void
+    public function testCheckedDiv(): void
     {
         $a = Integer::of(10);
         $b = Integer::of(2);
 
-        $result = $a->overflowingDiv($b);
+        $result = $a->checkedDiv($b);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(5, $result->unwrap()->toInt());
     }
 
-    public function testOverflowingDivByZero(): void
+    public function testCheckedDivByZero(): void
     {
         $a = Integer::of(10);
         $zero = Integer::of(0);
 
-        $result = $a->overflowingDiv($zero);
+        $result = $a->checkedDiv($zero);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(DivisionByZero::class, $result->unwrapErr());
@@ -183,9 +183,9 @@ final class IntegerOverflowTest extends TestCase
         $this->assertSame('Division by zero', $result->unwrapErr()->getMessage());
     }
 
-    public function testOverflowingDivMinByMinusOne(): void
+    public function testCheckedDivMinByMinusOne(): void
     {
-        $result = Integer::of(\PHP_INT_MIN)->overflowingDiv(-1);
+        $result = Integer::of(\PHP_INT_MIN)->checkedDiv(-1);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());

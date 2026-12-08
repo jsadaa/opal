@@ -190,16 +190,15 @@ final class File
             return Result::err(new InvalidFileType(\sprintf('Source file is not a file: %s', $sourcePath->toString())));
         }
 
-        $meta = Metadata::of($sourcePath);
-
-        if ($meta->isOk() && !$meta->unwrap()->permissions()->isReadable()) {
-            /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
-            return Result::err(new PermissionDenied(\sprintf('Source file is not readable: %s', $sourcePath->toString())));
-        }
-
         $result = @\rename($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
+            // Renaming needs write access to both parent directories, not to the file itself.
+            if (!\is_writable(\dirname($sourcePath->toString())) || !\is_writable(\dirname($destPath->toString()))) {
+                /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
+                return Result::err(new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
+            }
+
             /** @var Result<Unit, InvalidFileType|FileNotFound|RenameFailed|PermissionDenied> */
             return Result::err(new RenameFailed(\sprintf('Failed to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
         }
@@ -230,14 +229,15 @@ final class File
             return Result::err(new InvalidFileType(\sprintf('Path is not a file: %s', $path)));
         }
 
-        if (!\is_writable($path->toString())) {
-            /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
-            return Result::err(new PermissionDenied(\sprintf('Permission denied to remove file: %s', $path)));
-        }
-
         $result = @\unlink($path->toString());
 
         if ($result === false) {
+            // Removing needs write access to the parent directory, not to the file itself.
+            if (!\is_writable(\dirname($path->toString()))) {
+                /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
+                return Result::err(new PermissionDenied(\sprintf('Permission denied to remove file: %s', $path)));
+            }
+
             /** @var Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
             return Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
         }

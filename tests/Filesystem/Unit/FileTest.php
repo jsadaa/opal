@@ -708,11 +708,38 @@ final class FileTest extends TestCase
 
         $result = File::remove($filePath);
 
-        if ($result->isOk()) {
-            $this->assertFalse(\file_exists($filePath->toString()));
-        } else {
-            $this->assertInstanceOf(PermissionDenied::class, $result->unwrapErr());
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\file_exists($filePath->toString()));
+    }
+
+    public function testRemoveInReadOnlyDirectory(): void
+    {
+        if (\posix_getuid() === 0) {
+            $this->markTestSkipped('Cannot test permission denied as root.');
         }
+
+        $dir = $this->workspace . '/lockedDir';
+        \mkdir($dir);
+        \file_put_contents($dir . '/file.txt', 'content');
+        \chmod($dir, 0555);
+
+        $result = File::remove($dir . '/file.txt');
+        \chmod($dir, 0755);
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(PermissionDenied::class, $result->unwrapErr());
+    }
+
+    public function testRenameWriteOnlyFile(): void
+    {
+        $source = $this->workspace . '/writeOnly.txt';
+        \file_put_contents($source, 'content');
+        \chmod($source, 0200);
+
+        $result = File::rename($source, $this->workspace . '/renamed.txt');
+
+        $this->assertTrue($result->isOk());
+        $this->assertFileExists($this->workspace . '/renamed.txt');
     }
 
     public function testChmod(): void

@@ -166,7 +166,7 @@ final readonly class Integer implements \Stringable {
             $other = $other->value;
         }
 
-        return new self((int) ($this->value + $other));
+        return new self(self::wrappingAdd($this->value, $other));
     }
 
     /**
@@ -185,7 +185,7 @@ final readonly class Integer implements \Stringable {
             $other = $other->value;
         }
 
-        return new self((int) ($this->value - $other));
+        return new self(self::wrappingSub($this->value, $other));
     }
 
     /**
@@ -204,7 +204,7 @@ final readonly class Integer implements \Stringable {
             $other = $other->value;
         }
 
-        return new self((int) ($this->value * $other));
+        return new self(self::wrappingMul($this->value, $other));
     }
 
     /**
@@ -943,6 +943,75 @@ final readonly class Integer implements \Stringable {
     public static function minimum(): self
     {
         return self::of(\PHP_INT_MIN);
+    }
+
+    /**
+     * @psalm-pure
+     */
+    private static function wrappingAdd(int $a, int $b): int
+    {
+        $sum = $a + $b;
+
+        if (\is_int($sum)) {
+            return $sum;
+        }
+
+        // PHP promotes an overflowing sum to float. Shifting both operands by 2^63 keeps the sum in range
+        // and yields the two's complement result directly.
+        return $a > 0
+            ? ($a + \PHP_INT_MIN) + ($b + \PHP_INT_MIN)
+            : ($a - \PHP_INT_MIN) + ($b - \PHP_INT_MIN);
+    }
+
+    /**
+     * @psalm-pure
+     */
+    private static function wrappingSub(int $a, int $b): int
+    {
+        $difference = $a - $b;
+
+        if (\is_int($difference)) {
+            return $difference;
+        }
+
+        // Same shift as wrappingAdd(), in the direction that keeps each step in range.
+        return $a >= 0
+            ? ($a + \PHP_INT_MIN) - ($b - \PHP_INT_MIN)
+            : ($a - \PHP_INT_MIN) - ($b + \PHP_INT_MIN);
+    }
+
+    /**
+     * Low 64 bits of the product, as a two's complement int.
+     *
+     * PHP has no unsigned or wrapping integer multiplication: an overflowing product becomes a float
+     * and its low bits are lost. Long multiplication on four 16-bit limbs keeps every partial product
+     * and carry within a signed int, and only the partial products that land in the low 64 bits are summed.
+     *
+     * @see https://en.wikipedia.org/wiki/Multiplication_algorithm#Long_multiplication
+     * @see Henry S. Warren, Hacker's Delight, 2nd ed., section 8-1 "Multiword Multiplication"
+     * @psalm-pure
+     */
+    private static function wrappingMul(int $a, int $b): int
+    {
+        $a0 = $a & 0xFFFF;
+        $a1 = ($a >> 16) & 0xFFFF;
+        $a2 = ($a >> 32) & 0xFFFF;
+        $a3 = ($a >> 48) & 0xFFFF;
+        $b0 = $b & 0xFFFF;
+        $b1 = ($b >> 16) & 0xFFFF;
+        $b2 = ($b >> 32) & 0xFFFF;
+        $b3 = ($b >> 48) & 0xFFFF;
+
+        $limb = $a0 * $b0;
+        $r0 = $limb & 0xFFFF;
+        $limb = ($limb >> 16) + $a0 * $b1 + $a1 * $b0;
+        $r1 = $limb & 0xFFFF;
+        $limb = ($limb >> 16) + $a0 * $b2 + $a1 * $b1 + $a2 * $b0;
+        $r2 = $limb & 0xFFFF;
+        $limb = ($limb >> 16) + $a0 * $b3 + $a1 * $b2 + $a2 * $b1 + $a3 * $b0;
+        $r3 = $limb & 0xFFFF;
+
+        return ($r3 << 48) | ($r2 << 32) | ($r1 << 16) | $r0;
     }
 
     /**

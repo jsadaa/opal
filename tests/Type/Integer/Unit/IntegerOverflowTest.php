@@ -212,4 +212,17 @@ final class IntegerOverflowTest extends TestCase
         $this->assertSame(1 << 62, Integer::of(2)->pow(62)->unwrap()->toInt());
         $this->assertSame(\PHP_INT_MIN, Integer::of(-2)->pow(63)->unwrap()->toInt());
     }
+
+    public function testAddSubMulWrapInTwosComplement(): void
+    {
+        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MAX)->add(1)->toInt());
+        $this->assertSame(-2, Integer::of(\PHP_INT_MAX)->add(\PHP_INT_MAX)->toInt());
+        $this->assertSame(0, Integer::of(\PHP_INT_MIN)->add(\PHP_INT_MIN)->toInt());
+        $this->assertSame(\PHP_INT_MAX, Integer::of(\PHP_INT_MIN)->sub(1)->toInt());
+        $this->assertSame(-1, Integer::of(\PHP_INT_MAX)->sub(\PHP_INT_MIN)->toInt());
+        $this->assertSame(\PHP_INT_MAX - 2, Integer::of(\PHP_INT_MAX)->mul(3)->toInt());
+        $this->assertSame(1, Integer::of(\PHP_INT_MAX)->mul(\PHP_INT_MAX)->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MIN)->mul(-1)->toInt());
+        $this->assertSame(-6, Integer::of(2)->mul(-3)->toInt());
+    }
 }

@@ -125,7 +125,7 @@ $sign = $positive->signum(); // Integer::of(1)
 ## Arithmetic Operations
 
 > [!WARNING]
-> `add()`, `sub()`, and `mul()` use **wrapping arithmetic**: on overflow, the result silently wraps around (like C). For safe alternatives, use `overflowingAdd()` / `overflowingSub()` / `overflowingMul()` (return `Result`) or `saturatingAdd()` / `saturatingSub()` / `saturatingMul()` (clamp to bounds).
+> `add()`, `sub()`, and `mul()` use **wrapping arithmetic**: on overflow, the result silently wraps around in two's complement : `Integer::maximum()->add(1)` gives `Integer::minimum()`. For safe alternatives, use `overflowingAdd()` / `overflowingSub()` / `overflowingMul()` (return `Result`) or `saturatingAdd()` / `saturatingSub()` / `saturatingMul()` (clamp to bounds).
 
 ### Add
 

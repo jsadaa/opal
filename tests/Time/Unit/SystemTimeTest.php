@@ -416,4 +416,11 @@ final class SystemTimeTest extends TestCase
         $this->assertSame(500_000_000, $result->nanos());
         $this->assertTrue($base->eq($result->sub($minusOneAndHalf)->unwrap()));
     }
+
+    public function testNowHasWholeMicroseconds(): void
+    {
+        for ($i = 0; $i < 100; $i++) {
+            $this->assertSame(0, SystemTime::now()->nanos() % 1000);
+        }
+    }
 }

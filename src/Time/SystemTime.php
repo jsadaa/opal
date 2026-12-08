@@ -51,21 +51,17 @@ final readonly class SystemTime {
     /**
      * Creates a new SystemTime instance representing the current system time.
      *
-     * Uses PHP's microtime() to get the current time. PHP only provides
-     * microsecond precision, so the last 3 digits of nanosecond precision
-     * are always zero.
+     * Uses PHP's gettimeofday(), which gives whole microseconds: the last 3 digits
+     * of the nanoseconds are always zero.
      *
      * @return self The current system time
      * @psalm-pure
      * @psalm-suppress ImpureFunctionCall
      */
     public static function now(): self {
-        $microtime = \microtime(true);
-        $seconds = (int)$microtime;
-        $fractional = $microtime - (float)$seconds;
-        $nanos = (int)($fractional * (float)self::NANOS_PER_SECOND);
+        ['sec' => $seconds, 'usec' => $micros] = \gettimeofday();
 
-        return new self($seconds, $nanos);
+        return new self($seconds, $micros * self::NANOS_PER_MICRO);
     }
 
     /**

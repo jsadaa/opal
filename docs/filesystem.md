@@ -773,7 +773,7 @@ File::withOpen(
 ### Find recent log files and compute total size
 
 ```php
-$cutoff = SystemTime::now()->sub(Duration::ofDays(1)); // last 24 hours
+$cutoff = SystemTime::now()->sub(Duration::fromHours(24));
 
 $totalSize = Directory::read('/var/log')
     ->map(

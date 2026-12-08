@@ -13,9 +13,9 @@ use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
-use Opal\Time\Duration;
 use Opal\Time\Exception\TimeOverflow;
 use Opal\Type\Str;
+use Time\Duration;
 
 /**
  * High-level command execution with pipeline support.
@@ -53,7 +53,7 @@ final readonly class Command
         return new self(
             ProcessBuilder::of($name),
             Sequence::new(),
-            Duration::ofSeconds(30),
+            Duration::fromSeconds(30),
         );
     }
 
@@ -88,7 +88,7 @@ final readonly class Command
     {
         $duration = match (true) {
             $timeout instanceof Duration => $timeout,
-            default => Duration::ofSeconds($timeout),
+            default => Duration::fromSeconds($timeout),
         };
 
         return new self(

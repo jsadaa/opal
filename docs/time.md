@@ -1,6 +1,6 @@
 # Time
 
-Two immutable types: `SystemTime` (instant since Unix epoch, nanosecond precision) and `Duration` (time span). Arithmetic operations return `Result` to handle overflow safely.
+`SystemTime` is an instant since the Unix epoch with nanosecond precision. Time spans use PHP's native `Time\Duration`. `SystemTime` arithmetic returns `Result` to handle overflow and times before the epoch.
 
 ## Table of Contents
 
@@ -11,12 +11,6 @@ Two immutable types: `SystemTime` (instant since Unix epoch, nanosecond precisio
   - [Comparisons](#comparisons)
   - [Conversion](#conversion)
 - [Duration](#duration)
-  - [Creation](#duration-creation)
-  - [Conversions](#conversions)
-  - [Sub-Second Components](#sub-second-components)
-  - [Arithmetic](#duration-arithmetic)
-  - [Comparisons](#duration-comparisons)
-  - [Constants and Predicates](#constants-and-predicates)
 
 ## SystemTime
 
@@ -88,11 +82,11 @@ $nanos = $time->nanos(); // e.g. 456_000_000
 
 #### Add
 
-Adds a Duration to a SystemTime. Returns a Result to handle potential overflow.
+Adds a Duration to a SystemTime. Returns a Result to handle overflow, or a time before the epoch when the duration is negative.
 
 ```php
 $time = SystemTime::ofTimestamp(1_000);
-$later = $time->add(Duration::ofSeconds(500));
+$later = $time->add(Duration::fromSeconds(500));
 // Result::ok(SystemTime) with seconds() == 1500
 ```
 
@@ -102,11 +96,11 @@ Subtracts a Duration from a SystemTime. Returns a Result because the result must
 
 ```php
 $time = SystemTime::ofTimestamp(1_000);
-$earlier = $time->sub(Duration::ofSeconds(500));
+$earlier = $time->sub(Duration::fromSeconds(500));
 // Result::ok(SystemTime) with seconds() == 500
 
 $epoch = SystemTime::unixEpoch();
-$underflow = $epoch->sub(Duration::ofSeconds(1));
+$underflow = $epoch->sub(Duration::fromSeconds(1));
 // Result::err(TimeUnderflow)
 ```
 
@@ -123,13 +117,13 @@ $elapsed = $start->elapsed();
 
 #### Duration Since
 
-Calculates the Duration between this time and an earlier time. Returns an error if the argument is later than self.
+Calculates the Duration between this time and an earlier time. Returns `TimeReversal` if the argument is later than self, `TimeOverflow` if the gap exceeds the range of `Time\Duration`.
 
 ```php
 $earlier = SystemTime::ofTimestamp(1_000);
 $later = SystemTime::ofTimestamp(1_500);
 $duration = $later->durationSince($earlier);
-// Result::ok(Duration) with toSeconds() == 500
+// Result::ok(Duration) with ->seconds === 500
 
 $reversed = $earlier->durationSince($later);
 // Result::err(TimeReversal)
@@ -167,298 +161,18 @@ $dt = $datetime->unwrap()->format('Y-m-d H:i:s');
 
 ## Duration
 
-Duration represents a span of time stored as whole seconds and nanoseconds. It provides safe arithmetic operations with overflow checks and convenience methods for converting between time units.
-
-### Duration Creation
-
-#### Of
-
-Creates a Duration from explicit seconds and nanoseconds components.
+Durations use PHP's native [`Time\Duration`](https://www.php.net/manual/en/class.time-duration.php) (PHP 8.6). Opal does not wrap it: `SystemTime::add()`, `sub()`, `durationSince()`, `elapsed()` and the Process timeouts take or return a `Time\Duration` directly.
 
 ```php
-$duration = Duration::of(5, 500_000_000); // 5.5 seconds
+use Time\Duration;
+
+$timeout = Duration::fromSeconds(30);
+$delay = Duration::fromMilliseconds(1500);
+$total = $timeout->add($delay); // 31.5 s
+
+$timeout < $total; // true
+$total->seconds;     // 31
+$total->nanoseconds; // 500_000_000
 ```
 
-#### From Seconds
-
-```php
-$duration = Duration::ofSeconds(60); // 1 minute
-```
-
-#### From Milliseconds
-
-```php
-$duration = Duration::ofMillis(1_500); // 1.5 seconds
-```
-
-#### From Microseconds
-
-```php
-$duration = Duration::ofMicros(2_500_000); // 2.5 seconds
-```
-
-#### From Nanoseconds
-
-```php
-$duration = Duration::ofNanos(1_000_000_000); // 1 second
-```
-
-#### From Hours
-
-```php
-$duration = Duration::ofHours(2); // 7200 seconds
-```
-
-#### From Minutes
-
-```php
-$duration = Duration::ofMinutes(30); // 1800 seconds
-```
-
-#### From Days
-
-```php
-$duration = Duration::ofDays(7); // 604800 seconds
-```
-
-#### From Weeks
-
-```php
-$duration = Duration::ofWeeks(2); // 1209600 seconds
-```
-
-### Conversions
-
-These methods return the total duration expressed in the target unit.
-
-#### To Seconds
-
-```php
-$duration = Duration::ofMinutes(2);
-$duration->toSeconds(); // 120
-```
-
-#### To Milliseconds
-
-```php
-$duration = Duration::ofSeconds(3);
-$duration->toMillis(); // 3000
-```
-
-#### To Microseconds
-
-```php
-$duration = Duration::ofSeconds(1);
-$duration->toMicros(); // 1_000_000
-```
-
-#### To Nanoseconds
-
-```php
-$duration = Duration::ofSeconds(1);
-$duration->toNanos(); // 1_000_000_000
-```
-
-### Sub-Second Components
-
-These methods return only the fractional part of the duration (the portion smaller than one second). They do not return the total duration in that unit.
-
-#### Subsec Nanos
-
-Returns the nanoseconds portion of the fractional second (always less than 1 billion).
-
-```php
-$duration = Duration::of(5, 123_456_789);
-$duration->subsecNanos(); // 123_456_789
-```
-
-#### Subsec Micros
-
-Returns the microseconds portion of the fractional second (always less than 1 million).
-
-```php
-$duration = Duration::of(5, 123_456_789);
-$duration->subsecMicros(); // 123_456
-```
-
-#### Subsec Millis
-
-Returns the milliseconds portion of the fractional second (always less than 1 thousand).
-
-```php
-$duration = Duration::of(5, 123_456_789);
-$duration->subsecMillis(); // 123
-```
-
-### Duration Arithmetic
-
-#### Add (Checked)
-
-Adds two Durations. Returns a Result to handle overflow.
-
-```php
-$a = Duration::ofSeconds(10);
-$b = Duration::ofSeconds(20);
-$sum = $a->add($b); // Result::ok(Duration) with toSeconds() == 30
-```
-
-#### Saturating Add
-
-Adds two Durations, clamping to `Duration::maximum()` on overflow instead of returning an error.
-
-```php
-$a = Duration::maximum();
-$b = Duration::ofSeconds(1);
-$sum = $a->saturatingAdd($b); // Duration::maximum()
-```
-
-#### Sub (Checked)
-
-Subtracts a Duration from another. Returns an error if the result would be negative.
-
-```php
-$a = Duration::ofSeconds(30);
-$b = Duration::ofSeconds(10);
-$diff = $a->sub($b); // Result::ok(Duration) with toSeconds() == 20
-
-$reversed = $b->sub($a);
-// Result::err(DurationOverflow)
-```
-
-#### Saturating Sub
-
-Subtracts a Duration, clamping to `Duration::zero()` if the result would be negative.
-
-```php
-$a = Duration::ofSeconds(5);
-$b = Duration::ofSeconds(10);
-$diff = $a->saturatingSub($b); // Duration::zero()
-```
-
-#### Mul (Checked)
-
-Multiplies a Duration by an integer scalar. Returns a Result to handle overflow.
-
-```php
-$d = Duration::ofSeconds(10);
-$product = $d->mul(3); // Result::ok(Duration) with toSeconds() == 30
-```
-
-#### Saturating Mul
-
-Multiplies a Duration by an integer, clamping to `Duration::maximum()` on overflow.
-
-```php
-$d = Duration::maximum();
-$product = $d->saturatingMul(2); // Duration::maximum()
-```
-
-#### Div (Checked)
-
-Divides a Duration by a positive integer. Returns an error if the divisor is zero.
-
-```php
-$d = Duration::ofSeconds(60);
-$half = $d->div(2); // Result::ok(Duration) with toSeconds() == 30
-
-$invalid = $d->div(0);
-// Result::err(ZeroDuration)
-```
-
-#### Div Duration
-
-Divides a Duration by another Duration, returning a floating-point scalar (as a `Double`).
-
-```php
-$a = Duration::ofSeconds(10);
-$b = Duration::ofSeconds(3);
-$ratio = $a->divDuration($b); // Result::ok(Double::of(3.333...))
-```
-
-#### Abs Diff
-
-Computes the absolute difference between two Durations.
-
-```php
-$a = Duration::ofSeconds(10);
-$b = Duration::ofSeconds(3);
-$diff = $a->absDiff($b); // Duration with toSeconds() == 7
-```
-
-### Duration Comparisons
-
-Duration supports the full set of comparison and ordering methods.
-
-```php
-$a = Duration::ofSeconds(10);
-$b = Duration::ofSeconds(20);
-
-$a->eq($b); // false
-$a->ne($b); // true
-$a->lt($b); // true
-$a->le($b); // true
-$a->gt($b); // false
-$a->ge($b); // false
-$a->cmp($b); // -1
-```
-
-#### Max and Min
-
-```php
-$a = Duration::ofSeconds(10);
-$b = Duration::ofSeconds(20);
-$a->max($b); // Duration with toSeconds() == 20
-$a->min($b); // Duration with toSeconds() == 10
-```
-
-#### Clamp
-
-Clamps a Duration between a minimum and a maximum.
-
-```php
-$value = Duration::ofSeconds(50);
-$clamped = $value->clamp(Duration::ofSeconds(10), Duration::ofSeconds(30));
-// Duration with toSeconds() == 30
-```
-
-### Constants and Predicates
-
-#### Zero
-
-Creates a Duration of zero time.
-
-```php
-$zero = Duration::zero();
-$zero->isZero(); // true
-```
-
-#### Maximum
-
-Returns the maximum possible Duration value.
-
-```php
-$max = Duration::maximum();
-```
-
-#### Unit Constants
-
-Convenience methods returning common unit durations.
-
-```php
-$ns = Duration::nanosecond();   // 1 nanosecond
-$us = Duration::microsecond();  // 1 microsecond
-$ms = Duration::millisecond();  // 1 millisecond
-$s  = Duration::second();       // 1 second
-```
-
-#### Is Zero
-
-Checks whether the Duration spans no time.
-
-```php
-$d = Duration::zero();
-$d->isZero(); // true
-
-$d = Duration::ofSeconds(1);
-$d->isZero(); // false
-```
+`Time\Duration` throws instead of returning a `Result`: `Time\TimeException` beyond about 292 years, `ValueError` on invalid input. Durations can be negative: adding a negative duration to a `SystemTime` moves it backwards.

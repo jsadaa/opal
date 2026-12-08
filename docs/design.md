@@ -21,7 +21,7 @@ This document explains the "why" behind the library's design choices. For API de
 
 ## Constructor conventions
 
-For value types (`Str`, `Integer`, `Sequence`, `Map`, `Set`, `Pair`, `Duration`, …):
+For value types (`Str`, `Integer`, `Sequence`, `Map`, `Set`, `Pair`, …):
 
 - `of(...)` — primary constructor
 - `new()` — empty instance (collections: `Sequence::new()`, `Map::new()`, `Set::new()`)
@@ -54,13 +54,13 @@ The library distinguishes between **wrapper types** used as rich toolboxes and *
 
 - **[`Str`](./str.md)** is the primary wrapper type — used everywhere for UTF-8 safety, chainable operations, and immutability guarantees. `size()` and `byteSize()` return native `int`.
 - **[`Integer`](./integer.md) / [`Double`](./double.md)** are **opt-in math toolboxes** — use them when you need advanced chaining (overflow checking, logarithms, trigonometry, bitwise operations, etc.). They are not imposed by module APIs.
-- **Module APIs** ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`Duration`](./time.md), `SystemTime`, [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return **native `int` / `float`** for simple values like sizes, counts, timestamps, and PIDs.
+- **Module APIs** ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return **native `int` / `float`** for simple values like sizes, counts, timestamps, and PIDs.
 - **Bridges**: `Integer::of($value)` enters the math world, `->toInt()` exits. `Str::parseInt()` / `Str::parseFloat()` return native types ; compose with `Integer::of(...)` / `Double::of(...)` if you need the wrapper toolbox.
 
 ```php
 // Module APIs return native types
 $seq->size(); // int
-$duration->toSeconds(); // int
+$time->seconds(); // int
 $metadata->size(); // int
 
 // Integer/Double for advanced math chaining

@@ -7,10 +7,10 @@ namespace Opal\Process;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
-use Opal\Time\Duration;
 use Opal\Time\Exception\TimeOverflow;
 use Opal\Time\SystemTime;
 use Opal\Type\Str;
+use Time\Duration;
 
 /**
  * Non-blocking stream reader with timeout support.

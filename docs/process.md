@@ -195,7 +195,7 @@ $result = Command::of('grep')
     ->withArg('TODO')
     ->withArg('src/')
     ->spawn()
-    ->flatMap(fn(Process $process) => $process->output(Duration::ofSeconds(10)))
+    ->flatMap(fn(Process $process) => $process->output(Duration::fromSeconds(10)))
     ->map(fn(Output $output) => $output
         ->stdout()
         ->lines()
@@ -238,7 +238,7 @@ $process = Command::of('node')
     ->unwrap();
 
 // Then manage the process
-$output = $process->output(Duration::ofSeconds(30));
+$output = $process->output(Duration::fromSeconds(30));
 $process->close();
 ```
 
@@ -326,7 +326,7 @@ $process->isRunning(); // true
 $pid = $process->pid()->unwrap();
 
 // Wait for completion (with optional timeout)
-$status = $process->wait(Duration::ofSeconds(10));
+$status = $process->wait(Duration::fromSeconds(10));
 
 // Kill the process
 $process->kill();           // SIGTERM
@@ -347,7 +347,7 @@ $process = ProcessBuilder::of('echo')
     ->unwrap();
 
 // Collect all output
-$output = $process->output(Duration::ofSeconds(5));
+$output = $process->output(Duration::fromSeconds(5));
 
 if ($output->isOk()) {
     echo $output->unwrap()->stdout()->toString(); // "hello\n"
@@ -448,10 +448,10 @@ $reader = StreamReader::of($process->stdout()->unwrap());
 $data = $reader->readAvailable(); // Result<Str, StreamReadFailed>
 
 // Read until EOF with timeout
-$all = $reader->readAll(Duration::ofSeconds(5)); // Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow>
+$all = $reader->readAll(Duration::fromSeconds(5)); // Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow>
 
 // Read until a delimiter
-$line = $reader->readUntil("\n", Duration::ofSeconds(2));
+$line = $reader->readUntil("\n", Duration::fromSeconds(2));
 
 // Check EOF
 $reader->isEof();

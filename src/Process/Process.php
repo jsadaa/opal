@@ -10,11 +10,11 @@ use Opal\Process\Exception\ProcessSignalFailed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
-use Opal\Time\Duration;
 use Opal\Time\Exception\TimeOverflow;
 use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use Opal\Type\Unit;
+use Time\Duration;
 
 /**
  * Represents a running or finished process.

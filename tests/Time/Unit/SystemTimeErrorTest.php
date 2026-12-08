@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Time\Unit;
 
-use Opal\Time\Duration;
 use Opal\Time\Exception\DateTimeConversionFailed;
 use Opal\Time\Exception\TimeBeforeUnixEpoch;
 use Opal\Time\Exception\TimeOverflow;
@@ -12,6 +11,7 @@ use Opal\Time\Exception\TimeReversal;
 use Opal\Time\Exception\TimeUnderflow;
 use Opal\Time\SystemTime;
 use PHPUnit\Framework\TestCase;
+use Time\Duration;
 
 final class SystemTimeErrorTest extends TestCase
 {
@@ -42,7 +42,7 @@ final class SystemTimeErrorTest extends TestCase
     public function testAddOverflow(): void
     {
         $maxTime = SystemTime::max();
-        $largeDuration = Duration::ofSeconds(1);
+        $largeDuration = Duration::fromSeconds(1);
 
         $result = $maxTime->add($largeDuration);
 
@@ -53,7 +53,7 @@ final class SystemTimeErrorTest extends TestCase
     public function testAddNanosecondOverflow(): void
     {
         $maxTime = SystemTime::max();
-        $smallDuration = Duration::ofNanos(1); // Even 1 nanosecond should cause overflow
+        $smallDuration = Duration::fromNanoseconds(1); // Even 1 nanosecond should cause overflow
 
         $result = $maxTime->add($smallDuration);
 
@@ -64,7 +64,7 @@ final class SystemTimeErrorTest extends TestCase
     public function testSubUnderflow(): void
     {
         $epoch = SystemTime::unixEpoch();
-        $duration = Duration::ofSeconds(1);
+        $duration = Duration::fromSeconds(1);
 
         $result = $epoch->sub($duration);
 
@@ -76,7 +76,7 @@ final class SystemTimeErrorTest extends TestCase
     public function testSubNanosecondUnderflow(): void
     {
         $nearEpoch = SystemTime::ofTimestamp(0); // Unix epoch
-        $largeDuration = Duration::ofSeconds(1);
+        $largeDuration = Duration::fromSeconds(1);
 
         $result = $nearEpoch->sub($largeDuration);
 
@@ -134,7 +134,7 @@ final class SystemTimeErrorTest extends TestCase
         $maxTime = SystemTime::max();
         $epochTime = SystemTime::unixEpoch();
 
-        $largeDuration = Duration::ofSeconds(1000);
+        $largeDuration = Duration::fromSeconds(1000);
 
         $overflowResult = $maxTime->add($largeDuration);
         $this->assertTrue($overflowResult->isErr());
@@ -148,12 +148,12 @@ final class SystemTimeErrorTest extends TestCase
     public function testTimeReversalWithMixedUnits(): void
     {
         $baseTime = SystemTime::ofTimestamp(1640995200);
-        $futureTime = $baseTime->add(Duration::ofMinutes(30))->unwrap();
+        $futureTime = $baseTime->add(Duration::fromMinutes(30))->unwrap();
 
         $reversalTests = [
             $baseTime->durationSince($futureTime),
-            $baseTime->durationSince($baseTime->add(Duration::ofSeconds(1))->unwrap()),
-            $baseTime->durationSince($baseTime->add(Duration::ofNanos(1))->unwrap()),
+            $baseTime->durationSince($baseTime->add(Duration::fromSeconds(1))->unwrap()),
+            $baseTime->durationSince($baseTime->add(Duration::fromNanoseconds(1))->unwrap()),
         ];
 
         foreach ($reversalTests as $result) {
@@ -167,9 +167,9 @@ final class SystemTimeErrorTest extends TestCase
         $maxTime = SystemTime::max();
 
         $operations = [
-            static fn() => $maxTime->add(Duration::ofSeconds(1)),
-            static fn() => $maxTime->add(Duration::ofNanos(1)),
-            static fn() => $maxTime->add(Duration::ofMillis(1)),
+            static fn() => $maxTime->add(Duration::fromSeconds(1)),
+            static fn() => $maxTime->add(Duration::fromNanoseconds(1)),
+            static fn() => $maxTime->add(Duration::fromMilliseconds(1)),
         ];
 
         foreach ($operations as $operation) {
@@ -184,7 +184,7 @@ final class SystemTimeErrorTest extends TestCase
         $exactMax = SystemTime::max();
         $exactEpoch = SystemTime::unixEpoch();
 
-        $oneNano = Duration::ofNanos(1);
+        $oneNano = Duration::fromNanoseconds(1);
         $result = $exactMax->add($oneNano);
 
         $this->assertTrue($result->isErr());
@@ -192,7 +192,7 @@ final class SystemTimeErrorTest extends TestCase
 
         $subResult = $exactEpoch->sub($oneNano);
 
-        $this->assertTrue($result->isErr());
+        $this->assertTrue($subResult->isErr());
         $this->assertInstanceOf(TimeUnderflow::class, $subResult->unwrapErr());
     }
 
@@ -201,12 +201,28 @@ final class SystemTimeErrorTest extends TestCase
         $originalTime = SystemTime::ofTimestamp(1640995200);
         $originalTimestamp = $originalTime->seconds();
 
-        $result = $originalTime->sub(Duration::ofSeconds(2000000000));
+        $result = $originalTime->sub(Duration::fromSeconds(2000000000));
 
         $this->assertTrue($result->isErr());
         $this->assertEquals($originalTimestamp, $originalTime->seconds());
 
-        $validResult = $originalTime->add(Duration::ofSeconds(60));
+        $validResult = $originalTime->add(Duration::fromSeconds(60));
         $this->assertTrue($validResult->isOk());
+    }
+
+    public function testDurationSinceBeyondDurationRange(): void
+    {
+        $result = SystemTime::max()->durationSince(SystemTime::unixEpoch());
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(TimeOverflow::class, $result->unwrapErr());
+    }
+
+    public function testAddNegativeDurationBeforeEpoch(): void
+    {
+        $result = SystemTime::unixEpoch()->add(Duration::fromSeconds(0)->sub(Duration::fromNanoseconds(1)));
+
+        $this->assertTrue($result->isErr());
+        $this->assertInstanceOf(TimeUnderflow::class, $result->unwrapErr());
     }
 }

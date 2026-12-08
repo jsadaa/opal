@@ -4,12 +4,12 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Time\Unit;
 
-use Opal\Time\Duration;
 use Opal\Time\Exception\TimeBeforeUnixEpoch;
 use Opal\Time\Exception\TimeReversal;
 use Opal\Time\Exception\TimeUnderflow;
 use Opal\Time\SystemTime;
 use PHPUnit\Framework\TestCase;
+use Time\Duration;
 
 final class SystemTimeTest extends TestCase
 {
@@ -63,7 +63,7 @@ final class SystemTimeTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $duration = $result->unwrap();
-        $this->assertEquals(60, $duration->toSeconds());
+        $this->assertSame(60, $duration->seconds);
     }
 
     public function testDurationSinceWithNanoseconds(): void
@@ -75,7 +75,7 @@ final class SystemTimeTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $duration = $result->unwrap();
-        $this->assertEquals(1, $duration->toSeconds());
+        $this->assertSame(1, $duration->seconds);
     }
 
     public function testDurationSinceSameTime(): void
@@ -86,7 +86,7 @@ final class SystemTimeTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $duration = $result->unwrap();
-        $this->assertTrue($duration->isZero());
+        $this->assertEquals(Duration::fromSeconds(0), $duration);
     }
 
     public function testDurationSinceReverseOrder(): void
@@ -109,8 +109,8 @@ final class SystemTimeTest extends TestCase
         if ($result->isOk()) {
             $duration = $result->unwrap();
             // Should be approximately 1 second, allow some tolerance
-            $this->assertGreaterThanOrEqual(0, $duration->toSeconds());
-            $this->assertLessThanOrEqual(5, $duration->toSeconds()); // Allow up to 5 seconds tolerance
+            $this->assertGreaterThanOrEqual(0, $duration->seconds);
+            $this->assertLessThanOrEqual(5, $duration->seconds); // Allow up to 5 seconds tolerance
         } else {
             $this->assertInstanceOf(TimeReversal::class, $result->unwrapErr());
         }
@@ -129,7 +129,7 @@ final class SystemTimeTest extends TestCase
     public function testAdd(): void
     {
         $time = SystemTime::ofTimestamp(1640995200);
-        $duration = Duration::ofHours(1);
+        $duration = Duration::fromHours(1);
 
         $result = $time->add($duration);
 
@@ -141,7 +141,7 @@ final class SystemTimeTest extends TestCase
     public function testAddWithNanoseconds(): void
     {
         $time = SystemTime::ofTimestamp(1640995200);
-        $duration = Duration::of(1, 500_000_000); // 1.5 seconds
+        $duration = Duration::fromSeconds(1, 500_000_000); // 1.5 seconds
 
         $result = $time->add($duration);
 
@@ -154,7 +154,7 @@ final class SystemTimeTest extends TestCase
     public function testAddWithNanosecondOverflow(): void
     {
         $time = SystemTime::ofTimestamp(1640995200);
-        $duration = Duration::ofNanos(1_000_000_001); // 1 second + 1 nanosecond
+        $duration = Duration::fromNanoseconds(1_000_000_001); // 1 second + 1 nanosecond
 
         $result = $time->add($duration);
 
@@ -167,7 +167,7 @@ final class SystemTimeTest extends TestCase
     public function testSub(): void
     {
         $time = SystemTime::ofTimestamp(1640995200);
-        $duration = Duration::ofHours(1);
+        $duration = Duration::fromHours(1);
 
         $result = $time->sub($duration);
 
@@ -179,7 +179,7 @@ final class SystemTimeTest extends TestCase
     public function testSubWithNanoseconds(): void
     {
         $time = SystemTime::ofTimestamp(1640995201);
-        $duration = Duration::of(0, 500_000_000); // 0.5 seconds
+        $duration = Duration::fromSeconds(0, 500_000_000); // 0.5 seconds
 
         $result = $time->sub($duration);
 
@@ -192,7 +192,7 @@ final class SystemTimeTest extends TestCase
     public function testSubBeforeEpoch(): void
     {
         $epoch = SystemTime::unixEpoch();
-        $duration = Duration::ofSeconds(1);
+        $duration = Duration::fromSeconds(1);
 
         $result = $epoch->sub($duration);
 
@@ -361,18 +361,18 @@ final class SystemTimeTest extends TestCase
 
         $duration = $durationResult->unwrap();
         // Should be at least 1 millisecond but less than 1 second
-        $this->assertGreaterThanOrEqual(1_000_000, $duration->toNanos()); // At least 1ms in nanos
-        $this->assertLessThan(1_000_000_000, $duration->toNanos()); // Less than 1s in nanos
+        $this->assertGreaterThanOrEqual(Duration::fromMilliseconds(1), $duration);
+        $this->assertLessThan(Duration::fromSeconds(1), $duration);
     }
 
     public function testTimeArithmetic(): void
     {
         $baseTime = SystemTime::ofTimestamp(1640995200);
 
-        $oneSecond = Duration::ofSeconds(1);
-        $oneMinute = Duration::ofMinutes(1);
-        $oneHour = Duration::ofHours(1);
-        $oneDay = Duration::ofDays(1);
+        $oneSecond = Duration::fromSeconds(1);
+        $oneMinute = Duration::fromMinutes(1);
+        $oneHour = Duration::fromHours(1);
+        $oneDay = Duration::fromHours(1 * 24);
 
         $plusSecond = $baseTime->add($oneSecond)->unwrap();
         $this->assertEquals(1640995201, $plusSecond->seconds());
@@ -403,5 +403,17 @@ final class SystemTimeTest extends TestCase
         $epoch = SystemTime::unixEpoch();
         $this->assertTrue($now->gt($epoch));
         $this->assertTrue($epoch->le($now));
+    }
+
+    public function testAddNegativeDurationMovesBackwards(): void
+    {
+        $base = SystemTime::ofTimestamp(1640995200);
+        $minusOneAndHalf = Duration::fromSeconds(0)->sub(Duration::fromMilliseconds(1500));
+
+        $result = $base->add($minusOneAndHalf)->unwrap();
+
+        $this->assertSame(1640995198, $result->seconds());
+        $this->assertSame(500_000_000, $result->nanos());
+        $this->assertTrue($base->eq($result->sub($minusOneAndHalf)->unwrap()));
     }
 }

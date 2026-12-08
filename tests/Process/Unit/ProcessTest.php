@@ -11,9 +11,9 @@ use Opal\Process\Exception\PipelineSpawnNotAllowed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Process;
 use Opal\Process\ProcessBuilder;
-use Opal\Time\Duration;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
+use Time\Duration;
 
 class ProcessTest extends TestCase
 {
@@ -28,7 +28,7 @@ class ProcessTest extends TestCase
         $this->assertTrue($process->isOk());
         $this->assertInstanceOf(Process::class, $process->unwrap());
 
-        $output = $process->unwrap()->output(Duration::ofSeconds(5));
+        $output = $process->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertEquals("hello\n", $output->unwrap()->stdout()->toString());
     }
@@ -59,7 +59,7 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
 
-        $output = $result->unwrap()->output(Duration::ofSeconds(5));
+        $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertEquals('hello world', $output->unwrap()->stdout()->toString());
     }
@@ -72,7 +72,7 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
 
-        $output = $result->unwrap()->output(Duration::ofSeconds(5));
+        $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
 
         $path = \realpath('/tmp');
@@ -88,7 +88,7 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
 
-        $output = $result->unwrap()->output(Duration::ofSeconds(5));
+        $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertEquals("test_value\n", $output->unwrap()->stdout()->toString());
     }
@@ -102,7 +102,7 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
 
-        $output = $result->unwrap()->output(Duration::ofSeconds(5));
+        $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertEquals("ONLY_THIS=var\n", $output->unwrap()->stdout()->toString());
     }
@@ -117,7 +117,7 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
 
-        $output = $result->unwrap()->output(Duration::ofSeconds(5));
+        $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
 
         $lines = \explode("\n", \trim($output->unwrap()->stdout()->toString()));
@@ -162,7 +162,7 @@ class ProcessTest extends TestCase
             ->spawn()
             ->unwrap();
 
-        $status = $process->wait(Duration::ofSeconds(5));
+        $status = $process->wait(Duration::fromSeconds(5));
         $this->assertTrue($status->isOk());
         $this->assertTrue($status->unwrap()->isSuccess());
         $process->close();
@@ -175,7 +175,7 @@ class ProcessTest extends TestCase
             ->spawn()
             ->unwrap();
 
-        $status = $process->wait(Duration::ofMillis(50));
+        $status = $process->wait(Duration::fromMilliseconds(50));
         $this->assertTrue($status->isErr());
         $this->assertInstanceOf(ProcessTimeout::class, $status->unwrapErr());
 
@@ -237,7 +237,7 @@ class ProcessTest extends TestCase
             ->spawn()
             ->unwrap();
 
-        $output = $process->output(Duration::ofSeconds(5));
+        $output = $process->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertTrue($output->unwrap()->isSuccess());
         $this->assertEquals("output test\n", $output->unwrap()->stdout()->toString());
@@ -252,7 +252,7 @@ class ProcessTest extends TestCase
             ->spawn()
             ->unwrap();
 
-        $output = $process->output(Duration::ofMillis(100));
+        $output = $process->output(Duration::fromMilliseconds(100));
         $this->assertTrue($output->isErr());
         $this->assertInstanceOf(ProcessTimeout::class, $output->unwrapErr());
         $process->close();
@@ -265,7 +265,7 @@ class ProcessTest extends TestCase
             ->spawn()
             ->unwrap();
 
-        $output = $process->output(Duration::ofSeconds(5));
+        $output = $process->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertEquals("out\n", $output->unwrap()->stdout()->toString());
         $this->assertEquals("err\n", $output->unwrap()->stderr()->toString());
@@ -290,7 +290,7 @@ class ProcessTest extends TestCase
         }
 
         // Wait and read output
-        $process->wait(Duration::ofSeconds(5));
+        $process->wait(Duration::fromSeconds(5));
         $output = $process->readStdout();
         $this->assertTrue($output->isOk());
         $this->assertEquals('hello from stdin', $output->unwrap()->toString());
@@ -304,7 +304,7 @@ class ProcessTest extends TestCase
             ->spawn()
             ->unwrap();
 
-        $output = $process->output(Duration::ofSeconds(5));
+        $output = $process->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertTrue($output->unwrap()->isFailure());
         $this->assertEquals(42, $output->unwrap()->exitCode());
@@ -338,7 +338,7 @@ class ProcessTest extends TestCase
     {
         $result = Command::of('sleep')
             ->withArg('60')
-            ->withTimeout(Duration::ofMillis(100))
+            ->withTimeout(Duration::fromMilliseconds(100))
             ->run();
 
         $this->assertTrue($result->isErr());
@@ -421,7 +421,7 @@ class ProcessTest extends TestCase
         $this->assertTrue($result->isOk());
         $this->assertInstanceOf(Process::class, $result->unwrap());
 
-        $output = $result->unwrap()->output(Duration::ofSeconds(5));
+        $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertEquals("spawned\n", $output->unwrap()->stdout()->toString());
         $result->unwrap()->close();
@@ -482,7 +482,7 @@ class ProcessTest extends TestCase
             ->withArg('start')
             ->pipe(Command::of('sh')->withArg('-c')->withArg($script))
             ->pipe(Command::of('cat'))
-            ->withTimeout(Duration::ofSeconds(5))
+            ->withTimeout(Duration::fromSeconds(5))
             ->output();
 
         $this->assertTrue($result->isOk(), 'pipeline should not deadlock on large intermediate stderr');
@@ -493,7 +493,7 @@ class ProcessTest extends TestCase
     {
         $result = Command::of('yes')
             ->pipe(Command::of('head')->withArg('-n')->withArg('5'))
-            ->withTimeout(Duration::ofSeconds(5))
+            ->withTimeout(Duration::fromSeconds(5))
             ->output();
 
         $this->assertTrue($result->isOk());
@@ -607,7 +607,7 @@ class ProcessTest extends TestCase
         $result = $builder->spawn();
         $this->assertTrue($result->isOk());
 
-        $output = $result->unwrap()->output(Duration::ofSeconds(5));
+        $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertEquals("builder_test\n", $output->unwrap()->stdout()->toString());
         $result->unwrap()->close();

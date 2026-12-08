@@ -14,10 +14,10 @@ use Opal\Json\Json;
 use Opal\Option\Option;
 use Opal\Result\Result;
 use Opal\Tests\Filesystem\FilesystemTestTrait;
-use Opal\Time\Duration;
 use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
+use Time\Duration;
 
 final class CrossModuleFunctionalTest extends TestCase
 {
@@ -180,10 +180,10 @@ final class CrossModuleFunctionalTest extends TestCase
         $end = SystemTime::now();
         $duration = $end->durationSince($start)->unwrap();
 
-        $report = Fmt::str('Wrote {} lines in {} ns', 100, $duration->toNanos());
+        $report = Fmt::str('Wrote {} lines in {} ms', 100, \intdiv($duration->nanoseconds, 1_000_000));
 
         $this->assertTrue($report->contains('100'));
-        $this->assertTrue($duration->lt(Duration::ofSeconds(5)));
+        $this->assertLessThan(Duration::fromSeconds(5), $duration);
     }
 
     /**

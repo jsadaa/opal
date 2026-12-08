@@ -6,11 +6,12 @@ namespace Opal\Time;
 
 use Opal\Result\Result;
 use Opal\Time\Exception\DateTimeConversionFailed;
-use Opal\Time\Exception\DurationOverflow;
 use Opal\Time\Exception\TimeBeforeUnixEpoch;
 use Opal\Time\Exception\TimeOverflow;
 use Opal\Time\Exception\TimeReversal;
 use Opal\Time\Exception\TimeUnderflow;
+use Time\Duration;
+use Time\TimeException;
 
 /**
  * An immutable representation of a system time, representing a specific moment in time.
@@ -22,6 +23,9 @@ use Opal\Time\Exception\TimeUnderflow;
  * @psalm-immutable
  */
 final readonly class SystemTime {
+    private const int NANOS_PER_SECOND = 1_000_000_000;
+    private const int NANOS_PER_MICRO = 1_000;
+
     private int $seconds;
     private int $nanos;
 
@@ -59,7 +63,7 @@ final readonly class SystemTime {
         $microtime = \microtime(true);
         $seconds = (int)$microtime;
         $fractional = $microtime - (float)$seconds;
-        $nanos = (int)($fractional * (float)Duration::NANOS_PER_SECOND);
+        $nanos = (int)($fractional * (float)self::NANOS_PER_SECOND);
 
         return new self($seconds, $nanos);
     }
@@ -84,7 +88,7 @@ final readonly class SystemTime {
      */
     public static function max(): self
     {
-        return new self(\PHP_INT_MAX, Duration::NANOS_PER_SECOND - 1);
+        return new self(\PHP_INT_MAX, self::NANOS_PER_SECOND - 1);
     }
 
     /**
@@ -105,7 +109,7 @@ final readonly class SystemTime {
         }
 
         $microseconds = (int)$datetime->format('u');
-        $nanos = $microseconds * Duration::NANOS_PER_MICRO;
+        $nanos = $microseconds * self::NANOS_PER_MICRO;
 
         /** @var Result<SystemTime, TimeBeforeUnixEpoch> */
         return Result::ok(new self($timestamp, $nanos));
@@ -135,126 +139,62 @@ final readonly class SystemTime {
      * Calculates the duration between this time and an earlier time.
      *
      * @param SystemTime $earlier The earlier time
-     * @return Result<Duration, TimeReversal|DurationOverflow> The duration between the two times
+     * @return Result<Duration, TimeReversal|TimeOverflow> TimeOverflow when the gap exceeds the range of Time\Duration (about 292 years)
      */
     public function durationSince(self $earlier): Result
     {
-        if ($this->seconds > $earlier->seconds) {
-            $seconds = $this->seconds - $earlier->seconds;
-
-            if ($this->nanos >= $earlier->nanos) {
-                $nanos = $this->nanos - $earlier->nanos;
-            } else {
-                $seconds -= 1;
-                $nanos = $this->nanos + Duration::NANOS_PER_SECOND - $earlier->nanos;
-            }
-
-            /** @var Result<Duration, TimeReversal|DurationOverflow> */
-            return Duration::ofSeconds($seconds)->add(Duration::ofNanos($nanos));
+        if ($this->lt($earlier)) {
+            /** @var Result<Duration, TimeReversal|TimeOverflow> */
+            return Result::err(new TimeReversal('Second time is later than self'));
         }
 
-        if ($this->seconds === $earlier->seconds) {
-            if ($this->nanos >= $earlier->nanos) {
-                $nanos = $this->nanos - $earlier->nanos;
+        $seconds = $this->seconds - $earlier->seconds;
+        $nanos = $this->nanos - $earlier->nanos;
 
-                /** @var Result<Duration, TimeReversal|DurationOverflow> */
-                return Result::ok(Duration::ofNanos($nanos));
-            }
+        if ($nanos < 0) {
+            $seconds--;
+            $nanos += self::NANOS_PER_SECOND;
         }
 
-        /** @var Result<Duration, TimeReversal|DurationOverflow> */
-        return Result::err(new TimeReversal('Second time is later than self'));
+        try {
+            /** @var Result<Duration, TimeReversal|TimeOverflow> */
+            return Result::ok(Duration::fromSeconds($seconds, $nanos));
+        } catch (TimeException $e) {
+            /** @var Result<Duration, TimeReversal|TimeOverflow> */
+            return Result::err(new TimeOverflow($e->getMessage(), 0, $e));
+        }
     }
 
     /**
      * Returns the duration between the current time and this time.
      *
-     * @return Result<Duration, TimeReversal|DurationOverflow> The duration since this time
+     * @return Result<Duration, TimeReversal|TimeOverflow> The duration since this time
      */
     public function elapsed(): Result
     {
-        return self::now()->durationSince(new self($this->seconds, $this->nanos));
+        return self::now()->durationSince($this);
     }
 
     /**
-     * Adds a duration to this SystemTime.
+     * Adds a duration to this SystemTime. A negative duration moves the time backwards.
      *
      * @param Duration $duration The duration to add
-     * @return Result<self, TimeOverflow> A Result containing the new SystemTime or an error
+     * @return Result<self, TimeOverflow|TimeUnderflow> A Result containing the new SystemTime or an error
      */
     public function add(Duration $duration): Result
     {
-        $durationSeconds = $duration->toSeconds();
-        $durationNanos = $duration->subsecNanos();
-
-        $newNanos = $this->nanos + $durationNanos;
-        $additionalSeconds = 0;
-
-        if ($newNanos >= Duration::NANOS_PER_SECOND) {
-            $additionalSeconds = 1;
-            $newNanos -= Duration::NANOS_PER_SECOND;
-        }
-
-        $secondsAdd = self::checkedAdd($this->seconds, $durationSeconds);
-
-        if ($secondsAdd->isErr()) {
-            /** @var Result<SystemTime, TimeOverflow> */
-            return Result::err(new TimeOverflow('Overflow occurred while adding seconds'));
-        }
-
-        $newSeconds = self::checkedAdd($secondsAdd->unwrap(), $additionalSeconds);
-
-        if ($newSeconds->isErr()) {
-            /** @var Result<SystemTime, TimeOverflow> */
-            return Result::err(new TimeOverflow('Overflow occurred while adding additional seconds'));
-        }
-
-        /** @var Result<SystemTime, TimeOverflow> */
-        return Result::ok(new self($newSeconds->unwrap(), $newNanos));
+        return $this->shift($duration, 1);
     }
 
     /**
-     * Subtracts a duration from this SystemTime.
+     * Subtracts a duration from this SystemTime. A negative duration moves the time forwards.
      *
      * @param Duration $duration The duration to subtract
      * @return Result<SystemTime, TimeOverflow|TimeUnderflow> The new SystemTime or an error
      */
     public function sub(Duration $duration): Result
     {
-        $durationSeconds = $duration->toSeconds();
-        $durationNanos = $duration->subsecNanos();
-
-        $newNanos = $this->nanos - $durationNanos;
-        $additionalSeconds = 0;
-
-        if ($newNanos < 0) {
-            $additionalSeconds = -1;
-            $newNanos += Duration::NANOS_PER_SECOND;
-        }
-
-        $secondsSub = self::checkedSub($this->seconds, $durationSeconds);
-
-        if ($secondsSub->isErr()) {
-            /** @var Result<SystemTime, TimeOverflow|TimeUnderflow> */
-            return Result::err(new TimeOverflow('Underflow occurred while subtracting seconds'));
-        }
-
-        $newSeconds = self::checkedAdd($secondsSub->unwrap(), $additionalSeconds);
-
-        if ($newSeconds->isErr()) {
-            /** @var Result<SystemTime, TimeOverflow|TimeUnderflow> */
-            return Result::err(new TimeOverflow('Underflow occurred while adjusting for nanosecond underflow'));
-        }
-
-        $result = new self($newSeconds->unwrap(), $newNanos);
-
-        if ($result->lt(self::unixEpoch())) {
-            /** @var Result<SystemTime, TimeOverflow|TimeUnderflow> */
-            return Result::err(new TimeUnderflow('Result time would be before the Unix epoch'));
-        }
-
-        /** @var Result<SystemTime, TimeOverflow|TimeUnderflow> */
-        return Result::ok($result);
+        return $this->shift($duration, -1);
     }
 
     /**
@@ -335,6 +275,40 @@ final readonly class SystemTime {
     }
 
     /**
+     * @param 1|-1 $direction
+     * @return Result<self, TimeOverflow|TimeUnderflow>
+     */
+    private function shift(Duration $duration, int $direction): Result
+    {
+        $sign = $duration->negative ? -$direction : $direction;
+        $nanos = $this->nanos + $sign * $duration->nanoseconds;
+        $carry = 0;
+
+        if ($nanos >= self::NANOS_PER_SECOND) {
+            $nanos -= self::NANOS_PER_SECOND;
+            $carry = 1;
+        } elseif ($nanos < 0) {
+            $nanos += self::NANOS_PER_SECOND;
+            $carry = -1;
+        }
+
+        $seconds = self::checkedAdd($this->seconds, $sign * $duration->seconds + $carry);
+
+        if ($seconds->isErr()) {
+            /** @var Result<self, TimeOverflow|TimeUnderflow> */
+            return $seconds;
+        }
+
+        if ($seconds->unwrap() < 0) {
+            /** @var Result<self, TimeOverflow|TimeUnderflow> */
+            return Result::err(new TimeUnderflow('Result time would be before the Unix epoch'));
+        }
+
+        /** @var Result<self, TimeOverflow|TimeUnderflow> */
+        return Result::ok(new self($seconds->unwrap(), $nanos));
+    }
+
+    /**
      * @return Result<int, TimeOverflow>
      * @psalm-pure
      * @psalm-suppress ImpureMethodCall
@@ -348,21 +322,5 @@ final readonly class SystemTime {
 
         /** @var Result<int, TimeOverflow> */
         return Result::ok($a + $b);
-    }
-
-    /**
-     * @return Result<int, TimeOverflow>
-     * @psalm-pure
-     * @psalm-suppress ImpureMethodCall
-     */
-    private static function checkedSub(int $a, int $b): Result
-    {
-        if (($b > 0 && $a < \PHP_INT_MIN + $b) || ($b < 0 && $a > \PHP_INT_MAX + $b)) {
-            /** @var Result<int, TimeOverflow> */
-            return Result::err(new TimeOverflow('Overflow on subtraction'));
-        }
-
-        /** @var Result<int, TimeOverflow> */
-        return Result::ok($a - $b);
     }
 }

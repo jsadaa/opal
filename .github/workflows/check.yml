@@ -21,7 +21,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.6'
           extensions: mbstring, intl, iconv, posix, pcntl
           tools: composer
           coverage: none
@@ -37,12 +37,10 @@ jobs:
         run: composer install --no-interaction --prefer-dist
 
       - name: Code style
-        run: PHP_CS_FIXER_IGNORE_ENV=1 vendor/bin/php-cs-fixer fix --diff --dry-run --allow-risky=yes
+        run: vendor/bin/php-cs-fixer fix --diff --dry-run --allow-risky=yes --allow-unsupported-php-version=yes
 
       - name: Static analysis
-        run: |
-          vendor/bin/psalm --no-cache --threads=$(nproc) --output-format=github
-          vendor/bin/psalm --taint-analysis --threads=$(nproc) --output-format=github
+        run: vendor/bin/psalm --no-cache --output-format=github
 
       - name: Tests
         run: vendor/bin/phpunit

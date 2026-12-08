@@ -6,6 +6,7 @@ namespace Opal\Type\Integer\Exception;
 
 final class IntegerOverflow extends \OverflowException implements IntegerExceptionInterface
 {
+    /** @psalm-capabilities write-this-props */
     public function __construct()
     {
         parent::__construct('Integer overflow');

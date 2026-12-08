@@ -4,7 +4,7 @@ Thank you for your interest in contributing to Opal.
 
 ## Requirements
 
-- PHP 8.3+
+- PHP 8.6+
 - Required extensions: `mbstring`, `intl`
 - Optional extensions:
   - `iconv` — required for `Str::forceUtf8()` encoding conversion

@@ -1568,6 +1568,7 @@ final readonly class Str implements \Stringable
      * @return bool True if non-empty and every codepoint satisfies the predicate
      *
      * @psalm-suppress ImpureFunctionCall
+     * @psalm-suppress ImpureMethodCall
      */
     private function allCharsMatch(callable $predicate): bool
     {

@@ -3,7 +3,7 @@
 **Safe, expressive PHP — without the boilerplate.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-8892BF.svg)](https://www.php.net/)
+[![PHP 8.6+](https://img.shields.io/badge/PHP-8.6%2B-8892BF.svg)](https://www.php.net/)
 [![Psalm Level 1](https://img.shields.io/badge/Psalm-Level%201-brightgreen.svg)](https://psalm.dev/)
 
 > [!IMPORTANT]
@@ -135,7 +135,7 @@ Opal makes four deliberate choices. See the full [Design Documentation](./docs/d
 ## Requirements
 
 - **Unix-like OS** (Linux, macOS). Windows is not supported.
-- PHP 8.3+
+- PHP 8.6+
 - Required extensions: `ext-mbstring`, `ext-intl`
 - Optional extensions: `ext-iconv`, `ext-posix`, `ext-pcntl`
 

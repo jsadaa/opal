@@ -9,6 +9,9 @@ namespace Opal\Internal;
  */
 final class Platform
 {
+    /**
+     * @psalm-pure
+     */
     public static function ensureUnix(): void
     {
         if (\PHP_OS_FAMILY === 'Windows') {

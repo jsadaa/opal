@@ -91,7 +91,10 @@ final readonly class Json
      * @return Result<Unit, JsonValidationError> The validation result
      */
     public static function validate(string | Str $json, int $flags = 0, int $depth = 512): Result {
-        /** @var Result<Unit, JsonValidationError> */
+        /**
+         * @var Result<Unit, JsonValidationError>
+         * @psalm-suppress ImpureFunctionCall
+         */
         return \json_validate($json instanceof Str ? $json->toString() : $json, $depth, $flags)
             ? Result::ok(Unit::new())
             : Result::err(new JsonValidationError(\json_last_error_msg()));

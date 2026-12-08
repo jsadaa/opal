@@ -99,6 +99,7 @@ final readonly class Path
      */
     public function isSymLink(): bool
     {
+        /** @psalm-suppress ImpureFunctionCall */
         return \is_link($this->path);
     }
 

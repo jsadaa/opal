@@ -74,7 +74,7 @@ final readonly class Char
      */
     public function isAlphabetic(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isalpha($this->codepoint()) === true;
     }
 
@@ -83,7 +83,7 @@ final readonly class Char
      */
     public function isDigit(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isdigit($this->codepoint()) === true;
     }
 
@@ -92,7 +92,7 @@ final readonly class Char
      */
     public function isAlphanumeric(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isalnum($this->codepoint()) === true;
     }
 
@@ -101,7 +101,7 @@ final readonly class Char
      */
     public function isWhitespace(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isWhitespace($this->codepoint()) === true;
     }
 
@@ -110,7 +110,7 @@ final readonly class Char
      */
     public function isLowercase(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::islower($this->codepoint()) === true;
     }
 
@@ -119,7 +119,7 @@ final readonly class Char
      */
     public function isUppercase(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isupper($this->codepoint()) === true;
     }
 
@@ -128,7 +128,7 @@ final readonly class Char
      */
     public function isPunctuation(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::ispunct($this->codepoint()) === true;
     }
 
@@ -137,7 +137,7 @@ final readonly class Char
      */
     public function isControl(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::iscntrl($this->codepoint()) === true;
     }
 
@@ -146,7 +146,7 @@ final readonly class Char
      */
     public function isPrintable(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isprint($this->codepoint()) === true;
     }
 
@@ -155,7 +155,7 @@ final readonly class Char
      */
     public function isHexadecimal(): bool
     {
-        /** @psalm-suppress ImpureFunctionCall */
+        /** @psalm-suppress ImpureMethodCall */
         return \IntlChar::isxdigit($this->codepoint()) === true;
     }
 
@@ -194,7 +194,7 @@ final readonly class Char
     /**
      * Get the Unicode codepoint of this character
      *
-     * @psalm-suppress ImpureFunctionCall
+     * @psalm-suppress ImpureMethodCall
      */
     private function codepoint(): int
     {

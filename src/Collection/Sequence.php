@@ -410,7 +410,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
                 }
             }
             elseif (\is_iterable($item)) {
-                /** @var iterable<U> $item */
+                /**
+                 * @var iterable<U> $item
+                 * @psalm-suppress ImpureMethodCall
+                 */
                 foreach ($item as $subItem) {
                     $flattened[] = $subItem;
                 }
@@ -472,6 +475,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function insertAt(int $index, mixed $item): self
     {
+        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
         if ($index < 0 || $index > $this->size()) {
             return new self($this->collection);
         }
@@ -504,6 +508,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function removeAt(int $index): self
     {
+        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
         if ($index < 0 || $index >= $this->size()) {
             return new self($this->collection);
         }
@@ -747,11 +752,13 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function swap(int $index1, int $index2): Result
     {
+        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
         if ($index1 < 0 || $index1 >= $this->size()) {
             /** @var Result<self<T>, IndexOutOfBounds> */
             return Result::err(new IndexOutOfBounds($index1, $this->size()));
         }
 
+        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
         if ($index2 < 0 || $index2 >= $this->size()) {
             /** @var Result<self<T>, IndexOutOfBounds> */
             return Result::err(new IndexOutOfBounds($index2, $this->size()));

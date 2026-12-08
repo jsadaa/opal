@@ -6,6 +6,7 @@ namespace Opal\Json\Exception;
 
 final class JsonEncodingError extends \RuntimeException implements JsonExceptionInterface
 {
+    /** @psalm-capabilities write-this-props */
     public function __construct(string $message = 'Json encoding failed', int $code = 0, ?\Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);

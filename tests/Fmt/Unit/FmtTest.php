@@ -232,4 +232,16 @@ final class FmtTest extends TestCase
         $this->assertTrue($result->isOk());
         $this->assertSame('{literal} and value', $result->unwrap()->toString());
     }
+
+    public function testFormatDoesNotRescanInsertedValues(): void
+    {
+        $this->assertSame('a{}b: 42', Fmt::str('{name}: {}', 42, name: 'a{}b')->toString());
+        $this->assertSame('{b} X', Fmt::str('{a} {b}', a: '{b}', b: 'X')->toString());
+        $this->assertSame('{{}}', Fmt::str('{}', '{{}}')->toString());
+    }
+
+    public function testFormatKeepsUnknownNamedPlaceholder(): void
+    {
+        $this->assertSame('1 {missing}', Fmt::str('{} {missing}', 1)->toString());
+    }
 }

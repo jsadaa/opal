@@ -53,70 +53,77 @@ final readonly class Fmt
      */
     public static function tryStr(string $template, mixed ...$args): Result
     {
-        // Protect escaped braces with sentinel values (multi-null-byte sequences to avoid collision)
-        $sentinelOpen = "\x00\x00\x01";
-        $sentinelClose = "\x00\x00\x02";
-        $result = \str_replace(['{{', '}}'], [$sentinelOpen, $sentinelClose], $template);
+        /** @var list<mixed> $positionalArgs */
+        $positionalArgs = [];
+        /** @var array<string, mixed> $namedArgs */
+        $namedArgs = [];
 
-        // Replace named placeholders {name} first
         /** @psalm-suppress MixedAssignment */
         foreach ($args as $key => $value) {
-            if (\is_string($key)) {
-                $placeholder = '{' . $key . '}';
-
-                if (\str_contains($result, $placeholder)) {
-                    $resolved = self::tryResolveArg($value);
-
-                    if ($resolved === null) {
-                        /** @var Result<Str, FormatError> */
-                        return Result::err(new FormatError(
-                            \sprintf('Cannot format value of type %s: must be scalar or implement \\Stringable', \get_debug_type($value)),
-                        ));
-                    }
-
-                    $result = \str_replace($placeholder, $resolved, $result);
-                }
+            if (\is_int($key)) {
+                $positionalArgs[] = $value;
+            } else {
+                $namedArgs[$key] = $value;
             }
         }
 
-        // Replace positional placeholders {} in order
-        /** @var list<mixed> $positionalArgs */
-        $positionalArgs = \array_values(\array_filter($args, static fn(mixed $_, int | string $key): bool => \is_int($key), \ARRAY_FILTER_USE_BOTH));
         $positionalIndex = 0;
         $formatError = null;
 
+        // A single pass over the template: inserted values are never scanned for placeholders.
         /** @psalm-suppress ImpureFunctionCall */
-        $result = \preg_replace_callback('/\{\}/', static function() use ($positionalArgs, &$positionalIndex, &$formatError): string {
-            /** @var int $positionalIndex */
-            /** @var FormatError|null $formatError */
-            if ($formatError !== null) {
-                return '';
-            }
+        $result = \preg_replace_callback(
+            '/\{\{|\}\}|\{([^{}]*)\}/',
+            static function(array $match) use ($positionalArgs, $namedArgs, &$positionalIndex, &$formatError): string {
+                /** @var int $positionalIndex */
+                /** @var FormatError|null $formatError */
+                if ($formatError !== null) {
+                    return '';
+                }
 
-            if ($positionalIndex >= \count($positionalArgs)) {
-                $formatError = new FormatError(
-                    \sprintf('Not enough positional arguments: placeholder at index %d has no matching argument', $positionalIndex),
-                );
+                if ($match[0] === '{{') {
+                    return '{';
+                }
 
-                return '';
-            }
+                if ($match[0] === '}}') {
+                    return '}';
+                }
 
-            /** @psalm-suppress MixedAssignment */
-            $value = $positionalArgs[$positionalIndex];
-            $positionalIndex++;
+                $name = $match[1];
 
-            $resolved = self::tryResolveArg($value);
+                if ($name === '') {
+                    if ($positionalIndex >= \count($positionalArgs)) {
+                        $formatError = new FormatError(
+                            \sprintf('Not enough positional arguments: placeholder at index %d has no matching argument', $positionalIndex),
+                        );
 
-            if ($resolved === null) {
-                $formatError = new FormatError(
-                    \sprintf('Cannot format value of type %s: must be scalar or implement \\Stringable', \get_debug_type($value)),
-                );
+                        return '';
+                    }
 
-                return '';
-            }
+                    /** @psalm-suppress MixedAssignment */
+                    $value = $positionalArgs[$positionalIndex];
+                    $positionalIndex++;
+                } elseif (\array_key_exists($name, $namedArgs)) {
+                    /** @psalm-suppress MixedAssignment */
+                    $value = $namedArgs[$name];
+                } else {
+                    return $match[0];
+                }
 
-            return $resolved;
-        }, $result);
+                $resolved = self::tryResolveArg($value);
+
+                if ($resolved === null) {
+                    $formatError = new FormatError(
+                        \sprintf('Cannot format value of type %s: must be scalar or implement \\Stringable', \get_debug_type($value)),
+                    );
+
+                    return '';
+                }
+
+                return $resolved;
+            },
+            $template,
+        );
 
         /** @var FormatError|null $formatError */
         if ($formatError !== null) {
@@ -128,9 +135,6 @@ final readonly class Fmt
             /** @var Result<Str, FormatError> */
             return Result::err(new FormatError('Internal regex error while parsing format template'));
         }
-
-        // Restore escaped braces
-        $result = \str_replace([$sentinelOpen, $sentinelClose], ['{', '}'], $result);
 
         /** @var Result<Str, FormatError> */
         return Result::ok(Str::of($result));

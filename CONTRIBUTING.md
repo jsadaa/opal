@@ -6,10 +6,8 @@ Thank you for your interest in contributing to Opal.
 
 - PHP 8.6+
 - Required extensions: `mbstring`, `intl`
-- Optional extensions:
-  - `iconv` — required for `Str::forceUtf8()` encoding conversion
-  - `posix` — required for the Process module (signal handling)
-  - `pcntl` — required for the Process module (process control)
+- `pcntl` for `Process::kill()` and process timeouts
+- `posix` to run the test suite
 - Composer
 
 ## Setup

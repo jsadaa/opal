@@ -142,7 +142,8 @@ Opal makes four deliberate choices. See the full [Design Documentation](./docs/d
 - **Unix-like OS** (Linux, macOS). Windows is not supported.
 - PHP 8.6+
 - Required extensions: `ext-mbstring`, `ext-intl`
-- Optional extensions: `ext-iconv`, `ext-posix`, `ext-pcntl`
+- `ext-pcntl` for `Process::kill()` and process timeouts
+- CLI SAPI for `IO` and `Command` pipelines, which write to `STDOUT` and `STDERR`
 
 ## Acknowledgments
 

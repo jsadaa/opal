@@ -54,9 +54,7 @@
         "ext-intl": "*"
     },
     "suggest": {
-        "ext-iconv": "Required for Str::forceUtf8() encoding conversion",
-        "ext-posix": "Required for the Process module (signal handling)",
-        "ext-pcntl": "Required for the Process module (process control)"
+        "ext-pcntl": "Required by Process::kill() and process timeouts (SIGTERM and SIGKILL constants)"
     },
     "require-dev": {
         "phpunit/phpunit": "^12",

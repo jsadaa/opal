@@ -494,6 +494,8 @@ final class File
      * is reopened to point to the new inode; any previously held references to
      * this File object's handle are no longer valid.
      *
+     * The new file keeps the permission bits of the original, but belongs to the current user.
+     *
      * Does not guarantee durability — use {@see self::writeAtomicSync} if the data
      * must survive a crash or power loss.
      *
@@ -737,12 +739,31 @@ final class File
     private function writeAtomicWithDurability(string | Str $data, bool $sync): Result
     {
         $pathStr = $this->path->toString();
-        $tempPath = $pathStr . '.tmp.' . \uniqid();
+        $tempPath = $pathStr . '.tmp.' . \bin2hex(\random_bytes(8));
         $dataStr = $data instanceof Str ? $data->toString() : $data;
 
-        $result = @\file_put_contents($tempPath, $dataStr);
+        // Exclusive creation: a file or link planted at the temp name makes the write fail instead of being followed.
+        $temp = @\fopen($tempPath, 'xb');
 
-        if ($result === false) {
+        if ($temp === false) {
+            /** @var Result<Unit, WriteFailed> */
+            return Result::err(new WriteFailed(\sprintf(
+                'Failed to create temp file during atomic write: %s',
+                $pathStr,
+            )));
+        }
+
+        // Copy the original mode before writing, so the content is never readable with wider permissions.
+        $mode = @\fileperms($pathStr);
+
+        $written = ($mode === false || @\chmod($tempPath, $mode & 07777)) &&
+            @\fwrite($temp, $dataStr) === \strlen($dataStr) &&
+            @\fflush($temp) &&
+            (!$sync || @\fsync($temp));
+
+        \fclose($temp);
+
+        if (!$written) {
             @\unlink($tempPath);
 
             /** @var Result<Unit, WriteFailed> */
@@ -750,15 +771,6 @@ final class File
                 'Failed to write temp file during atomic write: %s',
                 $pathStr,
             )));
-        }
-
-        if ($sync) {
-            $tmpHandle = @\fopen($tempPath, 'r+');
-
-            if ($tmpHandle !== false) {
-                @\fsync($tmpHandle);
-                \fclose($tmpHandle);
-            }
         }
 
         // Close current handle before rename

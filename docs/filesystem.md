@@ -203,7 +203,7 @@ File::withOpen(
 #### Write Atomic
 
 > [!IMPORTANT]
-> Provides atomicity via temp-file + rename. Either the entire write succeeds or the original file remains unchanged. The handle is reopened after the rename.
+> Provides atomicity via temp-file + rename. Either the entire write succeeds or the original file remains unchanged. The handle is reopened after the rename. The new file keeps the permission bits of the original, but belongs to the current user.
 
 ```php
 File::withOpen(

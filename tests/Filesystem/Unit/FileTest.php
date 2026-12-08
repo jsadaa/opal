@@ -319,6 +319,22 @@ final class FileTest extends TestCase
         $file->close();
     }
 
+    public function testWriteAtomicKeepsPermissions(): void
+    {
+        $path = $this->workspace . '/atomicPermissions.txt';
+        \file_put_contents($path, 'secret');
+        \chmod($path, 0600);
+        $file = File::open($path)->unwrap();
+
+        $result = $file->writeAtomic('new secret');
+        $file->close();
+
+        \clearstatcache();
+        $this->assertTrue($result->isOk());
+        $this->assertSame(0600, \fileperms($path) & 0777);
+        $this->assertSame([], \glob($path . '.tmp.*'));
+    }
+
     public function testWriteAtomicSyncWithStr(): void
     {
         $path = $this->workspace . '/atomicSyncStrTest.txt';

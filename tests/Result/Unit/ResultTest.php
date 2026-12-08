@@ -422,6 +422,14 @@ final class ResultTest extends TestCase
         $this->assertSame('error', $flat->unwrapErr());
     }
 
+    public function testFlattenKeepsErrHoldingAResult(): void
+    {
+        $flat = Result::err(Result::ok(5))->flatten();
+
+        $this->assertTrue($flat->isErr());
+        $this->assertTrue($flat->unwrapErr()->isOk());
+    }
+
     public function testFlattenOnlyOneLevel(): void
     {
         $flat = Result::ok(Result::ok(Result::ok(42)))->flatten();

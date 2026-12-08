@@ -342,7 +342,8 @@ final readonly class Result
         $value = $this->value;
         $unwrapped = $value->unwrap();
 
-        return $unwrapped instanceof self ? $unwrapped : self::err($unwrapped);
+        // An Err never becomes Ok: only a nested Err is unwrapped.
+        return $unwrapped instanceof self && $unwrapped->isErr() ? $unwrapped : $this;
     }
 
     /**

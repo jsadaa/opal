@@ -55,7 +55,7 @@ final readonly class IO
     }
 
     /**
-     * Strips the line break. Reads with fgets() : no history nor arrow keys,
+     * Strips the line break. Reads with fgets(): no history nor arrow keys,
      * but the same behavior on every PHP build, with or without the readline extension.
      *
      * @return Result<Str, ReadFailed>

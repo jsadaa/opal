@@ -37,24 +37,22 @@ final readonly class Metadata
 
         $stat = @\lstat($pathStr);
 
-        if ($stat === false) {
-            if (!\file_exists($pathStr) && !\is_link($pathStr)) {
-                return Result::err(new FileNotFound(\sprintf('Path does not exist: %s', $pathStr)));
-            }
-
-            return Result::err(new InvalidMetadata(\sprintf('Failed to read metadata for: %s', $pathStr)));
+        if ($stat !== false) {
+            /** @psalm-suppress ArgumentTypeCoercion lstat() timestamps are always >= 0 */
+            return Result::ok(new self(
+                $path,
+                FileType::fromMode($stat['mode']),
+                Permissions::from($stat['mode'] & 07777),
+                $stat['size'],
+                SystemTime::fromTimestamp($stat['mtime']),
+                SystemTime::fromTimestamp($stat['atime']),
+                SystemTime::fromTimestamp($stat['ctime']),
+            ));
         }
 
-        /** @psalm-suppress ArgumentTypeCoercion lstat() timestamps are always >= 0 */
-        return Result::ok(new self(
-            $path,
-            FileType::fromMode($stat['mode']),
-            Permissions::from($stat['mode'] & 07777),
-            $stat['size'],
-            SystemTime::fromTimestamp($stat['mtime']),
-            SystemTime::fromTimestamp($stat['atime']),
-            SystemTime::fromTimestamp($stat['ctime']),
-        ));
+        return Result::err(!\file_exists($pathStr) && !\is_link($pathStr)
+            ? new FileNotFound(\sprintf('Path does not exist: %s', $pathStr))
+            : new InvalidMetadata(\sprintf('Failed to read metadata for: %s', $pathStr)));
     }
 
     public function path(): Path

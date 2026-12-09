@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Directory::rename()`, `Path::join()` and `Path::stripPrefix()` accept `string|Path`, and `IO::readLine()` and `Str::wrap()` accept `Str|string`, like the rest of Opal.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 - `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
+- `Sequence` no longer checks at runtime that its indexes and counts are not negative: Psalm checks their `int<0, max>`, and a negative value is outside the contract.
 
 ### Removed
 

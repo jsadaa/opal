@@ -72,15 +72,6 @@ final class SequenceRemovalTest extends TestCase
         $this->assertSame(['singleton'], $seq->toArray());
     }
 
-    public function testRemoveWithNegativeIndexReturnsUnchangedSequence(): void
-    {
-        $seq = Sequence::of(1, 2, 3);
-        $otherSequence = $seq->removeAt(-1);
-
-        $this->assertSame([1, 2, 3], $otherSequence->toArray());
-        $this->assertSame([1, 2, 3], $seq->toArray());
-    }
-
     public function testRemoveWithOutOfBoundsIndexReturnsUnchangedSequence(): void
     {
         $seq = Sequence::of(1, 2, 3);

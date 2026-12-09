@@ -389,7 +389,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Returns the sequence unchanged if $index is outside [0, size()].
+     * Returns the sequence unchanged if $index > size().
      *
      * @param int<0, max> $index
      * @param T $item
@@ -397,8 +397,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function insertAt(int $index, mixed $item): self
     {
-        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
-        if ($index < 0 || $index > $this->size()) {
+        if ($index > $this->size()) {
             return new self($this->collection);
         }
 
@@ -428,8 +427,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function removeAt(int $index): self
     {
-        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
-        if ($index < 0 || $index >= $this->size()) {
+        if ($index >= $this->size()) {
             return new self($this->collection);
         }
 
@@ -557,10 +555,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function truncate(int $size): self
     {
-        if ($size <= 0) {
-            return new self([]);
-        }
-
         return new self(\array_slice($this->collection, 0, $size));
     }
 
@@ -614,8 +608,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function take(int $count): self
     {
-        $count = \max($count, 0);
-
         return new self(\array_slice($this->collection, 0, $count));
     }
 
@@ -625,8 +617,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function skip(int $count): self
     {
-        $count = \max($count, 0);
-
         return new self(\array_slice($this->collection, $count));
     }
 
@@ -637,13 +627,11 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function swap(int $index1, int $index2): Result
     {
-        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
-        if ($index1 < 0 || $index1 >= $this->size()) {
+        if ($index1 >= $this->size()) {
             return Result::err(new IndexOutOfBounds($index1, $this->size()));
         }
 
-        /** @psalm-suppress DocblockTypeContradiction Runtime guard for negative indexes */
-        if ($index2 < 0 || $index2 >= $this->size()) {
+        if ($index2 >= $this->size()) {
             return Result::err(new IndexOutOfBounds($index2, $this->size()));
         }
 

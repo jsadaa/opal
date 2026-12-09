@@ -64,14 +64,6 @@ final class SequenceAccessTest extends TestCase
         $this->assertTrue($option->isNone());
     }
 
-    public function testGetItemWithNegativeIndex(): void
-    {
-        $seq = Sequence::of(1, 2, 3);
-        $option = $seq->get(-1);
-
-        $this->assertTrue($option->isNone());
-    }
-
     public function testGetObjectItem(): void
     {
         $obj1 = new \stdClass();

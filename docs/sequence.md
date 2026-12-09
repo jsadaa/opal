@@ -65,7 +65,7 @@ The element type is checked by Psalm only, not at runtime: keep a Sequence to on
 | Method | Returns | Notes |
 | --- | --- | --- |
 | `add(T $x)` | `Sequence<T>` | At the end. |
-| `insertAt(int $i, T $x)` | `Sequence<T>` | `$i = size()` appends. Unchanged if `$i` is outside `[0, size()]`. |
+| `insertAt(int $i, T $x)` | `Sequence<T>` | `$i = size()` appends. Unchanged if `$i > size()`. |
 | `removeAt(int $i)` | `Sequence<T>` | Unchanged if out of bounds. |
 | `swap(int $a, int $b)` | `Result<Sequence<T>, IndexOutOfBounds>` | `Err` if an index is out of bounds. |
 | `resize(int $n, T $fill)` | `Sequence<T>` | Truncates to `$n`, or pads with `$fill`. |

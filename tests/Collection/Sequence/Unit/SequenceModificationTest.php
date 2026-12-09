@@ -95,14 +95,6 @@ final class SequenceModificationTest extends TestCase
         $this->assertSame(['first'], $newSequence->toArray());
     }
 
-    public function testInsertAtNegativeIndexReturnsUnchanged(): void
-    {
-        $seq = Sequence::of(1, 2, 3);
-        $newSequence = $seq->insertAt(-1, 0);
-
-        $this->assertSame([1, 2, 3], $newSequence->toArray());
-    }
-
     public function testInsertAtIndexBeyondEndReturnsUnchanged(): void
     {
         $seq = Sequence::of(1, 2);
@@ -590,14 +582,6 @@ final class SequenceModificationTest extends TestCase
             $obj1,
             $swapped->get(1)->match(static fn($v) => $v, static fn() => null),
         );
-    }
-
-    public function testSwapOutOfBoundsNegativeIndex(): void
-    {
-        $seq = Sequence::of(1, 2, 3)->swap(-1, 1);
-
-        $this->assertTrue($seq->isErr());
-        $this->assertInstanceOf(IndexOutOfBounds::class, $seq->unwrapErr());
     }
 
     public function testSwapOutOfBoundsIndexTooLarge(): void

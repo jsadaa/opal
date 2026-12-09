@@ -17,7 +17,7 @@ final class StrAccessTest extends TestCase
         $substr = $str->getRange(0, 2);
 
         $this->assertTrue($substr->isSome());
-        $value = $substr->unwrapOr(null);
+        $value = $substr->unwrap();
         $this->assertInstanceOf(Str::class, $value);
         $this->assertSame('He', $value->toString());
     }
@@ -28,7 +28,7 @@ final class StrAccessTest extends TestCase
         $substr = $str->getRange(0, 3);
 
         $this->assertTrue($substr->isSome());
-        $value = $substr->unwrapOr(null);
+        $value = $substr->unwrap();
         $this->assertSame('Hél', $value->toString());
     }
 
@@ -38,12 +38,12 @@ final class StrAccessTest extends TestCase
         $substr = $str->getRange(6, 1);
 
         $this->assertTrue($substr->isSome());
-        $value = $substr->unwrapOr(null);
+        $value = $substr->unwrap();
         $this->assertSame('🌍', $value->toString());
 
         $substr2 = $str->getRange(8, 2);
         $this->assertTrue($substr2->isSome());
-        $value2 = $substr2->unwrapOr(null);
+        $value2 = $substr2->unwrap();
         $this->assertSame('你好', $value2->toString());
     }
 
@@ -67,7 +67,7 @@ final class StrAccessTest extends TestCase
         $substr = $str->getRange(2, 3);
 
         $this->assertTrue($substr->isSome());
-        $value = $substr->unwrapOr(null);
+        $value = $substr->unwrap();
         $this->assertSame('llo', $value->toString());
     }
 

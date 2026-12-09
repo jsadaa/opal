@@ -19,10 +19,10 @@ final class StrSplittingTest extends TestCase
         $this->assertInstanceOf(Sequence::class, $parts);
         $this->assertSame(3, $parts->size());
 
-        $this->assertInstanceOf(Str::class, $parts->get(0)->unwrapOr(null));
+        $this->assertInstanceOf(Str::class, $parts->get(0)->unwrap());
 
         foreach (['apple', 'banana', 'cherry'] as $index => $expected) {
-            $part = $parts->get($index)->unwrapOr(null);
+            $part = $parts->get($index)->unwrap();
 
             $this->assertSame($expected, $part->toString());
         }
@@ -36,7 +36,7 @@ final class StrSplittingTest extends TestCase
         $this->assertSame(3, $parts->size());
 
         foreach (['apple', 'banana', 'cherry'] as $index => $expected) {
-            $part = $parts->get($index)->unwrapOr(null);
+            $part = $parts->get($index)->unwrap();
 
             $this->assertSame($expected, $part->toString());
         }
@@ -49,7 +49,7 @@ final class StrSplittingTest extends TestCase
 
         $this->assertSame(1, $parts->size());
 
-        $first = $parts->get(0)->unwrapOr(null);
+        $first = $parts->get(0)->unwrap();
 
         $this->assertSame('Hello world', $first->toString());
     }
@@ -71,7 +71,7 @@ final class StrSplittingTest extends TestCase
         $this->assertSame(5, $parts->size());
 
         foreach (['H', 'e', 'l', 'l', 'o'] as $index => $expected) {
-            $part = $parts->get($index)->unwrapOr(null);
+            $part = $parts->get($index)->unwrap();
 
             $this->assertSame($expected, $part->toString());
         }
@@ -145,7 +145,7 @@ final class StrSplittingTest extends TestCase
         $this->assertSame(4, $parts->size());
 
         foreach (['Hello', 'world', 'test', 'string'] as $index => $expected) {
-            $part = $parts->get($index)->unwrapOr(null);
+            $part = $parts->get($index)->unwrap();
 
             $this->assertSame($expected, $part->toString());
         }
@@ -159,7 +159,7 @@ final class StrSplittingTest extends TestCase
         $this->assertSame(3, $parts->size());
 
         foreach (['Hello', 'world', 'test'] as $index => $expected) {
-            $part = $parts->get($index)->unwrapOr(null);
+            $part = $parts->get($index)->unwrap();
 
             $this->assertSame($expected, $part->toString());
         }
@@ -173,7 +173,7 @@ final class StrSplittingTest extends TestCase
         $this->assertSame(3, $parts->size());
 
         foreach (['Hello', '😀', 'Test'] as $index => $expected) {
-            $part = $parts->get($index)->unwrapOr(null);
+            $part = $parts->get($index)->unwrap();
 
             $this->assertSame($expected, $part->toString());
         }
@@ -202,8 +202,8 @@ final class StrSplittingTest extends TestCase
 
         $this->assertSame(2, $parts->size());
 
-        $first = $parts->get(0)->unwrapOr(null);
-        $second = $parts->get(1)->unwrapOr(null);
+        $first = $parts->get(0)->unwrap();
+        $second = $parts->get(1)->unwrap();
 
         $this->assertSame('hello', $first->toString());
         $this->assertSame('world', $second->toString());

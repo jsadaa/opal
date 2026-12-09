@@ -6,6 +6,7 @@ namespace Opal\Tests\Type\Str\Unit;
 
 use Opal\Type\Str;
 use Opal\Type\Str\Exception\InvalidSourceCharacters;
+use Opal\Type\Str\Exception\UnknownEncoding;
 use PHPUnit\Framework\TestCase;
 
 final class StrCreationTest extends TestCase
@@ -80,6 +81,21 @@ final class StrCreationTest extends TestCase
             $this->assertInstanceOf(InvalidSourceCharacters::class, $result->unwrapErr(), $encoding);
             $this->assertSame("String is not valid $encoding", $result->unwrapErr()->getMessage());
         }
+    }
+
+    public function testForceUtf8WithUnknownEncodingReturnsUnknownEncoding(): void
+    {
+        foreach (["caf\xE9", ''] as $value) {
+            $result = Str::of($value)->forceUtf8('FOO-BAR');
+
+            $this->assertInstanceOf(UnknownEncoding::class, $result->unwrapErr());
+            $this->assertSame('Unknown encoding: FOO-BAR', $result->unwrapErr()->getMessage());
+        }
+    }
+
+    public function testForceUtf8AcceptsEncodingAlias(): void
+    {
+        $this->assertSame('café', Str::of("caf\xE9")->forceUtf8('latin1')->unwrap()->toString());
     }
 
     public function testCreateStrFromUtf8WithBom(): void

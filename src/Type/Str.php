@@ -14,6 +14,7 @@ use Opal\Type\Str\Exception\InvalidUTF8Sequences;
 use Opal\Type\Str\Exception\NormalizationError;
 use Opal\Type\Str\Exception\ParseError;
 use Opal\Type\Str\Exception\RegexError;
+use Opal\Type\Str\Exception\UnknownEncoding;
 
 /**
  * Immutable UTF-8 string. Sizes and positions count code points, not grapheme clusters.
@@ -1171,9 +1172,10 @@ final readonly class Str implements \Stringable
      * Without $sourceEncoding, detects among UTF-8, ASCII, ISO-8859-1, Windows-1252, ISO-8859-15,
      * Windows-1251, ISO-8859-2, ISO-8859-5, ISO-8859-9, Shift_JIS and GB2312. Strips a UTF-8 BOM.
      * Err(InvalidSourceCharacters) when the string is not valid in the source encoding: nothing is replaced silently.
+     * Err(UnknownEncoding) when mbstring does not know $sourceEncoding.
      *
      * @param non-empty-string|null $sourceEncoding
-     * @return Result<Str, InvalidSourceCharacters|InvalidUTF8Sequences>
+     * @return Result<Str, InvalidSourceCharacters|InvalidUTF8Sequences|UnknownEncoding>
      * @psalm-suppress ImpureMethodCall
      */
     public function forceUtf8(?string $sourceEncoding = null): Result
@@ -1209,6 +1211,20 @@ final readonly class Str implements \Stringable
     private static function isUtf8(string $value): bool
     {
         return \mb_check_encoding($value, self::UTF8);
+    }
+
+    /**
+     * mbstring has no query that answers without throwing: an unknown name raises a ValueError.
+     *
+     * @psalm-pure
+     */
+    private static function isKnownEncoding(string $name): bool
+    {
+        try {
+            return \mb_check_encoding('', $name);
+        } catch (\ValueError) {
+            return false;
+        }
     }
 
     /** @psalm-pure */
@@ -1294,12 +1310,16 @@ final readonly class Str implements \Stringable
 
     /**
      * @param non-empty-string|null $sourceEncoding
-     * @return Result<string, InvalidSourceCharacters|InvalidUTF8Sequences>
+     * @return Result<string, InvalidSourceCharacters|InvalidUTF8Sequences|UnknownEncoding>
      */
     private function encode(
         string $value,
         ?string $sourceEncoding = null,
     ): Result {
+        if ($sourceEncoding !== null && !self::isKnownEncoding($sourceEncoding)) {
+            return Result::err(new UnknownEncoding(\sprintf('Unknown encoding: %s', $sourceEncoding)));
+        }
+
         if ($value === '') {
             return Result::ok('');
         }

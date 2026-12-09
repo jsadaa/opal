@@ -208,4 +208,44 @@ final class IntegerBasicOperationsTest extends TestCase
         $zero = Integer::from(0);
         $this->assertSame(-1, $zero->not()->toInt());
     }
+
+    public function testAnd(): void
+    {
+        $a = Integer::from(0b1010);
+
+        $this->assertSame(0b1000, $a->and(0b1100)->toInt());
+        $this->assertSame(0b1000, $a->and(Integer::from(0b1100))->toInt());
+    }
+
+    public function testOr(): void
+    {
+        $a = Integer::from(0b1010);
+
+        $this->assertSame(0b1110, $a->or(0b1100)->toInt());
+        $this->assertSame(0b1110, $a->or(Integer::from(0b1100))->toInt());
+    }
+
+    public function testXor(): void
+    {
+        $a = Integer::from(0b1010);
+
+        $this->assertSame(0b0110, $a->xor(0b1100)->toInt());
+        $this->assertSame(0b0110, $a->xor(Integer::from(0b1100))->toInt());
+    }
+
+    public function testLeftShift(): void
+    {
+        $a = Integer::from(0b1010);
+
+        $this->assertSame(0b101000, $a->leftShift(2)->toInt());
+        $this->assertSame(0b101000, $a->leftShift(Integer::from(2))->toInt());
+    }
+
+    public function testRightShift(): void
+    {
+        $a = Integer::from(0b1010);
+
+        $this->assertSame(0b101, $a->rightShift(1)->toInt());
+        $this->assertSame(0b101, $a->rightShift(Integer::from(1))->toInt());
+    }
 }

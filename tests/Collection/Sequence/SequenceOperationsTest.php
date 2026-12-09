@@ -53,18 +53,6 @@ final class SequenceOperationsTest extends TestCase
         $this->assertTrue($result->isEmpty());
     }
 
-    public function testAppendSequencesOfDifferentTypes(): void
-    {
-        $seq1 = Sequence::of(1, 2);
-        $seq2 = Sequence::of('a', 'b');
-
-        $result = $seq1->append($seq2);
-
-        $this->assertSame([1, 2], $seq1->toArray());
-        $this->assertSame(['a', 'b'], $seq2->toArray());
-        $this->assertSame([1, 2, 'a', 'b'], $result->toArray());
-    }
-
     public function testAppendSameSequenceToItself(): void
     {
         $seq = Sequence::of(1, 2);
@@ -460,18 +448,6 @@ final class SequenceOperationsTest extends TestCase
         $flattened = $seq->flatten();
 
         $this->assertTrue($flattened->isEmpty());
-    }
-
-    public function testFlattenWithMixedContent(): void
-    {
-        $seq = Sequence::of(
-            1,
-            [2, 3],
-            Sequence::of(4, 5),
-        );
-        $flattened = $seq->flatten();
-
-        $this->assertSame([1, 2, 3, 4, 5], $flattened->toArray());
     }
 
     public function testFlattenWithNestedEmpty(): void

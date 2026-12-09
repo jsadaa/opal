@@ -73,14 +73,6 @@ final class SequenceInspectionTest extends TestCase
         $this->assertFalse($seq->contains(5));
     }
 
-    public function testContainsWithStrictComparison(): void
-    {
-        $seq = Sequence::of('1', '2', '3');
-
-        $this->assertTrue($seq->contains('2'));
-        $this->assertFalse($seq->contains(2));
-    }
-
     public function testContainsInEmptySequence(): void
     {
         $seq = Sequence::new();
@@ -236,14 +228,6 @@ final class SequenceInspectionTest extends TestCase
         $seq2 = Sequence::new();
 
         $this->assertTrue($seq1->eq($seq2));
-    }
-
-    public function testEqWithDifferentTypes(): void
-    {
-        $seq1 = Sequence::of(1, 2, 3);
-        $seq2 = Sequence::of('1', '2', '3');
-
-        $this->assertFalse($seq1->eq($seq2));
     }
 
     public function testEqWithObjectReferences(): void

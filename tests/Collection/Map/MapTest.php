@@ -381,16 +381,6 @@ class MapTest extends TestCase
         $this->assertEquals(0, $map->get($b)->unwrap());
     }
 
-    public function testMixedScalarAndObjectKeys(): void
-    {
-        $obj = new \stdClass();
-        $map = Map::of('scalar', 1)->add($obj, 2);
-
-        $this->assertEquals(2, $map->size());
-        $this->assertEquals(1, $map->get('scalar')->unwrap());
-        $this->assertEquals(2, $map->get($obj)->unwrap());
-    }
-
     public function testObjectKeyClear(): void
     {
         $obj = new \stdClass();

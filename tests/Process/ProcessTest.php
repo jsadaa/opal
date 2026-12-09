@@ -16,6 +16,7 @@ use Opal\Process\Process;
 use Opal\Process\ProcessBuilder;
 use Opal\Process\StreamDescriptor;
 use Opal\Tests\RunsPhpTrait;
+use Opal\Time\Instant;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 use Time\Duration;
@@ -556,6 +557,39 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $this->assertTrue($result->unwrap()->isFailure());
+    }
+
+    public function testPipelineStageThatCannotStart(): void
+    {
+        $start = Instant::now();
+
+        $result = Command::from('sleep')
+            ->withArg('60')
+            ->pipe(Command::from('opal-no-such-command'))
+            ->run();
+
+        $this->assertInstanceOf(ProcessSpawnFailed::class, $result->unwrapErr());
+        // close() waits for the program to end: returning this fast means the first stage was killed.
+        $this->assertTrue($start->elapsed() < Duration::fromSeconds(5));
+    }
+
+    public function testPipelineKeepsIntermediateStderrRedirection(): void
+    {
+        $tmpFile = \tempnam(\sys_get_temp_dir(), 'opal_test_');
+
+        try {
+            $result = Command::from('sh')
+                ->withArg('-c')
+                ->withArg('echo out; echo err >&2')
+                ->errorToFile($tmpFile)
+                ->pipe(Command::from('cat'))
+                ->output();
+
+            $this->assertSame("out\n", $result->unwrap()->toString());
+            $this->assertSame("err\n", \file_get_contents($tmpFile));
+        } finally {
+            @\unlink($tmpFile);
+        }
     }
 
     // An intermediate stage writes its stderr to the stderr of the PHP process: run these pipelines in their

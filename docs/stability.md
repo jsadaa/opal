@@ -17,6 +17,6 @@ v1.0 will lock the API: after it, a breaking change needs a major version.
 
 ## Using Opal during v0
 
-- Pin an exact version (`opal/opal-std:0.1.0`), not a caret range. Opal is not on Packagist yet: see the [installation steps](../README.md#installation).
+- Pin an exact version, not a caret range. Opal is not on Packagist yet and has no release: see the [installation steps](../README.md#installation).
 - Read the [CHANGELOG](../CHANGELOG.md) before upgrading.
 - Report bugs, missing use cases and awkward APIs on [GitHub Issues](https://github.com/jsadaa/opal/issues).

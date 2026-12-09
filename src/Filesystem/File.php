@@ -51,31 +51,25 @@ final class File
      */
     public static function open(string | Path $path, OpenMode $mode = OpenMode::Read): Result
     {
-        $path = Path::from($path);
-        $pathStr = $path->toString();
+        return self::regularFile(Path::from($path))
+            ->flatMap(static function(Path $path) use ($mode): Result {
+                $pathStr = $path->toString();
 
-        if (!\file_exists($pathStr)) {
-            return Result::err(new FileNotFound(\sprintf('File not found: %s', $pathStr)));
-        }
+                if (!\is_readable($pathStr) || ($mode === OpenMode::ReadWrite && !\is_writable($pathStr))) {
+                    return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
+                }
 
-        if (!\is_file($pathStr)) {
-            return Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $pathStr)));
-        }
+                $handle = @\fopen($pathStr, self::fopenMode($mode));
 
-        if (!\is_readable($pathStr) || ($mode === OpenMode::ReadWrite && !\is_writable($pathStr))) {
-            return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
-        }
+                if ($handle !== false) {
+                    return Result::ok(new self($handle, $path, $mode));
+                }
 
-        $handle = @\fopen($pathStr, self::fopenMode($mode));
-
-        if ($handle !== false) {
-            return Result::ok(new self($handle, $path, $mode));
-        }
-
-        // The checks above passed but fopen() failed (ACL, lock, race): go by its message.
-        return Result::err(\stripos(\error_get_last()['message'] ?? '', 'permission denied') !== false
-            ? new PermissionDenied(\sprintf('Permission denied: %s', $pathStr))
-            : new FileNotFound(\sprintf('Failed to open file: %s', $pathStr)));
+                // The checks above passed but fopen() failed (ACL, lock, race): go by its message.
+                return Result::err(\stripos(\error_get_last()['message'] ?? '', 'permission denied') !== false
+                    ? new PermissionDenied(\sprintf('Permission denied: %s', $pathStr))
+                    : new FileNotFound(\sprintf('Failed to open file: %s', $pathStr)));
+            });
     }
 
     /**
@@ -107,24 +101,12 @@ final class File
      */
     public static function copy(string | Path $source, string | Path $destination): Result
     {
-        $sourcePath = Path::from($source);
-        $destPath = Path::from($destination);
-        $sourceStr = $sourcePath->toString();
-        $destStr = $destPath->toString();
+        $destStr = (string) $destination;
 
-        if (!\file_exists($sourceStr)) {
-            return Result::err(new FileNotFound(\sprintf('Source file does not exist: %s', $sourceStr)));
-        }
-
-        if (!\is_file($sourceStr)) {
-            return Result::err(new InvalidFileType(\sprintf('Source is not a regular file: %s', $sourceStr)));
-        }
-
-        if (!@\copy($sourceStr, $destStr)) {
-            return Result::err(new WriteFailed(\sprintf('Failed to copy %s to %s', $sourceStr, $destStr)));
-        }
-
-        return Result::ok(Unit::new());
+        return self::regularFile(Path::from($source))
+            ->flatMap(static fn(Path $source): Result => @\copy($source->toString(), $destStr)
+                ? Result::ok(Unit::new())
+                : Result::err(new WriteFailed(\sprintf('Failed to copy %s to %s', $source, $destStr))));
     }
 
     /**
@@ -134,46 +116,37 @@ final class File
      */
     public static function rename(string | Path $source, string | Path $dest): Result
     {
-        $sourcePath = Path::from($source);
-        $destPath = Path::from($dest);
+        $destStr = (string) $dest;
 
-        if (!$sourcePath->exists()) {
-            return Result::err(new FileNotFound(\sprintf('Source file does not exist: %s', $sourcePath->toString())));
-        }
+        return self::regularFile(Path::from($source))
+            ->flatMap(static function(Path $source) use ($destStr): Result {
+                $sourceStr = $source->toString();
 
-        if (!$sourcePath->isFile()) {
-            return Result::err(new InvalidFileType(\sprintf('Source file is not a file: %s', $sourcePath->toString())));
-        }
+                if (@\rename($sourceStr, $destStr)) {
+                    return Result::ok(Unit::new());
+                }
 
-        if (@\rename($sourcePath->toString(), $destPath->toString())) {
-            return Result::ok(Unit::new());
-        }
-
-        return Result::err(ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())
-            ? new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourcePath->toString(), $destPath->toString()))
-            : new RenameFailed(\sprintf('Failed to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
+                return Result::err(ParentDirectory::deniesWrite($sourceStr) || ParentDirectory::deniesWrite($destStr)
+                    ? new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourceStr, $destStr))
+                    : new RenameFailed(\sprintf('Failed to rename file: %s to %s', $sourceStr, $destStr)));
+            });
     }
 
     /** @return Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
     public static function remove(string | Path $path): Result
     {
-        $path = Path::from($path);
+        return self::regularFile(Path::from($path))
+            ->flatMap(static function(Path $path): Result {
+                $pathStr = $path->toString();
 
-        if (!$path->exists()) {
-            return Result::err(new FileNotFound(\sprintf('File does not exist: %s', $path)));
-        }
+                if (@\unlink($pathStr)) {
+                    return Result::ok(Unit::new());
+                }
 
-        if (!$path->isFile()) {
-            return Result::err(new InvalidFileType(\sprintf('Path is not a file: %s', $path)));
-        }
-
-        if (@\unlink($path->toString())) {
-            return Result::ok(Unit::new());
-        }
-
-        return Result::err(ParentDirectory::deniesWrite($path->toString())
-            ? new PermissionDenied(\sprintf('Permission denied to remove file: %s', $path))
-            : new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
+                return Result::err(ParentDirectory::deniesWrite($pathStr)
+                    ? new PermissionDenied(\sprintf('Permission denied to remove file: %s', $pathStr))
+                    : new RemoveFailed(\sprintf('Failed to remove file: %s', $pathStr)));
+            });
     }
 
     /** @return Result<Unit, PermissionDenied> */
@@ -189,23 +162,14 @@ final class File
     /** @return Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
     public static function readString(string | Path $path): Result
     {
-        $pathStr = (string) $path;
+        return self::regularFile(Path::from($path))
+            ->flatMap(static function(Path $path): Result {
+                $content = @\file_get_contents($path->toString());
 
-        if (!\file_exists($pathStr)) {
-            return Result::err(new FileNotFound(\sprintf('File not found: %s', $pathStr)));
-        }
-
-        if (!\is_file($pathStr)) {
-            return Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $pathStr)));
-        }
-
-        $content = @\file_get_contents($pathStr);
-
-        if ($content === false) {
-            return Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $pathStr)));
-        }
-
-        return Result::ok(Str::from($content));
+                return $content === false
+                    ? Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $path)))
+                    : Result::ok(Str::from($content));
+            });
     }
 
     /**
@@ -528,6 +492,16 @@ final class File
         $this->handle = $temp;
 
         return Result::ok(Unit::new());
+    }
+
+    /** @return Result<Path, FileNotFound|InvalidFileType> */
+    private static function regularFile(Path $path): Result
+    {
+        return match (true) {
+            !$path->exists() => Result::err(new FileNotFound(\sprintf('File not found: %s', $path))),
+            !$path->isFile() => Result::err(new InvalidFileType(\sprintf('Not a regular file: %s', $path))),
+            default => Result::ok($path),
+        };
     }
 
     /**

@@ -67,33 +67,18 @@ final readonly class Directory
     /** @return Result<Unit, RemoveFailed|DirectoryNotEmpty|DirectoryNotFound|InvalidFileType> */
     public static function remove(string | Path $path): Result
     {
-        $pathObj = Path::from($path);
+        return self::directory(Path::from($path))
+            ->flatMap(static function(Path $path): Result {
+                $entries = @\scandir($path->toString());
 
-        if (!$pathObj->exists()) {
-            return Result::err(new DirectoryNotFound(\sprintf('Directory does not exist: %s', $pathObj->toString())));
-        }
-
-        if (!$pathObj->isDir()) {
-            return Result::err(new InvalidFileType(\sprintf('Path is not a directory: %s', $pathObj->toString())));
-        }
-
-        $entries = @\scandir($pathObj->toString());
-
-        if ($entries === false) {
-            return Result::err(new RemoveFailed(\sprintf('Failed to check directory contents: %s', $pathObj->toString())));
-        }
-
-        if (\count($entries) > 2) {
-            return Result::err(new DirectoryNotEmpty(\sprintf('Directory is not empty: %s', $pathObj->toString())));
-        }
-
-        $result = @\rmdir($pathObj->toString());
-
-        if ($result === false) {
-            return Result::err(new RemoveFailed(\sprintf('Failed to remove directory: %s', $pathObj->toString())));
-        }
-
-        return Result::ok(Unit::new());
+                return match (true) {
+                    $entries === false => Result::err(new RemoveFailed(\sprintf('Failed to check directory contents: %s', $path))),
+                    \count($entries) > 2 => Result::err(new DirectoryNotEmpty(\sprintf('Directory is not empty: %s', $path))),
+                    default => @\rmdir($path->toString())
+                        ? Result::ok(Unit::new())
+                        : Result::err(new RemoveFailed(\sprintf('Failed to remove directory: %s', $path))),
+                };
+            });
     }
 
     /**
@@ -105,21 +90,10 @@ final readonly class Directory
     public static function removeAll(string | Path $path): Result
     {
         $path = Path::from($path);
-        $pathStr = $path->toString();
 
-        if (\is_link($pathStr)) {
-            return self::removeEntry($pathStr);
-        }
-
-        if (!\file_exists($pathStr)) {
-            return Result::err(new DirectoryNotFound(\sprintf('Directory does not exist: %s', $pathStr)));
-        }
-
-        if (!\is_dir($pathStr)) {
-            return Result::err(new InvalidFileType(\sprintf('Path is not a directory: %s', $pathStr)));
-        }
-
-        return self::removeTree($pathStr);
+        return $path->isSymLink()
+            ? self::removeEntry($path->toString())
+            : self::directory($path)->flatMap(static fn(Path $path): Result => self::removeTree($path->toString()));
     }
 
     /**
@@ -129,31 +103,25 @@ final readonly class Directory
      */
     public static function rename(string | Path $sourcePath, string | Path $destPath): Result
     {
-        $sourcePath = Path::from($sourcePath);
         $destPath = Path::from($destPath);
 
-        if (!$sourcePath->exists()) {
-            return Result::err(new DirectoryNotFound(\sprintf('Source directory does not exist: %s', $sourcePath->toString())));
-        }
+        return self::directory(Path::from($sourcePath))
+            ->flatMap(static function(Path $sourcePath) use ($destPath): Result {
+                if ($destPath->exists()) {
+                    return Result::err(new RenameFailed(\sprintf('Destination directory already exists: %s', $destPath->toString())));
+                }
 
-        if (!$sourcePath->isDir()) {
-            return Result::err(new InvalidFileType(\sprintf('Source directory is not a directory: %s', $sourcePath->toString())));
-        }
+                if (@\rename($sourcePath->toString(), $destPath->toString())) {
+                    return Result::ok(Unit::new());
+                }
 
-        if ($destPath->exists()) {
-            return Result::err(new RenameFailed(\sprintf('Destination directory already exists: %s', $destPath->toString())));
-        }
+                if (ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())) {
+                    return Result::err(new PermissionDenied(\sprintf('Permission denied to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
+                }
 
-        if (@\rename($sourcePath->toString(), $destPath->toString())) {
-            return Result::ok(Unit::new());
-        }
-
-        if (ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())) {
-            return Result::err(new PermissionDenied(\sprintf('Permission denied to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
-        }
-
-        // Across filesystems mv copies then removes; for any other failure, such as a missing parent, its message says why.
-        return self::move($sourcePath, $destPath);
+                // Across filesystems mv copies then removes; for any other failure, such as a missing parent, its message says why.
+                return self::move($sourcePath, $destPath);
+            });
     }
 
     /**
@@ -163,27 +131,20 @@ final readonly class Directory
      */
     public static function read(string | Path $path): Result
     {
-        $path = Path::from($path);
+        return self::directory(Path::from($path))
+            ->flatMap(static function(Path $path): Result {
+                $contents = @\scandir($path->toString());
 
-        if (!$path->exists()) {
-            return Result::err(new DirectoryNotFound(\sprintf('Path does not exist: %s', $path)));
-        }
+                if ($contents === false) {
+                    return Result::err(new ReadFailed(\sprintf('Failed to read directory: %s', $path)));
+                }
 
-        if (!$path->isDir()) {
-            return Result::err(new InvalidFileType(\sprintf('Path is not a directory: %s', $path)));
-        }
-
-        $contents = @\scandir($path->toString());
-
-        if ($contents === false) {
-            return Result::err(new ReadFailed(\sprintf('Failed to read directory: %s', $path)));
-        }
-
-        return Result::ok(
-            Sequence::fromArray($contents)
-                ->filter(static fn(string $item) => $item !== '.' && $item !== '..')
-                ->map(static fn(string $item) => $path->join(Path::from($item))),
-        );
+                return Result::ok(
+                    Sequence::fromArray($contents)
+                        ->filter(static fn(string $item) => $item !== '.' && $item !== '..')
+                        ->map(static fn(string $item) => $path->join(Path::from($item))),
+                );
+            });
     }
 
     /** @return Result<Unit, PermissionDenied> */
@@ -194,6 +155,16 @@ final readonly class Directory
         return @\chmod($pathStr, $permissions->mode())
             ? Result::ok(Unit::new())
             : Result::err(new PermissionDenied(\sprintf('Failed to set permissions %o on %s', $permissions->mode(), $pathStr)));
+    }
+
+    /** @return Result<Path, DirectoryNotFound|InvalidFileType> */
+    private static function directory(Path $path): Result
+    {
+        return match (true) {
+            !$path->exists() => Result::err(new DirectoryNotFound(\sprintf('Directory not found: %s', $path))),
+            !$path->isDir() => Result::err(new InvalidFileType(\sprintf('Not a directory: %s', $path))),
+            default => Result::ok($path),
+        };
     }
 
     /** @return Result<Unit, RenameFailed> */

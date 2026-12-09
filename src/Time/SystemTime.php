@@ -195,40 +195,23 @@ final readonly class SystemTime
     {
         $sign = $duration->negative ? -$direction : $direction;
         $nanos = $this->nanos + $sign * $duration->nanoseconds;
-        $carry = 0;
+        $carry = match (true) {
+            $nanos >= self::NANOS_PER_SECOND => 1,
+            $nanos < 0 => -1,
+            default => 0,
+        };
+        $delta = $sign * $duration->seconds + $carry;
 
-        if ($nanos >= self::NANOS_PER_SECOND) {
-            $nanos -= self::NANOS_PER_SECOND;
-            $carry = 1;
-        } elseif ($nanos < 0) {
-            $nanos += self::NANOS_PER_SECOND;
-            $carry = -1;
-        }
-
-        $seconds = self::checkedAdd($this->seconds, $sign * $duration->seconds + $carry);
-
-        if ($seconds->isErr()) {
-            return Result::err($seconds->unwrapErr());
-        }
-
-        if ($seconds->unwrap() < 0) {
-            return Result::err(new TimeUnderflow('Result time would be before the Unix epoch'));
-        }
-
-        return Result::ok(new self($seconds->unwrap(), $nanos));
+        return match (true) {
+            self::overflowsOnAddition($this->seconds, $delta) => Result::err(new TimeOverflow('Overflow on addition')),
+            $this->seconds + $delta < 0 => Result::err(new TimeUnderflow('Result time would be before the Unix epoch')),
+            default => Result::ok(new self($this->seconds + $delta, $nanos - $carry * self::NANOS_PER_SECOND)),
+        };
     }
 
-    /**
-     * @return Result<int, TimeOverflow>
-     * @psalm-pure
-     * @psalm-suppress ImpureMethodCall
-     */
-    private static function checkedAdd(int $a, int $b): Result
+    /** @psalm-pure */
+    private static function overflowsOnAddition(int $a, int $b): bool
     {
-        if (($b > 0 && $a > \PHP_INT_MAX - $b) || ($b < 0 && $a < \PHP_INT_MIN - $b)) {
-            return Result::err(new TimeOverflow('Overflow on addition'));
-        }
-
-        return Result::ok($a + $b);
+        return ($b > 0 && $a > \PHP_INT_MAX - $b) || ($b < 0 && $a < \PHP_INT_MIN - $b);
     }
 }

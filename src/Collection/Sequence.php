@@ -4,10 +4,8 @@ declare(strict_types = 1);
 
 namespace Opal\Collection;
 
-use Opal\Collection\Sequence\Exception\IndexOutOfBounds;
 use Opal\Internal\KeyEncoder;
 use Opal\Option\Option;
-use Opal\Result\Result;
 
 /**
  * Ordered list of elements of one type, checked by Psalm only.
@@ -621,18 +619,16 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
+     * Returns the sequence unchanged if an index is out of bounds.
+     *
      * @param int<0, max> $index1
      * @param int<0, max> $index2
-     * @return Result<self<T>, IndexOutOfBounds>
+     * @return self<T>
      */
-    public function swap(int $index1, int $index2): Result
+    public function swap(int $index1, int $index2): self
     {
-        if ($index1 >= $this->size()) {
-            return Result::err(new IndexOutOfBounds($index1, $this->size()));
-        }
-
-        if ($index2 >= $this->size()) {
-            return Result::err(new IndexOutOfBounds($index2, $this->size()));
+        if ($index1 >= $this->size() || $index2 >= $this->size()) {
+            return new self($this->collection);
         }
 
         $collection = $this->collection;
@@ -640,7 +636,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
         $collection[$index1] = $collection[$index2];
         $collection[$index2] = $temp;
 
-        return Result::ok(new self($collection));
+        return new self($collection);
     }
 
     /**

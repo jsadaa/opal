@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 - `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
 - `Sequence` no longer checks at runtime that its indexes and counts are not negative: Psalm checks their `int<0, max>`, and a negative value is outside the contract.
+- `Sequence::swap()` returns the sequence unchanged when an index is out of bounds, like `insertAt()` and `removeAt()`, instead of `Err(IndexOutOfBounds)`: it returns a `Sequence`, no longer a `Result`.
 
 ### Removed
 
@@ -45,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `InvalidNormalizationForm`: Psalm checks the form given to `Str::normalize()`.
 - `InvalidDigit`: Psalm checks the digit given to `Char::fromDigit()`.
 - The Windows check of `Link` and `ProcessBuilder`, which threw a `\RuntimeException` outside Opal's exceptions: Opal supports Unix only, as the README states.
+- `IndexOutOfBounds`, which only `Sequence::swap()` returned, and `CollectionExceptionInterface`, which no other exception implemented.
 
 ### Fixed
 

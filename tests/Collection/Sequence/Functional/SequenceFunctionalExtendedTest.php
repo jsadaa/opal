@@ -181,7 +181,7 @@ final class SequenceFunctionalExtendedTest extends TestCase
         $sortedData = $this->bubbleSortUsingSequence($data);
         $this->assertSame([1, 2, 3, 4, 5, 6, 7, 8], $sortedData->toArray());
 
-        $modifiedData = $data->swap(0, $data->size() - 1)->unwrap(); // Swap first and last elements
+        $modifiedData = $data->swap(0, $data->size() - 1); // Swap first and last elements
         $this->assertSame(4, $modifiedData->get(0)->unwrap());
         $this->assertSame(7, $modifiedData->get($modifiedData->size() - 1)->unwrap());
     }
@@ -271,7 +271,7 @@ final class SequenceFunctionalExtendedTest extends TestCase
                 $next = $result->get($j + 1)->unwrap();
 
                 if ($current > $next) {
-                    $result = $result->swap($j, $j + 1)->unwrap();
+                    $result = $result->swap($j, $j + 1);
                 }
             }
         }

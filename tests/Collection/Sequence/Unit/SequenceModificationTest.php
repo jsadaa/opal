@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace Opal\Tests\Collection\Sequence\Unit;
 
 use Opal\Collection\Sequence;
-use Opal\Collection\Sequence\Exception\IndexOutOfBounds;
 use PHPUnit\Framework\TestCase;
 
 final class SequenceModificationTest extends TestCase
@@ -520,7 +519,7 @@ final class SequenceModificationTest extends TestCase
     public function testSwapValidIndices(): void
     {
         $seq = Sequence::of('a', 'b', 'c', 'd');
-        $swapped = $seq->swap(0, 2)->unwrap();
+        $swapped = $seq->swap(0, 2);
 
         $this->assertSame(
             ['a', 'b', 'c', 'd'],
@@ -533,7 +532,7 @@ final class SequenceModificationTest extends TestCase
     public function testSwapSameIndex(): void
     {
         $seq = Sequence::of(1, 2, 3);
-        $swapped = $seq->swap(1, 1)->unwrap();
+        $swapped = $seq->swap(1, 1);
 
         $this->assertSame(
             [1, 2, 3],
@@ -550,7 +549,7 @@ final class SequenceModificationTest extends TestCase
     public function testSwapAdjacentIndices(): void
     {
         $seq = Sequence::of('x', 'y', 'z');
-        $swapped = $seq->swap(0, 1)->unwrap();
+        $swapped = $seq->swap(0, 1);
 
         $this->assertSame(['y', 'x', 'z'], $swapped->toArray());
     }
@@ -558,7 +557,7 @@ final class SequenceModificationTest extends TestCase
     public function testSwapFirstAndLastIndices(): void
     {
         $seq = Sequence::of(1, 2, 3, 4, 5);
-        $swapped = $seq->swap(0, 4)->unwrap();
+        $swapped = $seq->swap(0, 4);
 
         $this->assertSame([5, 2, 3, 4, 1], $swapped->toArray());
     }
@@ -572,7 +571,7 @@ final class SequenceModificationTest extends TestCase
         $obj2->value = 'second';
 
         $seq = Sequence::of($obj1, $obj2);
-        $swapped = $seq->swap(0, 1)->unwrap();
+        $swapped = $seq->swap(0, 1);
 
         $this->assertSame(
             $obj2,
@@ -584,19 +583,17 @@ final class SequenceModificationTest extends TestCase
         );
     }
 
-    public function testSwapOutOfBoundsIndexTooLarge(): void
+    public function testSwapIndexTooLargeReturnsUnchanged(): void
     {
         $seq = Sequence::of(1, 2, 3)->swap(1, 3);
 
-        $this->assertTrue($seq->isErr());
-        $this->assertInstanceOf(IndexOutOfBounds::class, $seq->unwrapErr());
+        $this->assertSame([1, 2, 3], $seq->toArray());
     }
 
-    public function testSwapBothIndicesOutOfBounds(): void
+    public function testSwapBothIndicesOutOfBoundsReturnsUnchanged(): void
     {
         $seq = Sequence::of(1, 2, 3)->swap(10, 20);
 
-        $this->assertTrue($seq->isErr());
-        $this->assertInstanceOf(IndexOutOfBounds::class, $seq->unwrapErr());
+        $this->assertSame([1, 2, 3], $seq->toArray());
     }
 }

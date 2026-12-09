@@ -297,6 +297,22 @@ class ProcessTest extends TestCase
         $output = $process->output(Duration::fromMilliseconds(100));
         $this->assertTrue($output->isErr());
         $this->assertInstanceOf(ProcessTimeout::class, $output->unwrapErr());
+        $this->assertTrue($process->wait(Duration::fromSeconds(1))->isOk());
+        $process->close();
+    }
+
+    public function testProcessOutputTimeoutWithRedirectedStreams(): void
+    {
+        $process = ProcessBuilder::from('sleep')
+            ->withArg('60')
+            ->withStdout(StreamDescriptor::null())
+            ->withStderr(StreamDescriptor::null())
+            ->spawn()
+            ->unwrap();
+
+        $output = $process->output(Duration::fromMilliseconds(100));
+        $this->assertInstanceOf(ProcessTimeout::class, $output->unwrapErr());
+        $this->assertTrue($process->wait(Duration::fromSeconds(1))->isOk());
         $process->close();
     }
 

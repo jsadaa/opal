@@ -256,7 +256,36 @@ final class IOTest extends TestCase
         $this->assertSame('Custom read error', $error->getMessage());
     }
 
+    // --- Outside the CLI SAPI ---
+
+    public function testWritesOutsideCli(): void
+    {
+        $this->runInSubprocess(
+            'IO::print("out"); IO::eprint("err");',
+            function(string $stdout): void {
+                $this->assertSame('out', $stdout);
+            },
+            function(string $stderr): void {
+                $this->assertSame('err', $stderr);
+            },
+            $this->phpCgi(),
+        );
+    }
+
     // --- Helper ---
+
+    /** @return list<string> */
+    private function phpCgi(): array
+    {
+        $cgi = \dirname(\PHP_BINARY) . '/php-cgi';
+
+        if (!\is_executable($cgi)) {
+            $this->markTestSkipped('php-cgi is not installed next to ' . \PHP_BINARY);
+        }
+
+        // -q: no CGI headers in the output
+        return [$cgi, '-q'];
+    }
 
     /**
      * Run an IO expression in a subprocess and assert on captured stdout/stderr.
@@ -264,17 +293,23 @@ final class IOTest extends TestCase
      * @param string $expression PHP expression using IO:: (must include trailing semicolon)
      * @param (\Closure(string): void)|null $assertStdout Assertion on stdout content
      * @param (\Closure(string): void)|null $assertStderr Assertion on stderr content
+     * @param list<string> $php Command that runs the script
      */
-    private function runInSubprocess(string $expression, ?\Closure $assertStdout = null, ?\Closure $assertStderr = null): void
+    private function runInSubprocess(string $expression, ?\Closure $assertStdout = null, ?\Closure $assertStderr = null, array $php = ['php']): void
     {
-        $autoload = \realpath(__DIR__ . '/../../../vendor/autoload.php');
+        // Not vendor/autoload.php: amphp/byte-stream, a Psalm dependency, defines STDOUT outside the CLI.
+        $src = \realpath(__DIR__ . '/../../../src');
 
         $script = \tempnam(\sys_get_temp_dir(), 'io_test_');
         $this->assertIsString($script);
 
         \file_put_contents($script, <<<PHP
             <?php
-            require '{$autoload}';
+            spl_autoload_register(static function (string \$class): void {
+                if (str_starts_with(\$class, 'Opal\\\\')) {
+                    require '{$src}/' . str_replace('\\\\', '/', substr(\$class, 5)) . '.php';
+                }
+            });
             use Opal\\Io\\IO;
             use Opal\\Type\\Str;
             {$expression}
@@ -286,7 +321,7 @@ final class IOTest extends TestCase
             2 => ['pipe', 'w'],
         ];
 
-        $process = \proc_open(['php', $script], $descriptors, $pipes);
+        $process = \proc_open([...$php, $script], $descriptors, $pipes);
         $this->assertIsResource($process);
 
         \fclose($pipes[0]);

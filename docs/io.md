@@ -2,7 +2,7 @@
 
 Static methods to write to stdout and stderr and to read a line from stdin, returning a `Result` instead of failing silently. With extra arguments, the message is a [`Fmt`](./fmt.md) template. Files are in [Filesystem](./filesystem.md), the streams of child processes in [Process](./process.md).
 
-`IO` uses the `STDIN`, `STDOUT` and `STDERR` constants, which only exist in the CLI SAPI.
+Outside the CLI SAPI (FPM, CGI), where the `STDIN`, `STDOUT` and `STDERR` constants do not exist, `IO` opens `php://stdin`, `php://stdout` and `php://stderr`: it writes to the process's own streams, not to the HTTP response.
 
 | Method                                               | Returns                     | Notes                                                                                         |
 | ---------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |

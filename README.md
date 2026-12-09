@@ -135,7 +135,7 @@ Four choices, explained in [design.md](./docs/design.md):
 - PHP 8.6 or later.
 - `ext-mbstring` and `ext-intl`.
 - `ext-pcntl` for `Process::kill()` and process timeouts.
-- The CLI SAPI for `IO` and `Command` pipelines, which write to `STDOUT` and `STDERR`.
+- The CLI SAPI for `Command` pipelines, which write to `STDERR`.
 
 ## Acknowledgments
 

@@ -12,7 +12,7 @@ use Opal\Type\Str;
 use Opal\Type\Unit;
 
 /**
- * Standard streams of the current process, CLI only. With $args, the message is a Fmt template
+ * Standard streams of the current process. With $args, the message is a Fmt template
  * and a format error returns Err(WriteFailed).
  */
 final readonly class IO
@@ -20,25 +20,25 @@ final readonly class IO
     /** @return Result<Unit, WriteFailed> */
     public static function println(Str | string $message, mixed ...$args): Result
     {
-        return self::writeToStream(\STDOUT, $message, true, ...$args);
+        return self::writeToStream('stdout', $message, true, ...$args);
     }
 
     /** @return Result<Unit, WriteFailed> */
     public static function print(Str | string $message, mixed ...$args): Result
     {
-        return self::writeToStream(\STDOUT, $message, false, ...$args);
+        return self::writeToStream('stdout', $message, false, ...$args);
     }
 
     /** @return Result<Unit, WriteFailed> */
     public static function eprintln(Str | string $message, mixed ...$args): Result
     {
-        return self::writeToStream(\STDERR, $message, true, ...$args);
+        return self::writeToStream('stderr', $message, true, ...$args);
     }
 
     /** @return Result<Unit, WriteFailed> */
     public static function eprint(Str | string $message, mixed ...$args): Result
     {
-        return self::writeToStream(\STDERR, $message, false, ...$args);
+        return self::writeToStream('stderr', $message, false, ...$args);
     }
 
     /**
@@ -54,12 +54,22 @@ final readonly class IO
             /** @psalm-suppress ImpureFunctionCall */
             $input = \readline($promptStr ?? '');
         } else {
+            $stdin = self::standardStream('stdin');
+
+            if ($stdin === false) {
+                return Result::err(new ReadFailed());
+            }
+
             if ($promptStr !== null) {
-                @\fwrite(\STDOUT, $promptStr);
+                $stdout = self::standardStream('stdout');
+
+                if ($stdout !== false) {
+                    @\fwrite($stdout, $promptStr);
+                }
             }
 
             /** @psalm-suppress ImpureFunctionCall */
-            $input = \fgets(\STDIN);
+            $input = \fgets($stdin);
         }
 
         if ($input === false) {
@@ -75,10 +85,10 @@ final readonly class IO
     }
 
     /**
-     * @param resource $stream
+     * @param 'stdout'|'stderr' $target
      * @return Result<Unit, WriteFailed>
      */
-    private static function writeToStream(mixed $stream, Str | string $message, bool $newline, mixed ...$args): Result
+    private static function writeToStream(string $target, Str | string $message, bool $newline, mixed ...$args): Result
     {
         $output = $message instanceof Str ? $message->toString() : $message;
 
@@ -93,6 +103,11 @@ final readonly class IO
         }
 
         $text = $newline ? $output . \PHP_EOL : $output;
+        $stream = self::standardStream($target);
+
+        if ($stream === false) {
+            return Result::err(new WriteFailed());
+        }
 
         /** @psalm-suppress ImpureFunctionCall */
         $written = @\fwrite($stream, $text);
@@ -102,5 +117,22 @@ final readonly class IO
         }
 
         return Result::ok(Unit::new());
+    }
+
+    /**
+     * The STDIN, STDOUT and STDERR constants only exist in the CLI SAPI. Elsewhere (FPM, CGI),
+     * php://stdin and the like open a copy of the same file descriptor.
+     *
+     * @param 'stdin'|'stdout'|'stderr' $name
+     * @return resource|false
+     * @psalm-suppress ImpureFunctionCall
+     */
+    private static function standardStream(string $name): mixed
+    {
+        return match ($name) {
+            'stdin' => \defined('STDIN') ? \STDIN : @\fopen('php://stdin', 'r'),
+            'stdout' => \defined('STDOUT') ? \STDOUT : @\fopen('php://stdout', 'w'),
+            'stderr' => \defined('STDERR') ? \STDERR : @\fopen('php://stderr', 'w'),
+        };
     }
 }

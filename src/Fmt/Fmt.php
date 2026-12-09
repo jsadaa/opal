@@ -90,23 +90,12 @@ final readonly class Fmt
     /** @psalm-pure */
     private static function tryResolveArg(mixed $value): ?string
     {
-        if ($value instanceof \Stringable) {
-            /** @psalm-suppress ImpureMethodCall */
-            return (string) $value;
-        }
-
-        if (\is_bool($value)) {
-            return $value ? 'true' : 'false';
-        }
-
-        if ($value === null) {
-            return 'null';
-        }
-
-        if (\is_scalar($value)) {
-            return (string) $value;
-        }
-
-        return null;
+        /** @psalm-suppress ImpureMethodCall */
+        return match (true) {
+            \is_bool($value) => $value ? 'true' : 'false',
+            $value === null => 'null',
+            \is_scalar($value), $value instanceof \Stringable => (string) $value,
+            default => null,
+        };
     }
 }

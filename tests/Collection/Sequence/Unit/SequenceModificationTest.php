@@ -148,6 +148,11 @@ final class SequenceModificationTest extends TestCase
         $this->assertSame([1.1, 2.2, 3.3, 4.4], $dedupedSequence->toArray());
     }
 
+    public function testUniqueKeepsFloatsThatDifferBeyondFourteenDigits(): void
+    {
+        $this->assertSame([0.1 + 0.2, 0.3], Sequence::of(0.1 + 0.2, 0.3)->unique()->toArray());
+    }
+
     public function testUniqueWithBooleans(): void
     {
         $seq = Sequence::of(true, false, true, false, true);

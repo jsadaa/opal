@@ -24,7 +24,7 @@ final class KeyEncoder
         return match (true) {
             \is_int($value) => 'i:' . $value,
             \is_string($value) => 's:' . $value,
-            \is_float($value) => 'f:' . (string) $value,
+            \is_float($value) => 'f:' . self::floatKey($value),
             \is_bool($value) => 'b:' . ($value ? '1' : '0'),
             $value === null => 'n:',
             \is_array($value) => 'a:' . \serialize($value),
@@ -32,5 +32,21 @@ final class KeyEncoder
             \is_resource($value) => 'r:' . \get_resource_id($value),
             default => 'x:' . \serialize($value),
         };
+    }
+
+    /**
+     * The exact bits: (string) rounds to 14 digits, so 0.1 + 0.2 and 0.3 would collide.
+     * All NANs make one key and -0.0 is 0.0, as with OrderedFloat in Rust or Map in JavaScript.
+     *
+     * @psalm-pure
+     */
+    private static function floatKey(float $value): string
+    {
+        if (\is_nan($value)) {
+            return 'NAN';
+        }
+
+        // 0.0 === -0.0, but their sign bits differ.
+        return \pack('E', $value === 0.0 ? 0.0 : $value);
     }
 }

@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Link::sym()` and `Link::hard()` return `Err(AlreadyExists)` when `$dest` is a broken symlink: `sym()` followed it and created the link at its target.
 - `ProcessBuilder::spawn()` of an unknown command returns `Err(ProcessSpawnFailed)` without a PHP warning.
 - `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
+- `Map`, `Set` and `Sequence::unique()` compare floats exactly: `0.1 + 0.2` and `0.3` were one key, because `(string)` rounds to 14 digits. All `NAN` values make one key, without a PHP warning, and `-0.0` is `0.0`.
 - `SystemTime::now()` and `Metadata::of()` are no longer declared `@psalm-pure`: Psalm now flags them in pure code.
 - `Str::splitWhitespace()` no longer throws a `TypeError` on invalid UTF-8.
 - `Char::of()` throws `InvalidCharacter` on invalid UTF-8, which it accepted before failing later with a `TypeError`.

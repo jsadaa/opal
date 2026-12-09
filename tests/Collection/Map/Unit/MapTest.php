@@ -426,4 +426,28 @@ class MapTest extends TestCase
 
         $this->assertSame([['a', 5], ['c', 4], ['b', 6]], $map->toArray());
     }
+
+    public function testFloatKeysCompareExactly(): void
+    {
+        $map = Map::of(0.1 + 0.2, 'sum')->add(0.3, 'literal');
+
+        $this->assertSame(2, $map->size());
+        $this->assertSame('sum', $map->get(0.1 + 0.2)->unwrap());
+    }
+
+    public function testAllNansMakeOneKey(): void
+    {
+        $map = Map::of(\NAN, 'first')->add(\sqrt(-1), 'second');
+
+        $this->assertSame(1, $map->size());
+        $this->assertSame('second', $map->get(\NAN)->unwrap());
+    }
+
+    public function testNegativeZeroIsZero(): void
+    {
+        $map = Map::of(0.0, 'zero')->add(-0.0, 'negative zero');
+
+        $this->assertSame(1, $map->size());
+        $this->assertSame('negative zero', $map->get(0.0)->unwrap());
+    }
 }

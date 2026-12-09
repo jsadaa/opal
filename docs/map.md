@@ -2,7 +2,7 @@
 
 `Map<K, V>` is an immutable key-value collection with O(1) lookups. Every method returns a new Map. It implements `Countable` and `IteratorAggregate`: `foreach` yields `[$key, $value]` pairs in insertion order. Replacing the value of a key, with `add()` or `append()`, keeps its place; a key removed then added again goes last.
 
-Keys can be scalars, arrays or objects. Scalar keys compare by type and value (`1`, `'1'` and `true` are three keys), array keys by value, object keys by identity. The Map keeps a reference to each object key, so the object is not garbage-collected while the Map lives. Key and value types are checked by Psalm only, not at runtime.
+Keys can be scalars, arrays or objects. Scalar keys compare by type and value (`1`, `'1'` and `true` are three keys), array keys by value, object keys by identity. Floats compare exactly: all `NAN` values make one key and `-0.0` is `0.0`. The Map keeps a reference to each object key, so the object is not garbage-collected while the Map lives. Key and value types are checked by Psalm only, not at runtime.
 
 ## Create
 

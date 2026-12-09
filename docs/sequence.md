@@ -43,7 +43,7 @@ The element type is checked by Psalm only, not at runtime: keep a Sequence to on
 | `reverse()` | `Sequence<T>` | |
 | `sort()` | `Sequence<T>` | Numeric order for int and float, string order for strings, PHP order otherwise. The type of the first element decides. |
 | `sortBy(callable(T, T): int)` | `Sequence<T>` | Comparator as for `usort()`. |
-| `unique()` | `Sequence<T>` | Keeps the first occurrence. Scalars compare by type and value (`1`, `'1'` and `true` differ), arrays by value, objects by identity. |
+| `unique()` | `Sequence<T>` | Keeps the first occurrence. Compares like [`Map`](./map.md) keys: scalars by type and value (`1`, `'1'` and `true` differ, all `NAN` values are one), arrays by value, objects by identity. |
 
 ## Slice and combine
 

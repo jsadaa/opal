@@ -255,49 +255,36 @@ final readonly class ProcessBuilder
     /** @return array<int, string> */
     private function buildCommandArray(): array
     {
-        /** @psalm-suppress ImpureFunctionCall */
-        $args = $this->args->fold(
-            /**
-             * @param array<int, string> $carry
-             * @return array<int, string>
-             */
-            static fn(array $carry, Str $arg): array => [...$carry, $arg->toString()],
-            [],
-        );
+        $command = [$this->command->toString()];
 
-        return [$this->command->toString(), ...$args];
+        foreach ($this->args->toArray() as $arg) {
+            $command[] = $arg->toString();
+        }
+
+        return $command;
     }
 
     /** @return array<string, string>|null */
     private function buildEnvironmentArray(): ?array
     {
-        if (!$this->inheritEnv && $this->environment->isEmpty()) {
-            return [];
-        }
-
-        if ($this->inheritEnv && $this->environment->isEmpty()) {
-            return null;
-        }
-
         /** @psalm-suppress ImpureFunctionCall */
-        $custom = $this->environment->fold(
-            /**
-             * @param array<string, string> $env
-             * @return array<string, string>
-             */
-            static fn(array $env, Str $key, Str $value): array => \array_merge(
-                $env,
-                [$key->toString() => $value->toString()],
-            ),
-            [],
-        );
+        return match (true) {
+            !$this->inheritEnv => $this->customEnvironment(),
+            $this->environment->isEmpty() => null,
+            // $_ENV is empty unless variables_order contains "E", which the default php.ini does not.
+            default => \array_merge(\getenv(), $this->customEnvironment()),
+        };
+    }
 
-        if (!$this->inheritEnv) {
-            return $custom;
+    /** @return array<string, string> */
+    private function customEnvironment(): array
+    {
+        $custom = [];
+
+        foreach ($this->environment->toArray() as [$key, $value]) {
+            $custom[$key->toString()] = $value->toString();
         }
 
-        // $_ENV is empty unless variables_order contains "E", which the default php.ini does not.
-        /** @psalm-suppress ImpureFunctionCall */
-        return \array_merge(\getenv(), $custom);
+        return $custom;
     }
 }

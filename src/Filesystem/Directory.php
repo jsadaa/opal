@@ -132,8 +132,11 @@ final readonly class Directory
      *
      * @return Result<Unit, InvalidFileType|DirectoryNotFound|RenameFailed|PermissionDenied>
      */
-    public static function rename(Path $sourcePath, Path $destPath): Result
+    public static function rename(string | Path $sourcePath, string | Path $destPath): Result
     {
+        $sourcePath = $sourcePath instanceof Path ? $sourcePath : Path::of($sourcePath);
+        $destPath = $destPath instanceof Path ? $destPath : Path::of($destPath);
+
         if (!$sourcePath->exists()) {
             return Result::err(new DirectoryNotFound(\sprintf('Source directory does not exist: %s', $sourcePath->toString())));
         }

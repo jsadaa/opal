@@ -239,6 +239,16 @@ final class DirectoryTest extends TestCase
         $this->assertTrue(\is_dir($destPath->toString() . '/subDir'));
     }
 
+    public function testRenameAcceptsStrings(): void
+    {
+        \mkdir($this->workspace . '/sourceDir');
+
+        $result = Directory::rename($this->workspace . '/sourceDir', $this->workspace . '/renamedDir');
+
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\is_dir($this->workspace . '/renamedDir'));
+    }
+
     public function testRenameWithNonExistentSource(): void
     {
         $sourcePath = Path::of($this->workspace . '/nonExistentDir');

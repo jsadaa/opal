@@ -561,9 +561,10 @@ final readonly class Str implements \Stringable
      *
      * @param int<1, max>|Integer $width
      */
-    public function wrap(int | Integer $width, string $break = "\n"): self
+    public function wrap(int | Integer $width, string | self $break = "\n"): self
     {
         $width = $width instanceof Integer ? $width->toInt() : $width;
+        $break = $break instanceof self ? $break->value : $break;
         $width = \max(1, $width);
 
         if ($this->isEmpty()) {

@@ -168,8 +168,10 @@ final readonly class Path
      *
      * @return Result<Path, PrefixNotFound>
      */
-    public function stripPrefix(string $prefix): Result
+    public function stripPrefix(string | self $prefix): Result
     {
+        $prefix = $prefix instanceof self ? $prefix->path : $prefix;
+
         if ($prefix === '') {
             return Result::ok(new self($this->path));
         }
@@ -251,8 +253,10 @@ final readonly class Path
     }
 
     /** An absolute $path replaces this one. */
-    public function join(self $path): self
+    public function join(string | self $path): self
     {
+        $path = $path instanceof self ? $path : self::of($path);
+
         if ($path->isAbsolute()) {
             return new self($path->path);
         }

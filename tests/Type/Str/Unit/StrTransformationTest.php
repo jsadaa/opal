@@ -456,6 +456,7 @@ final class StrTransformationTest extends TestCase
         $wrapped = $str->wrap(10, '<br>');
 
         $this->assertSame('The quick<br>brown fox<br>jumps over<br>the lazy<br>dog', $wrapped->toString());
+        $this->assertSame('The quick|brown', Str::of('The quick brown')->wrap(10, Str::of('|'))->toString());
     }
 
     public function testStripPrefixWithMatch(): void

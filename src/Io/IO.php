@@ -59,9 +59,9 @@ final readonly class IO
      *
      * @return Result<Str, ReadFailed>
      */
-    public static function readLine(?Str $prompt = null): Result
+    public static function readLine(Str | string | null $prompt = null): Result
     {
-        $promptStr = $prompt?->toString();
+        $promptStr = $prompt instanceof Str ? $prompt->toString() : $prompt;
 
         if (\function_exists('readline')) {
             /** @psalm-suppress ImpureFunctionCall */

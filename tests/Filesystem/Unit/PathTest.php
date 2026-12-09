@@ -404,6 +404,11 @@ final class PathTest extends TestCase
         $this->assertSame('/usr/local/bin', $result->toString());
     }
 
+    public function testJoinAcceptsString(): void
+    {
+        $this->assertSame('/usr/local/bin', Path::of('/usr/local')->join('bin')->toString());
+    }
+
     public function testJoinWithAbsolutePathReplacesBase(): void
     {
         $base = Path::of('/usr/local');
@@ -498,6 +503,11 @@ final class PathTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $this->assertSame('local/bin', $result->unwrap()->toString());
+    }
+
+    public function testStripPrefixAcceptsPath(): void
+    {
+        $this->assertSame('local/bin', Path::of('/usr/local/bin')->stripPrefix(Path::of('/usr'))->unwrap()->toString());
     }
 
     public function testStripPrefixFailure(): void

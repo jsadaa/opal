@@ -225,6 +225,14 @@ final class IOTest extends TestCase
         );
     }
 
+    // --- readLine ---
+
+    public function testReadLineAcceptsStringPrompt(): void
+    {
+        // stdin is closed at once: the end of input gives Err, but the call itself must be accepted.
+        $this->runInSubprocess('IO::readLine("Name: ")->unwrapErr();');
+    }
+
     // --- Format errors ---
 
     public function testFormatErrorThrowsBeforeWriting(): void

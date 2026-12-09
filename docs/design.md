@@ -105,7 +105,7 @@ $profile = $users
 
 ## Why immutability
 
-PHP objects are mutable and shared by handle: any code holding one can change it. PHP has no `mut` or borrow checker to control that, so Opal makes its types immutable, like `DateTimeImmutable`.
+PHP objects are mutable and shared by handle: any code holding one can change it, and PHP cannot restrict that for a given caller. So Opal makes its types immutable, like `DateTimeImmutable`.
 
 Where a mutable API changes a value in place, Opal returns a new one: `$seq->add($item)` gives a new Sequence, `$s1->append($s2)` a new Str.
 

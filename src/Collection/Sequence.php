@@ -427,8 +427,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     }
 
     /**
-     * Keeps the first occurrence. Scalars compare by type and value (1, '1' and true differ),
-     * arrays by value, objects by identity.
+     * Keeps the first occurrence. Scalars and arrays compare by value (all NAN values are one), objects by identity.
      *
      * @return self<T>
      */

@@ -37,25 +37,25 @@ Sizes, positions and lengths count code points, not grapheme clusters or bytes: 
 
 ## Change
 
-| Method                                              | Returns                   | Notes                                                                                                                                                                    |
-| --------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `append(string $s)`, `prepend(...)`                 | `Str`                     |                                                                                                                                                                          |
-| `insertAt(int $i, string $s)`                       | `Str`                     | `$i = size()` appends. Unchanged if `$i > size()`.                                                                                                                       |
-| `removeAt(int $i)`                                  | `Str`                     | Unchanged if out of bounds.                                                                                                                                              |
-| `replace(string $search, string $replace)`          | `Str`                     | Every literal occurrence. Unchanged if `$search` is `''`.                                                                                                                |
-| `replaceRange(int $start, int $length, string $s)`  | `Str`                     | Unchanged if `$start > size()`.                                                                                                                                          |
-| `replaceRegex(string $pattern, string $replace)`    | `Result<Str, RegexError>` |                                                                                                                                                                          |
-| `removeMatches(string $pattern)`                    | `Result<Str, RegexError>` |                                                                                                                                                                          |
-| `take(int $n)`, `truncate(int $n)`                  | `Str`                     | The first `$n` characters.                                                                                                                                               |
-| `skip(int $n)`                                      | `Str`                     | All but the first `$n` characters.                                                                                                                                       |
-| `stripPrefix(string $s)`, `stripSuffix(...)`        | `Str`                     | Unchanged if absent.                                                                                                                                                     |
-| `padStart(int $length, string $pad)`, `padEnd(...)` | `Str`                     | Pads to `$length` characters. Unchanged if already that long or if `$pad` is `''`.                                                                                       |
-| `trim()`, `trimStart()`, `trimEnd()`                | `Str`                     | Unicode whitespace, plus zero-width characters (U+200B to U+200D) and BOM (U+FEFF).                                                                                      |
-| `repeat(int $n)`                                    | `Str`                     |                                                                                                                                                                          |
-| `wrap(int $width, string\|Str $break = "\n")`       | `Str`                     | Breaks between words and cuts words longer than `$width`. Runs of whitespace, line breaks included, become one space. With `$width` ≤ 3, cuts every `$width` characters. |
-| `toLowercase()`, `toUppercase()`                    | `Str`                     |                                                                                                                                                                          |
-| `map(callable(string): string)`                     | `Str`                     |                                                                                                                                                                          |
-| `clear()`                                           | `Str`                     | Empty.                                                                                                                                                                   |
+| Method                                              | Returns                   | Notes                                                                                                                 |
+| --------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `append(string $s)`, `prepend(...)`                 | `Str`                     |                                                                                                                       |
+| `insertAt(int $i, string $s)`                       | `Str`                     | `$i = size()` appends. Unchanged if `$i > size()`.                                                                    |
+| `removeAt(int $i)`                                  | `Str`                     | Unchanged if out of bounds.                                                                                           |
+| `replace(string $search, string $replace)`          | `Str`                     | Every literal occurrence. Unchanged if `$search` is `''`.                                                             |
+| `replaceRange(int $start, int $length, string $s)`  | `Str`                     | Unchanged if `$start > size()`.                                                                                       |
+| `replaceRegex(string $pattern, string $replace)`    | `Result<Str, RegexError>` |                                                                                                                       |
+| `removeMatches(string $pattern)`                    | `Result<Str, RegexError>` |                                                                                                                       |
+| `take(int $n)`, `truncate(int $n)`                  | `Str`                     | The first `$n` characters.                                                                                            |
+| `skip(int $n)`                                      | `Str`                     | All but the first `$n` characters.                                                                                    |
+| `stripPrefix(string $s)`, `stripSuffix(...)`        | `Str`                     | Unchanged if absent.                                                                                                  |
+| `padStart(int $length, string $pad)`, `padEnd(...)` | `Str`                     | Pads to `$length` characters. Unchanged if already that long or if `$pad` is `''`.                                    |
+| `trim()`, `trimStart()`, `trimEnd()`                | `Str`                     | Unicode whitespace, plus zero-width characters (U+200B to U+200D) and BOM (U+FEFF).                                   |
+| `repeat(int $n)`                                    | `Str`                     |                                                                                                                       |
+| `wrap(int $width, string\|Str $break = "\n")`       | `Str`                     | Breaks between words and cuts words longer than `$width`. Runs of whitespace, line breaks included, become one space. |
+| `toLowercase()`, `toUppercase()`                    | `Str`                     |                                                                                                                       |
+| `map(callable(string): string)`                     | `Str`                     |                                                                                                                       |
+| `clear()`                                           | `Str`                     | Empty.                                                                                                                |
 
 ## Encoding
 

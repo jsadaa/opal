@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The first parameter of `IO::println()`, `print()`, `eprintln()` and `eprint()` is renamed from `$message` to `$template`, like `Fmt::str()`: a named argument `message:` clashed with it, and so did `target:`, `newline:` and `args:` with internal parameters. `template` is now the only name a placeholder cannot use.
 - `Result::flatMap()` accepts a callback with another error type and returns `Result<U, E|F>`: chaining `File::readString()` into `Json::decode()`, as the docs show, failed Psalm.
 - `IO::readLine()` always reads with `fgets()` instead of `readline()` when the extension is loaded: it behaves the same on every PHP build, without history nor arrow keys. With libedit and piped input, `readline()` kept the `\r` of a Windows line break, returned the `\n` as an extra empty line and did not print the prompt.
+- `Str::wrap()` breaks between words at every width: with `$width` ≤ 3, it cut every `$width` characters, which left spaces at the edges of lines and line breaks inside them.
 
 ### Removed
 

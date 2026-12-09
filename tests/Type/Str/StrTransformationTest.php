@@ -465,9 +465,9 @@ final class StrTransformationTest extends TestCase
         $this->assertSame('été à|côté|déjà', $wrapped);
     }
 
-    public function testWrapUpToWidthThreeCutsEveryWidthCharacters(): void
+    public function testWrapBreaksBetweenWordsAtSmallWidths(): void
     {
-        foreach ([['été', 2, 'ét|é'], ['a b', 2, 'a |b']] as [$value, $width, $expected]) {
+        foreach ([['été', 2, 'ét|é'], ['a b', 2, 'a|b'], ["ab  cd\nef", 3, 'ab|cd|ef']] as [$value, $width, $expected]) {
             $wrapped = Str::from($value)
                 ->wrap($width, '|')
                 ->toString();

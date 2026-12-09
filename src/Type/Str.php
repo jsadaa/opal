@@ -547,7 +547,7 @@ final readonly class Str implements \Stringable
 
     /**
      * Breaks between words and cuts words longer than $width. Runs of whitespace,
-     * line breaks included, become one space. With $width <= 3, cuts every $width characters.
+     * line breaks included, become one space.
      *
      * @param int<1, max> $width
      */
@@ -557,10 +557,6 @@ final readonly class Str implements \Stringable
 
         if ($width >= $this->size()) {
             return new self(\trim(\preg_replace('/\s+/u', ' ', $this->value) ?? $this->value));
-        }
-
-        if ($width <= 3) {
-            return new self(\implode($break, \mb_str_split($this->value, $width, self::UTF8)));
         }
 
         $words = \preg_split('/\s+/u', $this->value, -1, \PREG_SPLIT_NO_EMPTY);

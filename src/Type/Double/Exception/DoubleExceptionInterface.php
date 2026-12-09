@@ -6,6 +6,4 @@ namespace Opal\Type\Double\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface DoubleExceptionInterface extends OpalExceptionInterface
-{
-}
+interface DoubleExceptionInterface extends OpalExceptionInterface {}

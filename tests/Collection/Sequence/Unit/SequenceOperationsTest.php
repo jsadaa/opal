@@ -86,7 +86,7 @@ final class SequenceOperationsTest extends TestCase
     public function testMapChangingTypeOnNonEmptySequence(): void
     {
         $seq = Sequence::of(1, 2, 3);
-        $mappedSequence = $seq->map(static fn(int $n) => (string)$n);
+        $mappedSequence = $seq->map(static fn(int $n) => (string) $n);
 
         $this->assertSame(['1', '2', '3'], $mappedSequence->toArray());
     }

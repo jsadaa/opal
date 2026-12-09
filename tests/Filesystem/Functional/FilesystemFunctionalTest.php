@@ -556,5 +556,4 @@ final class FilesystemFunctionalTest extends TestCase
         $recoveredContent = File::withOpen($testFile, static fn(File $f): Result => $f->readAll())->unwrap();
         $this->assertEquals($originalContent, $recoveredContent->toString());
     }
-
 }

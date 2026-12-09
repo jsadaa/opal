@@ -69,7 +69,7 @@ final class IntegerOverflowTest extends TestCase
     public function testCheckedMulWithLargeValues(): void
     {
         // A value close to sqrt(PHP_INT_MAX)
-        $largeValue = Integer::of((int)\sqrt(\PHP_INT_MAX) + 1);
+        $largeValue = Integer::of((int) \sqrt(\PHP_INT_MAX) + 1);
 
         $result = $largeValue->checkedMul($largeValue);
 
@@ -153,7 +153,7 @@ final class IntegerOverflowTest extends TestCase
     public function testSaturatingMulWithLargeValues(): void
     {
         // A value close to sqrt(PHP_INT_MAX)
-        $largeValue = Integer::of((int)\sqrt(\PHP_INT_MAX) + 1);
+        $largeValue = Integer::of((int) \sqrt(\PHP_INT_MAX) + 1);
 
         $result = $largeValue->saturatingMul($largeValue);
 

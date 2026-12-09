@@ -16,7 +16,8 @@ use Opal\Type\Integer\Exception\NegativeSqrtInput;
  *
  * @psalm-immutable
  */
-final readonly class Integer implements \Stringable {
+final readonly class Integer implements \Stringable
+{
     private int $value;
 
     private function __construct(int $value)

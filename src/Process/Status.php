@@ -7,7 +7,8 @@ namespace Opal\Process;
 use Opal\Type\Str;
 
 /** @psalm-immutable */
-final readonly class Status {
+final readonly class Status
+{
     private Str $command;
     private int $pid;
     private bool $running;

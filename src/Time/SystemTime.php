@@ -18,14 +18,16 @@ use Time\TimeException;
  *
  * @psalm-immutable
  */
-final readonly class SystemTime {
+final readonly class SystemTime
+{
     private const int NANOS_PER_SECOND = 1_000_000_000;
     private const int NANOS_PER_MICRO = 1_000;
 
     private int $seconds;
     private int $nanos;
 
-    private function __construct(int $seconds, int $nanos) {
+    private function __construct(int $seconds, int $nanos)
+    {
         $this->seconds = $seconds;
         $this->nanos = $nanos;
     }
@@ -44,14 +46,16 @@ final readonly class SystemTime {
      *
      * @psalm-suppress ImpureFunctionCall
      */
-    public static function now(): self {
+    public static function now(): self
+    {
         ['sec' => $seconds, 'usec' => $micros] = \gettimeofday();
 
         return new self($seconds, $micros * self::NANOS_PER_MICRO);
     }
 
     /** @psalm-pure */
-    public static function unixEpoch(): self {
+    public static function unixEpoch(): self
+    {
         return new self(0, 0);
     }
 
@@ -64,13 +68,13 @@ final readonly class SystemTime {
     /** @return Result<SystemTime, TimeBeforeUnixEpoch> */
     public static function ofDateTimeImmutable(\DateTimeImmutable $datetime): Result
     {
-        $timestamp = (int)$datetime->format('U');
+        $timestamp = (int) $datetime->format('U');
 
         if ($timestamp < 0) {
             return Result::err(new TimeBeforeUnixEpoch('DateTimeImmutable represents a time before Unix epoch'));
         }
 
-        $microseconds = (int)$datetime->format('u');
+        $microseconds = (int) $datetime->format('u');
         $nanos = $microseconds * self::NANOS_PER_MICRO;
 
         return Result::ok(new self($timestamp, $nanos));

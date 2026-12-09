@@ -6,6 +6,4 @@ namespace Opal\Type\Integer\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface IntegerExceptionInterface extends OpalExceptionInterface
-{
-}
+interface IntegerExceptionInterface extends OpalExceptionInterface {}

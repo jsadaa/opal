@@ -14,7 +14,8 @@ use Opal\Time\SystemTime;
  *
  * @psalm-immutable
  */
-final readonly class Metadata {
+final readonly class Metadata
+{
     private function __construct(
         private Path $path,
         private FileType $fileType,
@@ -29,7 +30,8 @@ final readonly class Metadata {
      * @return Result<self, FileNotFound|InvalidMetadata>
      * @psalm-suppress ImpureFunctionCall
      */
-    public static function of(string | Path $path): Result {
+    public static function of(string | Path $path): Result
+    {
         $path = $path instanceof Path ? $path : Path::of($path);
         $pathStr = $path->toString();
 

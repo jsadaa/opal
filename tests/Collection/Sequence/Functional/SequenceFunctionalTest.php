@@ -84,7 +84,7 @@ final class SequenceFunctionalTest extends TestCase
 
         $completedTransactions = $transactions
             ->filter(static fn($tx) => $tx[2]->eq('completed'))
-            ->map(static fn($tx) => (object)['userId' => $tx[0], 'amount' => $tx[1]]);
+            ->map(static fn($tx) => (object) ['userId' => $tx[0], 'amount' => $tx[1]]);
 
         $userIds = $completedTransactions
             ->map(static fn($tx) => $tx->userId)
@@ -100,7 +100,7 @@ final class SequenceFunctionalTest extends TestCase
                         ->map(static fn($tx) => $tx->amount)
                         ->fold(static fn($sum, $amount) => $sum + $amount, 0);
 
-                    return (object)[
+                    return (object) [
                         'userId' => $userId,
                         'totalAmount' => $totalAmount,
                     ];
@@ -268,7 +268,7 @@ final class SequenceFunctionalTest extends TestCase
 
     private function createUser(string $name, int $age, array $skills): object
     {
-        return (object)[
+        return (object) [
             'name' => $name,
             'age' => $age,
             'skills' => $skills,

@@ -10,9 +10,7 @@ namespace Opal\Option;
  */
 final readonly class None
 {
-    private function __construct()
-    {
-    }
+    private function __construct() {}
 
     /** @psalm-pure */
     public static function new(): self

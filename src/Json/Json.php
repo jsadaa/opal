@@ -22,7 +22,8 @@ final readonly class Json
      * @param int<1, 2147483647> $depth
      * @return Result<string, JsonEncodingError>
      */
-    public static function encode(mixed $data, int $flags = 0, int $depth = 512): Result {
+    public static function encode(mixed $data, int $flags = 0, int $depth = 512): Result
+    {
         try {
             /** @var string $encoded JSON_THROW_ON_ERROR: json_encode() throws instead of returning false */
             $encoded = \json_encode($data instanceof Str ? $data->toString() : $data, $flags | \JSON_THROW_ON_ERROR, $depth);
@@ -37,7 +38,8 @@ final readonly class Json
      * @param int<1, 2147483647> $depth
      * @return Result<Str, JsonEncodingError>
      */
-    public static function encodeToStr(mixed $data, int $flags = 0, int $depth = 512): Result {
+    public static function encodeToStr(mixed $data, int $flags = 0, int $depth = 512): Result
+    {
         try {
             $encoded = \json_encode($data instanceof Str ? $data->toString() : $data, $flags | \JSON_THROW_ON_ERROR, $depth);
         } catch (\JsonException $e) {
@@ -56,7 +58,8 @@ final readonly class Json
      * @param int<1, 2147483647> $depth
      * @return Result<mixed, JsonDecodingError>
      */
-    public static function decode(string | Str $json, int $flags = 0, int $depth = 512): Result {
+    public static function decode(string | Str $json, int $flags = 0, int $depth = 512): Result
+    {
         try {
             /** @var mixed $decoded */
             $decoded = \json_decode($json instanceof Str ? $json->toString() : $json, true, $depth, $flags | \JSON_THROW_ON_ERROR);
@@ -73,7 +76,8 @@ final readonly class Json
      * @param int<1, 2147483647> $depth
      * @return Result<Unit, JsonValidationError>
      */
-    public static function validate(string | Str $json, int $flags = 0, int $depth = 512): Result {
+    public static function validate(string | Str $json, int $flags = 0, int $depth = 512): Result
+    {
         /** @psalm-suppress ImpureFunctionCall */
         return \json_validate($json instanceof Str ? $json->toString() : $json, $depth, $flags)
             ? Result::ok(Unit::new())

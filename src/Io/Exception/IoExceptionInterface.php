@@ -6,6 +6,4 @@ namespace Opal\Io\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface IoExceptionInterface extends OpalExceptionInterface
-{
-}
+interface IoExceptionInterface extends OpalExceptionInterface {}

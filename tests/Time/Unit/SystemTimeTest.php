@@ -304,7 +304,7 @@ final class SystemTimeTest extends TestCase
         $systemTime = $result->unwrap();
 
         $expectedUtc = $dateTime->setTimezone(new \DateTimeZone('UTC'));
-        $expectedTimestamp = (int)$expectedUtc->format('U');
+        $expectedTimestamp = (int) $expectedUtc->format('U');
 
         $this->assertEquals($expectedTimestamp, $systemTime->seconds());
     }

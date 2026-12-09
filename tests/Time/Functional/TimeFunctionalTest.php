@@ -226,7 +226,7 @@ final class TimeFunctionalTest extends TestCase
         $age = $currentTime->durationSince($birthTime)->unwrap();
 
         $yearsInSeconds = 365.25 * 24 * 3600;
-        $ageInYears = (float)$age->seconds / $yearsInSeconds;
+        $ageInYears = (float) $age->seconds / $yearsInSeconds;
 
         $this->assertGreaterThan(32, $ageInYears);
         $this->assertLessThan(34, $ageInYears);
@@ -346,7 +346,7 @@ final class TimeFunctionalTest extends TestCase
             $systemTime = SystemTime::ofDateTimeImmutable($dateTime)->unwrap();
 
             $backToDateTime = $systemTime->toDateTimeImmutable()->unwrap();
-            $hour = (int)$backToDateTime->format('H');
+            $hour = (int) $backToDateTime->format('H');
 
             if ($hour < $businessHoursStart) {
                 $category = 'before_hours';

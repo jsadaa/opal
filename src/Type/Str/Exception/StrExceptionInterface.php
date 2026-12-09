@@ -6,6 +6,4 @@ namespace Opal\Type\Str\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface StrExceptionInterface extends OpalExceptionInterface
-{
-}
+interface StrExceptionInterface extends OpalExceptionInterface {}

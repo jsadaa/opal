@@ -6,6 +6,4 @@ namespace Opal\Filesystem\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface FilesystemExceptionInterface extends OpalExceptionInterface
-{
-}
+interface FilesystemExceptionInterface extends OpalExceptionInterface {}

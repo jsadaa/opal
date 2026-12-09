@@ -6,6 +6,4 @@ namespace Opal\Time\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface TimeExceptionInterface extends OpalExceptionInterface
-{
-}
+interface TimeExceptionInterface extends OpalExceptionInterface {}

@@ -111,7 +111,7 @@ final class StrCreationTest extends TestCase
     {
         $str = Str::of('Hello world');
 
-        $this->assertSame('Hello world', (string)$str);
+        $this->assertSame('Hello world', (string) $str);
     }
 
     public function testCreateStrFromEmptyString(): void

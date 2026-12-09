@@ -574,5 +574,4 @@ final readonly class Map implements \Countable, \IteratorAggregate
 
         return $result;
     }
-
 }

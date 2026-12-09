@@ -699,5 +699,4 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     {
         return Set::ofArray($this->collection);
     }
-
 }

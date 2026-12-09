@@ -6,6 +6,4 @@ namespace Opal\Result\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface ResultExceptionInterface extends OpalExceptionInterface
-{
-}
+interface ResultExceptionInterface extends OpalExceptionInterface {}

@@ -9,13 +9,15 @@ namespace Opal\Filesystem;
  *
  * @psalm-immutable
  */
-final readonly class Permissions {
+final readonly class Permissions
+{
     private function __construct(
         private int $mode,
     ) {}
 
     /** @psalm-pure */
-    public static function of(int $mode = 0644): self {
+    public static function of(int $mode = 0644): self
+    {
         return new self($mode);
     }
 
@@ -46,5 +48,4 @@ final readonly class Permissions {
     {
         return new self($mode);
     }
-
 }

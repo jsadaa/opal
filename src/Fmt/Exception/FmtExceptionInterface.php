@@ -6,6 +6,4 @@ namespace Opal\Fmt\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface FmtExceptionInterface extends OpalExceptionInterface
-{
-}
+interface FmtExceptionInterface extends OpalExceptionInterface {}

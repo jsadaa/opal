@@ -6,6 +6,4 @@ namespace Opal\Process\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface ProcessExceptionInterface extends OpalExceptionInterface
-{
-}
+interface ProcessExceptionInterface extends OpalExceptionInterface {}

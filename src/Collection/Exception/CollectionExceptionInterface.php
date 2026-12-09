@@ -6,6 +6,4 @@ namespace Opal\Collection\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface CollectionExceptionInterface extends OpalExceptionInterface
-{
-}
+interface CollectionExceptionInterface extends OpalExceptionInterface {}

@@ -6,6 +6,4 @@ namespace Opal\Json\Exception;
 
 use Opal\Exception\OpalExceptionInterface;
 
-interface JsonExceptionInterface extends OpalExceptionInterface
-{
-}
+interface JsonExceptionInterface extends OpalExceptionInterface {}

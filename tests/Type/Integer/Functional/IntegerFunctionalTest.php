@@ -91,7 +91,8 @@ final class IntegerFunctionalTest extends TestCase
         $this->assertSame(21, $fibonacci(8)->toInt());
     }
 
-    public function testGcdCalculation(): void {
+    public function testGcdCalculation(): void
+    {
         $result1 = $this->gcd(Integer::of(48), Integer::of(18));
         $this->assertTrue($result1->isOk());
         $this->assertSame(6, $result1->unwrap()->toInt());
@@ -259,7 +260,8 @@ final class IntegerFunctionalTest extends TestCase
         $this->assertSame(42, $complexResult->toInt());
     }
 
-    private function gcd(Integer $a, Integer $b): Result {
+    private function gcd(Integer $a, Integer $b): Result
+    {
         // Ensure a and b are positive
         $a = $a->abs()->unwrap();
         $b = $b->abs()->unwrap();

@@ -190,7 +190,7 @@ final class DoubleBasicOperationsTest extends TestCase
         $this->assertSame(4.0, $base->pow(2)->toFloat());
         $this->assertSame(8.0, $base->pow(3)->toFloat());
         $this->assertSame(8.0, $base->pow(Double::from(3))->toFloat());
-        $this->assertSame(0.5, $base->pow(-1)->toFloat(), 'Negative exponent should work with floats');
+        $this->assertSame(0.5, $base->pow(-1)->toFloat());
 
         $fractionalExp = $base->pow(0.5);
         $this->assertEqualsWithDelta(1.4142, $fractionalExp->toFloat(), 0.0001);

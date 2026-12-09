@@ -26,10 +26,10 @@ final class DoubleComparisonTest extends TestCase
         $a = Double::from(0.1 + 0.2); // 0.30000000000000004
         $b = Double::from(0.3);
 
-        $this->assertFalse($a->eq($b), 'Direct equality should fail due to precision');
-        $this->assertTrue($a->approxEq($b), 'Approximate equality should succeed with default epsilon');
-        $this->assertTrue($a->approxEq(0.3), 'Should work with native float');
-        $this->assertTrue($a->approxEq($b, 1e-10), 'Should work with small epsilon');
+        $this->assertFalse($a->eq($b));
+        $this->assertTrue($a->approxEq($b));
+        $this->assertTrue($a->approxEq(0.3));
+        $this->assertTrue($a->approxEq($b, 1e-10));
     }
 
     public function testCmp(): void
@@ -38,13 +38,13 @@ final class DoubleComparisonTest extends TestCase
         $b = Double::from(20.5);
         $c = Double::from(10.5);
 
-        $this->assertSame(-1, $a->cmp($b)->toInt(), 'a < b should return -1');
-        $this->assertSame(1, $b->cmp($a)->toInt(), 'b > a should return 1');
-        $this->assertSame(0, $a->cmp($c)->toInt(), 'a == c should return 0');
+        $this->assertSame(-1, $a->cmp($b)->toInt());
+        $this->assertSame(1, $b->cmp($a)->toInt());
+        $this->assertSame(0, $a->cmp($c)->toInt());
 
-        $this->assertSame(-1, $a->cmp(20.5)->toInt(), 'a < 20.5 should return -1');
-        $this->assertSame(1, $b->cmp(10.5)->toInt(), 'b > 10.5 should return 1');
-        $this->assertSame(0, $a->cmp(10.5)->toInt(), 'a == 10.5 should return 0');
+        $this->assertSame(-1, $a->cmp(20.5)->toInt());
+        $this->assertSame(1, $b->cmp(10.5)->toInt());
+        $this->assertSame(0, $a->cmp(10.5)->toInt());
     }
 
     public function testMin(): void
@@ -73,9 +73,9 @@ final class DoubleComparisonTest extends TestCase
     {
         $a = Double::from(15.5);
 
-        $this->assertSame(15.5, $a->clamp(10.5, 20.5)->toFloat(), 'Value within range should remain unchanged');
-        $this->assertSame(12.5, $a->clamp(10.5, 12.5)->toFloat(), 'Value above max should be clamped to max');
-        $this->assertSame(20.5, $a->clamp(20.5, 30.5)->toFloat(), 'Value below min should be clamped to min');
+        $this->assertSame(15.5, $a->clamp(10.5, 20.5)->toFloat());
+        $this->assertSame(12.5, $a->clamp(10.5, 12.5)->toFloat());
+        $this->assertSame(20.5, $a->clamp(20.5, 30.5)->toFloat());
 
         $this->assertSame(15.5, $a->clamp(Double::from(10.5), Double::from(20.5))->toFloat());
         $this->assertSame(12.5, $a->clamp(Double::from(10.5), Double::from(12.5))->toFloat());

@@ -18,8 +18,8 @@ final class SequenceOperationsTest extends TestCase
 
         $result = $seq1->append($seq2);
 
-        $this->assertSame([1, 2], $seq1->toArray(), 'Original Sequence1 should remain unchanged');
-        $this->assertSame([3, 4], $seq2->toArray(), 'Original Sequence2 should remain unchanged');
+        $this->assertSame([1, 2], $seq1->toArray());
+        $this->assertSame([3, 4], $seq2->toArray());
         $this->assertSame([1, 2, 3, 4], $result->toArray());
     }
 
@@ -60,8 +60,8 @@ final class SequenceOperationsTest extends TestCase
 
         $result = $seq1->append($seq2);
 
-        $this->assertSame([1, 2], $seq1->toArray(), 'Original Sequence1 should remain unchanged');
-        $this->assertSame(['a', 'b'], $seq2->toArray(), 'Original Sequence2 should remain unchanged');
+        $this->assertSame([1, 2], $seq1->toArray());
+        $this->assertSame(['a', 'b'], $seq2->toArray());
         $this->assertSame([1, 2, 'a', 'b'], $result->toArray());
     }
 
@@ -79,7 +79,7 @@ final class SequenceOperationsTest extends TestCase
         $seq = Sequence::of(1, 2, 3);
         $mappedSequence = $seq->map(static fn(int $n) => $n * 2);
 
-        $this->assertSame([1, 2, 3], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3], $seq->toArray());
         $this->assertSame([2, 4, 6], $mappedSequence->toArray());
     }
 
@@ -122,7 +122,7 @@ final class SequenceOperationsTest extends TestCase
         $seq = Sequence::of(1, 2, 3, 4, 5);
         $filteredSequence = $seq->filter(static fn(int $n) => $n % 2 === 0);
 
-        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray());
         $this->assertSame([2, 4], $filteredSequence->toArray());
     }
 
@@ -150,7 +150,7 @@ final class SequenceOperationsTest extends TestCase
         $result = $seq->takeWhile(static fn(int $n) => $n < 4);
 
         $this->assertSame([1, 2, 3], $result->toArray());
-        $this->assertSame([1, 2, 3, 4, 5, 6], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3, 4, 5, 6], $seq->toArray());
     }
 
     public function testTakeWhileWithAllMatchingItems(): void
@@ -191,7 +191,7 @@ final class SequenceOperationsTest extends TestCase
         $result = $seq->skipWhile(static fn(int $n) => $n < 4);
 
         $this->assertSame([4, 5, 6], $result->toArray());
-        $this->assertSame([1, 2, 3, 4, 5, 6], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3, 4, 5, 6], $seq->toArray());
     }
 
     public function testSkipWhileWithAllMatchingItems(): void
@@ -242,7 +242,7 @@ final class SequenceOperationsTest extends TestCase
         $sum = $seq->fold(static fn(int $acc, int $n) => $acc + $n, 0);
 
         $this->assertSame(15, $sum);
-        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray());
     }
 
     public function testFoldWithInitialValue(): void
@@ -258,7 +258,7 @@ final class SequenceOperationsTest extends TestCase
         $seq = Sequence::new();
         $result = $seq->fold(static fn(int $acc, int $n) => $acc + $n, 42);
 
-        $this->assertSame(42, $result, 'Should return the initial value for an empty Sequence');
+        $this->assertSame(42, $result);
     }
 
     public function testFoldWithStrings(): void
@@ -314,7 +314,7 @@ final class SequenceOperationsTest extends TestCase
         $seq = Sequence::of(1, 2, 3, 4, 5);
         $reversedSequence = $seq->reverse();
 
-        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray());
         $this->assertSame([5, 4, 3, 2, 1], $reversedSequence->toArray());
     }
 
@@ -360,7 +360,7 @@ final class SequenceOperationsTest extends TestCase
         $seq = Sequence::of(1, 2, 3, 4, 5);
         $doubleReversedSequence = $seq->reverse()->reverse();
 
-        $this->assertSame([1, 2, 3, 4, 5], $doubleReversedSequence->toArray(), 'Double reverse should return to original order');
+        $this->assertSame([1, 2, 3, 4, 5], $doubleReversedSequence->toArray());
     }
 
     public function testFlatMapWithIntegers(): void
@@ -369,7 +369,7 @@ final class SequenceOperationsTest extends TestCase
         $result = $seq->flatMap(static fn($n) => [$n, $n * 2]);
 
         $this->assertSame([1, 2, 2, 4, 3, 6], $result->toArray());
-        $this->assertSame([1, 2, 3], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3], $seq->toArray());
     }
 
     public function testFlatMapWithEmptySequence(): void
@@ -487,7 +487,7 @@ final class SequenceOperationsTest extends TestCase
         $seq = Sequence::of(5, 3, 1, 4, 2);
         $sorted = $seq->sort();
 
-        $this->assertSame([5, 3, 1, 4, 2], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([5, 3, 1, 4, 2], $seq->toArray());
         $this->assertSame([1, 2, 3, 4, 5], $sorted->toArray());
     }
 
@@ -544,7 +544,7 @@ final class SequenceOperationsTest extends TestCase
 
         $sortedDescending = $seq->sortBy(static fn($a, $b) => $b <=> $a);
 
-        $this->assertSame([5, 3, 1, 4, 2], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([5, 3, 1, 4, 2], $seq->toArray());
         $this->assertSame([5, 4, 3, 2, 1], $sortedDescending->toArray());
     }
 
@@ -605,8 +605,7 @@ final class SequenceOperationsTest extends TestCase
         $regularSort = $seq->sort();
         $equivalentSortBy = $seq->sortBy(static fn($a, $b) => $a <=> $b);
 
-        $this->assertSame($regularSort->toArray(), $equivalentSortBy->toArray(),
-            'sort() and sortBy() with default comparator should produce the same result');
+        $this->assertSame($regularSort->toArray(), $equivalentSortBy->toArray());
     }
 
     public function testFilterMapWithSomeResults(): void
@@ -617,7 +616,7 @@ final class SequenceOperationsTest extends TestCase
         });
 
         $this->assertSame([4, 8], $result->toArray());
-        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray());
     }
 
     public function testFilterMapWithAllSome(): void
@@ -675,7 +674,7 @@ final class SequenceOperationsTest extends TestCase
 
         $this->assertTrue($result->isSome());
         $this->assertSame(20, $result->unwrap());
-        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray(), 'Original Sequence should remain unchanged');
+        $this->assertSame([1, 2, 3, 4, 5], $seq->toArray());
     }
 
     public function testFindMapWithNoMatch(): void
@@ -722,8 +721,8 @@ final class SequenceOperationsTest extends TestCase
         $zipped = $seq1->zip($seq2);
 
         $this->assertSame(3, $zipped->size());
-        $this->assertSame([1, 2, 3], $seq1->toArray(), 'Original Sequence1 should remain unchanged');
-        $this->assertSame(['a', 'b', 'c'], $seq2->toArray(), 'Original Sequence2 should remain unchanged');
+        $this->assertSame([1, 2, 3], $seq1->toArray());
+        $this->assertSame(['a', 'b', 'c'], $seq2->toArray());
 
         $firstPair = $zipped->get(0)->match(static fn($v) => $v, static fn() => null);
         $this->assertInstanceOf(Pair::class, $firstPair);

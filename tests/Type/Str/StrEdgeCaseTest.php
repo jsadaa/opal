@@ -16,27 +16,27 @@ final class StrEdgeCaseTest extends TestCase
         $this->assertSame('HelloWorld', $result->toString());
 
         $result = $str->insertAt(2, Str::from(''));
-        $this->assertSame('Hello', $result->toString(), 'Inserting empty string should not change original');
+        $this->assertSame('Hello', $result->toString());
 
         $result = $str->insertAt(1000, Str::from('!'));
-        $this->assertSame('Hello', $result->toString(), 'Offset beyond string length should be a no-op');
+        $this->assertSame('Hello', $result->toString());
 
         $str = Str::from('こんにちは');
         $result = $str->insertAt(2, Str::from('☆'));
-        $this->assertSame('こん☆にちは', $result->toString(), 'Should correctly insert into multibyte string');
+        $this->assertSame('こん☆にちは', $result->toString());
     }
 
     public function testPushEdgeCases(): void
     {
         $str = Str::from('Hello')->append(Str::from(''));
-        $this->assertSame('Hello', $str->toString(), 'Pushing empty string should not change original');
+        $this->assertSame('Hello', $str->toString());
 
         $largeString = \str_repeat('a', 10000);
         $str = Str::from('Hello')->append(Str::from($largeString));
-        $this->assertSame('Hello' . $largeString, $str->toString(), 'Should handle large string push');
+        $this->assertSame('Hello' . $largeString, $str->toString());
 
         $str = Str::from('Hello')->append(Str::from('🌍🌎🌏'));
-        $this->assertSame('Hello🌍🌎🌏', $str->toString(), 'Should handle emoji sequences');
+        $this->assertSame('Hello🌍🌎🌏', $str->toString());
     }
 
     public function testRemoveEdgeCases(): void
@@ -51,18 +51,18 @@ final class StrEdgeCaseTest extends TestCase
 
         $str = Str::from('Hello');
         $modifiedStr = $str->removeAt(1000);
-        $this->assertSame('Hello', $modifiedStr->toString(), 'Index beyond string length should be a no-op');
+        $this->assertSame('Hello', $modifiedStr->toString());
     }
 
     public function testTruncateEdgeCases(): void
     {
         $str = Str::from('Hello');
         $result = $str->truncate(1000000);
-        $this->assertSame('Hello', $result->toString(), 'Large truncate length should return original string');
+        $this->assertSame('Hello', $result->toString());
 
         $str = Str::from('こんにちは世界');
         $result = $str->truncate(3);
-        $this->assertSame('こんに', $result->toString(), 'Should correctly truncate multibyte string');
+        $this->assertSame('こんに', $result->toString());
     }
 
     public function testSplitAtEdgeCases(): void
@@ -82,11 +82,11 @@ final class StrEdgeCaseTest extends TestCase
     {
         $str = Str::from('Hello');
         $result = $str->padStart(10, '');
-        $this->assertSame('Hello', $result->toString(), 'Empty pad string should return original');
+        $this->assertSame('Hello', $result->toString());
 
         $str = Str::from('Hello');
         $result = $str->padStart(1000, '-');
-        $this->assertSame(1000, $result->chars()->size(), 'Should pad to exactly the specified length');
+        $this->assertSame(1000, $result->chars()->size());
         $this->assertStringEndsWith('Hello', $result->toString());
 
         $str = Str::from('Hello');
@@ -99,11 +99,11 @@ final class StrEdgeCaseTest extends TestCase
     {
         $str = Str::from('Hello');
         $result = $str->padEnd(10, '');
-        $this->assertSame('Hello', $result->toString(), 'Empty pad string should return original');
+        $this->assertSame('Hello', $result->toString());
 
         $str = Str::from('Hello');
         $result = $str->padEnd(1000, '-');
-        $this->assertSame(1000, $result->size(), 'Should pad to exactly the specified length');
+        $this->assertSame(1000, $result->size());
         $this->assertStringStartsWith('Hello', $result->toString());
 
         $str = Str::from('Hello');
@@ -116,7 +116,7 @@ final class StrEdgeCaseTest extends TestCase
     {
         $str = Str::from('a');
         $result = $str->repeat(10000);
-        $this->assertSame(10000, $result->size(), 'Should repeat exactly the specified number of times');
+        $this->assertSame(10000, $result->size());
 
         $str = Str::from('世');
         $result = $str->repeat(5);
@@ -125,14 +125,14 @@ final class StrEdgeCaseTest extends TestCase
 
         $str = Str::from('Hello');
         $result = $str->repeat(0);
-        $this->assertTrue($result->isEmpty(), 'Zero repeat count should return empty string');
+        $this->assertTrue($result->isEmpty());
     }
 
     public function testReplaceRangeEdgeCases(): void
     {
         $str = Str::from('Hello');
         $result = $str->replaceRange(10, 5, Str::from('World'));
-        $this->assertSame('Hello', $result->toString(), 'Start beyond string length should be a no-op');
+        $this->assertSame('Hello', $result->toString());
 
         $str = Str::from('Hello World');
         $result = $str->replaceRange(6, 10000, Str::from('Person'));
@@ -154,16 +154,15 @@ final class StrEdgeCaseTest extends TestCase
         $this->assertSame(
             "H\ne\nl\nl\no\nW\no\nr\nl\nd",
             $result->toString(),
-            'Should wrap each character for width 1',
         );
 
         $str = Str::from('Hello');
         $result = $str->wrap(100);
-        $this->assertSame('Hello', $result->toString(), 'Width larger than string should return original');
+        $this->assertSame('Hello', $result->toString());
 
         $str = Str::from('The quick brown fox jumps over the lazy dog');
         $result = $str->wrap(10, "\r\n");
-        $this->assertStringContainsString("\r\n", $result->toString(), 'Should use custom line break');
+        $this->assertStringContainsString("\r\n", $result->toString());
         $this->assertSame("The quick\r\nbrown fox\r\njumps over\r\nthe lazy\r\ndog", $result->toString());
 
         $str = Str::from('こんにちは世界こんにちは世界');
@@ -175,7 +174,7 @@ final class StrEdgeCaseTest extends TestCase
         );
 
         foreach ($parts as $part) {
-            $this->assertLessThanOrEqual(5, \mb_strlen($part, 'UTF-8'), 'Each part should have at most 5 characters');
+            $this->assertLessThanOrEqual(5, \mb_strlen($part, 'UTF-8'));
         }
     }
 
@@ -234,25 +233,25 @@ final class StrEdgeCaseTest extends TestCase
         $nfkc = $str->normalize('NFKC')->unwrap();
         $nfkd = $str->normalize('NFKD')->unwrap();
 
-        $this->assertEquals(4, $nfc->chars()->size(), 'NFC string should have length 4');
-        $this->assertEquals(5, $nfd->chars()->size(), 'NFD string should have length 5');
-        $this->assertTrue($nfc->isValidUtf8(), 'NFC should produce valid UTF-8');
-        $this->assertTrue($nfd->isValidUtf8(), 'NFD should produce valid UTF-8');
+        $this->assertEquals(4, $nfc->chars()->size());
+        $this->assertEquals(5, $nfd->chars()->size());
+        $this->assertTrue($nfc->isValidUtf8());
+        $this->assertTrue($nfd->isValidUtf8());
 
-        $this->assertEquals(4, $nfkc->chars()->size(), 'NFKC string should have length 4');
-        $this->assertEquals(5, $nfkd->chars()->size(), 'NFKD string should have length 5');
-        $this->assertTrue($nfkc->isValidUtf8(), 'NFKC should produce valid UTF-8');
-        $this->assertTrue($nfkd->isValidUtf8(), 'NFKD should produce valid UTF-8');
+        $this->assertEquals(4, $nfkc->chars()->size());
+        $this->assertEquals(5, $nfkd->chars()->size());
+        $this->assertTrue($nfkc->isValidUtf8());
+        $this->assertTrue($nfkd->isValidUtf8());
 
         $nfcHex = \bin2hex($nfc->toString());
         $nfdHex = \bin2hex($nfd->toString());
         $nfkcHex = \bin2hex($nfkc->toString());
         $nfkdHex = \bin2hex($nfkd->toString());
 
-        $this->assertEquals($nfcHex, $nfkcHex, 'NFC and NFKC should have the same hexadecimal representation');
-        $this->assertEquals($nfdHex, $nfkdHex, 'NFD and NFKD should have the same hexadecimal representation');
-        $this->assertNotEquals($nfcHex, $nfdHex, 'NFC and NFD should have different hexadecimal representations');
-        $this->assertNotEquals($nfcHex, $nfkdHex, 'NFC and NFKD should have different hexadecimal representations');
+        $this->assertEquals($nfcHex, $nfkcHex);
+        $this->assertEquals($nfdHex, $nfkdHex);
+        $this->assertNotEquals($nfcHex, $nfdHex);
+        $this->assertNotEquals($nfcHex, $nfkdHex);
 
         $str = Str::from('ℕ'); // U+2115 DOUBLE-STRUCK CAPITAL N
         $nfkc = $str->normalize('NFKC');

@@ -17,7 +17,7 @@ final class DoubleEdgeCaseTest extends TestCase
         $result = $a->add($zero);
 
         $this->assertSame(42.5, $result->toFloat());
-        $this->assertNotSame($a, $result, 'Even adding zero should return a new instance');
+        $this->assertNotSame($a, $result);
     }
 
     public function testEdgeCaseSubtractSelf(): void
@@ -47,7 +47,7 @@ final class DoubleEdgeCaseTest extends TestCase
         $result = $a->mul($one);
 
         $this->assertSame(42.5, $result->toFloat());
-        $this->assertNotSame($a, $result, 'Even multiplying by one should return a new instance');
+        $this->assertNotSame($a, $result);
     }
 
     public function testEdgeCaseDivideBySelf(): void
@@ -78,8 +78,8 @@ final class DoubleEdgeCaseTest extends TestCase
         $pow2 = $negative->pow(2.0);
         $pow3 = $negative->pow(3.0);
 
-        $this->assertSame(4.0, $pow2->toFloat(), '(-2)^2 should be 4');
-        $this->assertSame(-8.0, $pow3->toFloat(), '(-2)^3 should be -8');
+        $this->assertSame(4.0, $pow2->toFloat());
+        $this->assertSame(-8.0, $pow3->toFloat());
     }
 
     public function testEdgeCasePowWithZeroBase(): void
@@ -91,8 +91,8 @@ final class DoubleEdgeCaseTest extends TestCase
         $pow2 = $zero->pow(2.0);
 
         $this->assertSame(1.0, $pow0->toFloat(), '0^0 should be 1 (mathematical convention)');
-        $this->assertSame(0.0, $pow1->toFloat(), '0^1 should be 0');
-        $this->assertSame(0.0, $pow2->toFloat(), '0^2 should be 0');
+        $this->assertSame(0.0, $pow1->toFloat());
+        $this->assertSame(0.0, $pow2->toFloat());
     }
 
     public function testEdgeCaseSqrtOfPerfectSquare(): void
@@ -179,7 +179,7 @@ final class DoubleEdgeCaseTest extends TestCase
 
         $this->assertTrue($regular->div(0)->isErr());
 
-        $this->assertFalse($nan->eq($nan), 'NaN should not equal itself');
+        $this->assertFalse($nan->eq($nan));
         $this->assertFalse($nan->lt($regular));
         $this->assertFalse($nan->gt($regular));
         $this->assertFalse($regular->lt($nan));
@@ -192,14 +192,14 @@ final class DoubleEdgeCaseTest extends TestCase
         $b = Double::from(0.3);
         $sum = $a->add($a)->add($a); // 0.1 + 0.1 + 0.1
 
-        $this->assertFalse($sum->eq($b), '0.1 + 0.1 + 0.1 should not exactly equal 0.3 due to floating point precision');
-        $this->assertTrue($sum->approxEq($b), '0.1 + 0.1 + 0.1 should approximately equal 0.3');
+        $this->assertFalse($sum->eq($b));
+        $this->assertTrue($sum->approxEq($b));
 
         $tiny1 = Double::from(1e-16);
         $tiny2 = Double::from(1.0000000000000001e-16);
 
-        $this->assertFalse($tiny1->eq($tiny2), 'Small differences should be detectable with exact equality');
-        $this->assertTrue($tiny1->approxEq($tiny2), 'Small differences should be ignored with approximate equality');
+        $this->assertFalse($tiny1->eq($tiny2));
+        $this->assertTrue($tiny1->approxEq($tiny2));
     }
 
     public function testErrorHandling(): void

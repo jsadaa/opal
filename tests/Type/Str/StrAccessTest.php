@@ -54,7 +54,6 @@ final class StrAccessTest extends TestCase
         $substr1 = $str->getRange(10, 2);
         $this->assertTrue(
             $substr1->isNone(),
-            'Start index beyond string length should return None',
         );
 
         $substr2 = $str->getRange(3, 10);

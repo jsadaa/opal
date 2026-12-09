@@ -117,7 +117,7 @@ final class IntegerOverflowTest extends TestCase
 
         $result = $max->saturatingAdd($one);
 
-        $this->assertSame(\PHP_INT_MAX, $result->toInt(), 'Should saturate at PHP_INT_MAX');
+        $this->assertSame(\PHP_INT_MAX, $result->toInt());
     }
 
     public function testSaturatingSub(): void
@@ -137,7 +137,7 @@ final class IntegerOverflowTest extends TestCase
 
         $result = $min->saturatingSub($one);
 
-        $this->assertSame(\PHP_INT_MIN, $result->toInt(), 'Should saturate at PHP_INT_MIN');
+        $this->assertSame(\PHP_INT_MIN, $result->toInt());
     }
 
     public function testSaturatingMul(): void
@@ -157,7 +157,7 @@ final class IntegerOverflowTest extends TestCase
 
         $result = $largeValue->saturatingMul($largeValue);
 
-        $this->assertSame(\PHP_INT_MAX, $result->toInt(), 'Should saturate at PHP_INT_MAX');
+        $this->assertSame(\PHP_INT_MAX, $result->toInt());
     }
 
     public function testSaturatingDiv(): void

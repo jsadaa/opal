@@ -109,7 +109,7 @@ final class IntegerBasicOperationsTest extends TestCase
         $result = $a->div($b);
 
         $this->assertTrue($result->isOk());
-        $this->assertSame(3, $result->unwrap()->toInt(), 'Integer division should truncate toward zero');
+        $this->assertSame(3, $result->unwrap()->toInt());
     }
 
     public function testDivFloor(): void
@@ -120,13 +120,13 @@ final class IntegerBasicOperationsTest extends TestCase
         $result = $a->divFloor($b);
 
         $this->assertTrue($result->isOk());
-        $this->assertSame(3, $result->unwrap()->toInt(), 'Floor division with positive numbers');
+        $this->assertSame(3, $result->unwrap()->toInt());
 
         $negativeA = Integer::from(-10);
         $resultNegative = $negativeA->divFloor($b);
 
         $this->assertTrue($resultNegative->isOk());
-        $this->assertSame(-4, $resultNegative->unwrap()->toInt(), 'Floor division with negative dividend should round toward negative infinity');
+        $this->assertSame(-4, $resultNegative->unwrap()->toInt());
     }
 
     public function testDivCeil(): void
@@ -137,13 +137,13 @@ final class IntegerBasicOperationsTest extends TestCase
         $result = $a->divCeil($b);
 
         $this->assertTrue($result->isOk());
-        $this->assertSame(4, $result->unwrap()->toInt(), 'Ceiling division with positive numbers');
+        $this->assertSame(4, $result->unwrap()->toInt());
 
         $negativeA = Integer::from(-10);
         $resultNegative = $negativeA->divCeil($b);
 
         $this->assertTrue($resultNegative->isOk());
-        $this->assertSame(-3, $resultNegative->unwrap()->toInt(), 'Ceiling division with negative dividend should round toward zero');
+        $this->assertSame(-3, $resultNegative->unwrap()->toInt());
     }
 
     public function testAbs(): void
@@ -190,7 +190,7 @@ final class IntegerBasicOperationsTest extends TestCase
         $this->assertSame(8, $base->pow(3)->unwrap()->toInt());
         $this->assertSame(8, $base->pow(Integer::from(3))->unwrap()->toInt());
 
-        $this->assertTrue($base->pow(-1)->isErr(), 'Negative exponent should return an error');
+        $this->assertTrue($base->pow(-1)->isErr());
     }
 
     public function testToFloat(): void

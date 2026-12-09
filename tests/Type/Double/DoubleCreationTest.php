@@ -43,7 +43,7 @@ final class DoubleCreationTest extends TestCase
         $double = Double::from($original);
 
         $this->assertSame(42.5, $double->toFloat());
-        $this->assertNotSame($original, $double, 'Should create a new instance');
+        $this->assertNotSame($original, $double);
     }
 
     public function testCreateDoubleFromSpecialValues(): void

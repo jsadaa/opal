@@ -46,7 +46,7 @@ final class SequenceInspectionTest extends TestCase
         $this->assertSame(5, $seq->size());
 
         $newSequence = $seq->add(6);
-        $this->assertSame(5, $seq->size(), 'Original Sequence length should remain unchanged');
+        $this->assertSame(5, $seq->size());
         $this->assertSame(6, $newSequence->size());
     }
 
@@ -78,7 +78,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of('1', '2', '3');
 
         $this->assertTrue($seq->contains('2'));
-        $this->assertFalse($seq->contains(2), 'Integer 2 should not be found in string array due to strict comparison');
+        $this->assertFalse($seq->contains(2));
     }
 
     public function testContainsInEmptySequence(): void
@@ -119,7 +119,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of(2, 4, 6, 8);
         $result = $seq->all(static fn($n) => $n % 2 === 0);
 
-        $this->assertTrue($result, 'All elements are even, should return true');
+        $this->assertTrue($result);
     }
 
     public function testAllWithSomeElementsNotSatisfyingPredicate(): void
@@ -127,7 +127,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of(2, 4, 5, 8);
         $result = $seq->all(static fn($n) => $n % 2 === 0);
 
-        $this->assertFalse($result, 'Not all elements are even, should return false');
+        $this->assertFalse($result);
     }
 
     public function testAllWithNoElementsSatisfyingPredicate(): void
@@ -135,7 +135,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of(1, 3, 5, 7);
         $result = $seq->all(static fn($n) => $n % 2 === 0);
 
-        $this->assertFalse($result, 'No elements are even, should return false');
+        $this->assertFalse($result);
     }
 
     public function testAllWithEmptySequence(): void
@@ -143,7 +143,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::new();
         $result = $seq->all(static fn($n) => true);
 
-        $this->assertTrue($result, 'Empty Sequence should return true for all()');
+        $this->assertTrue($result);
     }
 
     public function testAllWithObjectPredicate(): void
@@ -157,7 +157,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of($obj1, $obj2);
         $result = $seq->all(static fn($obj) => $obj->value > 5);
 
-        $this->assertTrue($result, 'All objects have value > 5, should return true');
+        $this->assertTrue($result);
     }
 
     public function testAnyWithSomeElementsSatisfyingPredicate(): void
@@ -165,7 +165,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of(1, 2, 3, 4);
         $result = $seq->any(static fn($n) => $n % 2 === 0);
 
-        $this->assertTrue($result, 'Some elements are even, should return true');
+        $this->assertTrue($result);
     }
 
     public function testAnyWithAllElementsSatisfyingPredicate(): void
@@ -173,7 +173,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of(2, 4, 6, 8);
         $result = $seq->any(static fn($n) => $n % 2 === 0);
 
-        $this->assertTrue($result, 'All elements are even, should return true');
+        $this->assertTrue($result);
     }
 
     public function testAnyWithNoElementsSatisfyingPredicate(): void
@@ -181,7 +181,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of(1, 3, 5, 7);
         $result = $seq->any(static fn($n) => $n % 2 === 0);
 
-        $this->assertFalse($result, 'No elements are even, should return false');
+        $this->assertFalse($result);
     }
 
     public function testAnyWithEmptySequence(): void
@@ -189,7 +189,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::new();
         $result = $seq->any(static fn($n) => true);
 
-        $this->assertFalse($result, 'Empty Sequence should return false for any()');
+        $this->assertFalse($result);
     }
 
     public function testAnyWithObjectPredicate(): void
@@ -203,7 +203,7 @@ final class SequenceInspectionTest extends TestCase
         $seq = Sequence::of($obj1, $obj2);
         $result = $seq->any(static fn($obj) => $obj->value > 10);
 
-        $this->assertTrue($result, 'At least one object has value > 10, should return true');
+        $this->assertTrue($result);
     }
 
     public function testEqWithIdenticalSequences(): void
@@ -211,7 +211,7 @@ final class SequenceInspectionTest extends TestCase
         $seq1 = Sequence::of(1, 2, 3);
         $seq2 = Sequence::of(1, 2, 3);
 
-        $this->assertTrue($seq1->eq($seq2), 'Identical Sequences should be equal');
+        $this->assertTrue($seq1->eq($seq2));
     }
 
     public function testEqWithDifferentSequences(): void
@@ -219,7 +219,7 @@ final class SequenceInspectionTest extends TestCase
         $seq1 = Sequence::of(1, 2, 3);
         $seq2 = Sequence::of(1, 2, 4);
 
-        $this->assertFalse($seq1->eq($seq2), 'Different Sequences should not be equal');
+        $this->assertFalse($seq1->eq($seq2));
     }
 
     public function testEqWithDifferentLengthSequences(): void
@@ -227,7 +227,7 @@ final class SequenceInspectionTest extends TestCase
         $seq1 = Sequence::of(1, 2, 3);
         $seq2 = Sequence::of(1, 2);
 
-        $this->assertFalse($seq1->eq($seq2), 'Sequences of different lengths should not be equal');
+        $this->assertFalse($seq1->eq($seq2));
     }
 
     public function testEqWithEmptySequences(): void
@@ -235,7 +235,7 @@ final class SequenceInspectionTest extends TestCase
         $seq1 = Sequence::new();
         $seq2 = Sequence::new();
 
-        $this->assertTrue($seq1->eq($seq2), 'Empty Sequences should be equal');
+        $this->assertTrue($seq1->eq($seq2));
     }
 
     public function testEqWithDifferentTypes(): void
@@ -243,7 +243,7 @@ final class SequenceInspectionTest extends TestCase
         $seq1 = Sequence::of(1, 2, 3);
         $seq2 = Sequence::of('1', '2', '3');
 
-        $this->assertFalse($seq1->eq($seq2), 'Sequences with different types should not be equal');
+        $this->assertFalse($seq1->eq($seq2));
     }
 
     public function testEqWithObjectReferences(): void
@@ -256,14 +256,14 @@ final class SequenceInspectionTest extends TestCase
         $seq2 = Sequence::of($obj1, $obj2);
         $seq3 = Sequence::of($obj1, $obj3);
 
-        $this->assertTrue($seq1->eq($seq2), 'Sequences with same object references should be equal');
-        $this->assertFalse($seq1->eq($seq3), 'Sequences with different object references should not be equal');
+        $this->assertTrue($seq1->eq($seq2));
+        $this->assertFalse($seq1->eq($seq3));
     }
 
     public function testEqWithSelf(): void
     {
         $seq = Sequence::of(1, 2, 3);
 
-        $this->assertTrue($seq->eq($seq), 'A Sequence should be equal to itself');
+        $this->assertTrue($seq->eq($seq));
     }
 }

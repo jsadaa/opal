@@ -14,7 +14,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('Hello WORLD');
         $lower = $str->toLowercase();
 
-        $this->assertSame('Hello WORLD', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('Hello WORLD', $str->toString());
         $this->assertSame('hello world', $lower->toString());
     }
 
@@ -31,7 +31,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('Hello world');
         $upper = $str->toUppercase();
 
-        $this->assertSame('Hello world', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('Hello world', $str->toString());
         $this->assertSame('HELLO WORLD', $upper->toString());
     }
 
@@ -90,7 +90,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('  Hello World  ');
         $trimmed = $str->trim();
 
-        $this->assertSame('  Hello World  ', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('  Hello World  ', $str->toString());
         $this->assertSame('Hello World', $trimmed->toString());
     }
 
@@ -189,66 +189,54 @@ final class StrTransformationTest extends TestCase
 
         $nfcDecomposed = $decomposed->normalize('NFC')->unwrap();
         $nfcComposed = $composed->normalize('NFC')->unwrap();
-        $this->assertSame($nfcComposed->toString(), $nfcDecomposed->toString(),
-            'NFC should compose decomposed characters');
+        $this->assertSame($nfcComposed->toString(), $nfcDecomposed->toString());
 
         $nfdDecomposed = $decomposed->normalize('NFD')->unwrap();
         $nfdComposed = $composed->normalize('NFD')->unwrap();
-        $this->assertSame($nfdDecomposed->toString(), $nfdComposed->toString(),
-            'NFD should decompose composed characters');
+        $this->assertSame($nfdDecomposed->toString(), $nfdComposed->toString());
 
         $ligature = Str::from('ﬁ'); // U+FB01 LATIN SMALL LIGATURE FI
         $separate = Str::from('fi');
 
         $nfkcLigature = $ligature->normalize('NFKC')->unwrap();
-        $this->assertSame($separate->toString(), $nfkcLigature->toString(),
-            'NFKC should convert ligatures to separate characters');
+        $this->assertSame($separate->toString(), $nfkcLigature->toString());
 
         $fraction = Str::from('½'); // U+00BD VULGAR FRACTION ONE HALF
         $nfkcFraction = $fraction->normalize('NFKC')->unwrap();
-        $this->assertNotSame($fraction->toString(), $nfkcFraction->toString(),
-            'NFKC should transform fractions to compatible form');
+        $this->assertNotSame($fraction->toString(), $nfkcFraction->toString());
 
         $math = Str::from('ℕ'); // U+2115 DOUBLE-STRUCK CAPITAL N
         $nfkcMath = $math->normalize('NFKC')->unwrap();
-        $this->assertSame('N', $nfkcMath->toString(),
-            'NFKC should convert mathematical characters to their ASCII equivalents');
+        $this->assertSame('N', $nfkcMath->toString());
 
         $hangulComposed = Str::from('한'); // U+D55C HANGUL SYLLABLE HAN
         $hangulNfd = $hangulComposed->normalize('NFD')->unwrap();
         $hangulNfc = $hangulNfd->normalize('NFC')->unwrap();
-        $this->assertSame($hangulComposed->toString(), $hangulNfc->toString(),
-            'NFC should correctly recompose decomposed hangul characters');
+        $this->assertSame($hangulComposed->toString(), $hangulNfc->toString());
 
         $emoji = Str::from('👨‍👩‍👧');
         $emojiNfc = $emoji->normalize('NFC')->unwrap();
-        $this->assertTrue($emojiNfc->isValidUtf8(),
-            'Normalization of emojis must produce valid UTF-8');
+        $this->assertTrue($emojiNfc->isValidUtf8());
 
         $empty = Str::new();
         $emptyNfc = $empty->normalize('NFC')->unwrap();
-        $this->assertTrue($emptyNfc->isEmpty(),
-            'Normalization of an empty string should produce an empty string');
+        $this->assertTrue($emptyNfc->isEmpty());
 
         $ascii = Str::from('Hello, world!');
         $asciiNfc = $ascii->normalize('NFC')->unwrap();
-        $this->assertSame($ascii->toString(), $asciiNfc->toString(),
-            'Normalization of a pure ASCII string should be invariant');
+        $this->assertSame($ascii->toString(), $asciiNfc->toString());
 
         $mixed = Str::from('Café ñ Київ 东京 مرحبا');
         $mixedNfc = $mixed->normalize('NFC')->unwrap();
-        $this->assertTrue($mixedNfc->isValidUtf8(),
-            'Normalization of a mixed multilingual string should produce valid UTF-8');
+        $this->assertTrue($mixedNfc->isValidUtf8());
     }
 
     public function testNormalizeEmptyString(): void
     {
         $emptyStr = Str::new();
         $normalized = $emptyStr->normalize('NFC');
-        $this->assertTrue($normalized->isOk(),
-            'Normalization of an empty string should succeed');
-        $this->assertTrue($normalized->unwrap()->isEmpty(),
-            'The result of normalizing an empty string should be an empty string');
+        $this->assertTrue($normalized->isOk());
+        $this->assertTrue($normalized->unwrap()->isEmpty());
     }
 
     public function testNormalizeComparison(): void
@@ -260,29 +248,27 @@ final class StrTransformationTest extends TestCase
         $nfkc = $str->normalize('NFKC')->unwrap();
         $nfkd = $str->normalize('NFKD')->unwrap();
 
-        $this->assertTrue($nfc->isValidUtf8(), 'NFC should be valid in UTF-8');
-        $this->assertTrue($nfd->isValidUtf8(), 'NFD should be valid in UTF-8');
-        $this->assertTrue($nfkc->isValidUtf8(), 'NFKC should be valid in UTF-8');
-        $this->assertTrue($nfkd->isValidUtf8(), 'NFKD should be valid in UTF-8');
+        $this->assertTrue($nfc->isValidUtf8());
+        $this->assertTrue($nfd->isValidUtf8());
+        $this->assertTrue($nfkc->isValidUtf8());
+        $this->assertTrue($nfkd->isValidUtf8());
 
         $nfcAgain = $nfc->normalize('NFC')->unwrap();
-        $this->assertEquals($nfc->toString(), $nfcAgain->toString(),
-            'Normalizing again to NFC should not change a string already in NFC');
+        $this->assertEquals($nfc->toString(), $nfcAgain->toString());
 
         $nfcLen = $nfc->chars()->size();
         $nfdLen = $nfd->chars()->size();
 
         // NFD splits each of the three é into e and a combining accent.
-        $this->assertEquals(11, $nfcLen, 'NFC string should have 11 code points');
-        $this->assertEquals(14, $nfdLen, 'NFD string should have 14 code points');
+        $this->assertEquals(11, $nfcLen);
+        $this->assertEquals(14, $nfdLen);
 
         $composedE = Str::from('é');
         $decomposedE = Str::from("e\u{0301}");
 
         $composedNFC = $composedE->normalize('NFC')->unwrap();
         $decomposedNFC = $decomposedE->normalize('NFC')->unwrap();
-        $this->assertSame($composedNFC->toString(), $decomposedNFC->toString(),
-            'Different representations should be identical after NFC normalization');
+        $this->assertSame($composedNFC->toString(), $decomposedNFC->toString());
     }
 
     public function testNormalizeForComparisons(): void
@@ -290,18 +276,15 @@ final class StrTransformationTest extends TestCase
         $str1 = Str::from('café');
         $str2 = Str::from("cafe\u{0301}");
 
-        $this->assertNotEquals($str1->bytes()->toArray(), $str2->bytes()->toArray(),
-            'Binary representations should be different');
+        $this->assertNotEquals($str1->bytes()->toArray(), $str2->bytes()->toArray());
 
         $nfc1 = $str1->normalize('NFC')->unwrap();
         $nfc2 = $str2->normalize('NFC')->unwrap();
-        $this->assertEquals($nfc1->bytes()->toArray(), $nfc2->bytes()->toArray(),
-            'After NFC normalization, binary representations should be identical');
+        $this->assertEquals($nfc1->bytes()->toArray(), $nfc2->bytes()->toArray());
 
         $nfd1 = $str1->normalize('NFD')->unwrap();
         $nfd2 = $str2->normalize('NFD')->unwrap();
-        $this->assertEquals($nfd1->bytes()->toArray(), $nfd2->bytes()->toArray(),
-            'After NFD normalization, binary representations should be identical');
+        $this->assertEquals($nfd1->bytes()->toArray(), $nfd2->bytes()->toArray());
     }
 
     public function testPadStart(): void
@@ -309,7 +292,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('Hello');
         $padded = $str->padStart(10, '-');
 
-        $this->assertSame('Hello', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('Hello', $str->toString());
         $this->assertSame('-----Hello', $padded->toString());
     }
 
@@ -345,7 +328,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('Hello');
         $padded = $str->padEnd(10, '-');
 
-        $this->assertSame('Hello', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('Hello', $str->toString());
         $this->assertSame('Hello-----', $padded->toString());
     }
 
@@ -370,7 +353,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('abc');
         $repeated = $str->repeat(3);
 
-        $this->assertSame('abc', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('abc', $str->toString());
         $this->assertSame('abcabcabc', $repeated->toString());
     }
 
@@ -410,7 +393,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('HelloWorld');
         $stripped = $str->stripPrefix('Hello');
 
-        $this->assertSame('HelloWorld', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('HelloWorld', $str->toString());
         $this->assertSame('World', $stripped->toString());
     }
 
@@ -435,7 +418,7 @@ final class StrTransformationTest extends TestCase
         $str = Str::from('HelloWorld');
         $stripped = $str->stripSuffix('World');
 
-        $this->assertSame('HelloWorld', $str->toString(), 'Original string should remain unchanged');
+        $this->assertSame('HelloWorld', $str->toString());
         $this->assertSame('Hello', $stripped->toString());
     }
 

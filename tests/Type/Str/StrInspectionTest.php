@@ -18,16 +18,16 @@ final class StrInspectionTest extends TestCase
     public function testCharCountWithAccents(): void
     {
         $str = Str::from('Héllö');
-        $this->assertSame(5, $str->chars()->size(), 'Length should match the number of visible characters');
+        $this->assertSame(5, $str->chars()->size());
 
         $str2 = Str::from('café à la crème');
-        $this->assertSame(15, $str2->chars()->size(), 'Length should count each accented character as a single character');
+        $this->assertSame(15, $str2->chars()->size());
     }
 
     public function testCharCountWithEmojis(): void
     {
         $str = Str::from('Hello 😀😁😊');
-        $this->assertSame(9, $str->chars()->size(), 'Length matches the expected behavior');
+        $this->assertSame(9, $str->chars()->size());
 
         $str2 = Str::from('👨‍👩‍👧‍👦👨‍💻');
         // For complex emojis with ZWJ
@@ -58,7 +58,6 @@ final class StrInspectionTest extends TestCase
 
         $this->assertFalse(
             $str->isEmpty(),
-            'Original string should remain unchanged',
         );
         $this->assertTrue($emptyStr->isEmpty());
     }
@@ -202,7 +201,7 @@ final class StrInspectionTest extends TestCase
             'Русский (Russian), हिन्दी (Hindi), ' .
             '😄😊🍕 (Emoji)',
         );
-        $this->assertTrue($mixedStr->isValidUtf8(), 'Devrait accepter tous les caractères UTF-8 valides');
+        $this->assertTrue($mixedStr->isValidUtf8());
     }
 
     public function testIsAsciiWithAsciiString(): void

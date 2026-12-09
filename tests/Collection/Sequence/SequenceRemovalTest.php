@@ -14,7 +14,7 @@ final class SequenceRemovalTest extends TestCase
         $seq = Sequence::of(1, 2, 3);
         $clearedSequence = $seq->clear();
 
-        $this->assertFalse($seq->isEmpty(), 'Original Sequence should remain unchanged');
+        $this->assertFalse($seq->isEmpty());
         $this->assertTrue($clearedSequence->isEmpty());
     }
 
@@ -87,7 +87,7 @@ final class SequenceRemovalTest extends TestCase
         $otherEmptySequence = $emptySequence->removeAt(0);
 
         $this->assertSame([], $otherEmptySequence->toArray());
-        $this->assertTrue($emptySequence->isEmpty(), 'Sequence should remain empty');
+        $this->assertTrue($emptySequence->isEmpty());
     }
 
     public function testRemoveWithObjects(): void

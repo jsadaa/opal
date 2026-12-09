@@ -27,13 +27,13 @@ final class IntegerComparisonTest extends TestCase
         $b = Integer::from(20);
         $c = Integer::from(10);
 
-        $this->assertSame(-1, $a->cmp($b)->toInt(), 'a < b should return -1');
-        $this->assertSame(1, $b->cmp($a)->toInt(), 'b > a should return 1');
-        $this->assertSame(0, $a->cmp($c)->toInt(), 'a == c should return 0');
+        $this->assertSame(-1, $a->cmp($b)->toInt());
+        $this->assertSame(1, $b->cmp($a)->toInt());
+        $this->assertSame(0, $a->cmp($c)->toInt());
 
-        $this->assertSame(-1, $a->cmp(20)->toInt(), 'a < 20 should return -1');
-        $this->assertSame(1, $b->cmp(10)->toInt(), 'b > 10 should return 1');
-        $this->assertSame(0, $a->cmp(10)->toInt(), 'a == 10 should return 0');
+        $this->assertSame(-1, $a->cmp(20)->toInt());
+        $this->assertSame(1, $b->cmp(10)->toInt());
+        $this->assertSame(0, $a->cmp(10)->toInt());
     }
 
     public function testMin(): void
@@ -62,9 +62,9 @@ final class IntegerComparisonTest extends TestCase
     {
         $a = Integer::from(15);
 
-        $this->assertSame(15, $a->clamp(10, 20)->toInt(), 'Value within range should remain unchanged');
-        $this->assertSame(12, $a->clamp(10, 12)->toInt(), 'Value above max should be clamped to max');
-        $this->assertSame(20, $a->clamp(20, 30)->toInt(), 'Value below min should be clamped to min');
+        $this->assertSame(15, $a->clamp(10, 20)->toInt());
+        $this->assertSame(12, $a->clamp(10, 12)->toInt());
+        $this->assertSame(20, $a->clamp(20, 30)->toInt());
 
         $this->assertSame(15, $a->clamp(Integer::from(10), Integer::from(20))->toInt());
         $this->assertSame(12, $a->clamp(Integer::from(10), Integer::from(12))->toInt());

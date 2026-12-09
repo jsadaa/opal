@@ -18,7 +18,7 @@ final class IntegerEdgeCaseTest extends TestCase
         $result = $a->add($zero);
 
         $this->assertSame(42, $result->toInt());
-        $this->assertNotSame($a, $result, 'Even adding zero should return a new instance');
+        $this->assertNotSame($a, $result);
     }
 
     public function testEdgeCaseSubtractSelf(): void
@@ -48,7 +48,7 @@ final class IntegerEdgeCaseTest extends TestCase
         $result = $a->mul($one);
 
         $this->assertSame(42, $result->toInt());
-        $this->assertNotSame($a, $result, 'Even multiplying by one should return a new instance');
+        $this->assertNotSame($a, $result);
     }
 
     public function testEdgeCaseDivideBySelf(): void
@@ -79,7 +79,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
         $result = $min->div($negOne);
 
-        $this->assertEquals(\PHP_INT_MIN, $result->unwrap()->toInt(), 'Dividing INT_MIN by -1 should wrap to INT_MIN');
+        $this->assertEquals(\PHP_INT_MIN, $result->unwrap()->toInt());
     }
 
     public function testDivKeepsPrecisionOnLargeValues(): void
@@ -111,7 +111,7 @@ final class IntegerEdgeCaseTest extends TestCase
         // |PHP_INT_MIN| is PHP_INT_MAX + 1.
         $result = $min->abs();
 
-        $this->assertTrue($result->isErr(), 'abs(INT_MIN) should return Err(IntegerOverflow)');
+        $this->assertTrue($result->isErr());
     }
 
     public function testEdgeCasePowWithNegativeBase(): void
@@ -121,8 +121,8 @@ final class IntegerEdgeCaseTest extends TestCase
         $pow2 = $negative->pow(2)->unwrap();
         $pow3 = $negative->pow(3)->unwrap();
 
-        $this->assertSame(4, $pow2->toInt(), '(-2)^2 should be 4');
-        $this->assertSame(-8, $pow3->toInt(), '(-2)^3 should be -8');
+        $this->assertSame(4, $pow2->toInt());
+        $this->assertSame(-8, $pow3->toInt());
     }
 
     public function testEdgeCasePowWithZeroBase(): void
@@ -134,8 +134,8 @@ final class IntegerEdgeCaseTest extends TestCase
         $pow2 = $zero->pow(2)->unwrap();
 
         $this->assertSame(1, $pow0->toInt(), '0^0 should be 1 (mathematical convention)');
-        $this->assertSame(0, $pow1->toInt(), '0^1 should be 0');
-        $this->assertSame(0, $pow2->toInt(), '0^2 should be 0');
+        $this->assertSame(0, $pow1->toInt());
+        $this->assertSame(0, $pow2->toInt());
     }
 
     public function testEdgeCaseSqrtOfPerfectSquare(): void
@@ -192,7 +192,7 @@ final class IntegerEdgeCaseTest extends TestCase
         $this->assertSame(\PHP_INT_MAX - 5, $result1->toInt());
 
         $result2 = $nearMax->saturatingAdd($large);
-        $this->assertSame(\PHP_INT_MAX, $result2->toInt(), 'Should saturate at PHP_INT_MAX');
+        $this->assertSame(\PHP_INT_MAX, $result2->toInt());
     }
 
     public function testEdgeCaseCheckedSubNearBoundary(): void
@@ -222,7 +222,7 @@ final class IntegerEdgeCaseTest extends TestCase
         $this->assertSame(\PHP_INT_MIN + 5, $result1->toInt());
 
         $result2 = $nearMin->saturatingSub($large);
-        $this->assertSame(\PHP_INT_MIN, $result2->toInt(), 'Should saturate at PHP_INT_MIN');
+        $this->assertSame(\PHP_INT_MIN, $result2->toInt());
     }
 
     public function testEdgeCaseClampWithInvertedBoundaries(): void

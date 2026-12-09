@@ -39,6 +39,7 @@ final class StreamWriter
         );
     }
 
+    /** @param int<1, max> $size 0 would make writeChunked() loop forever. */
     public function withBufferSize(int $size): self
     {
         return new self(

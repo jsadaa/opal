@@ -30,7 +30,10 @@ final class StreamReader
         $this->bufferSize = $bufferSize;
     }
 
-    /** @param resource $stream */
+    /**
+     * @param resource $stream
+     * @param int<1, max> $bufferSize
+     */
     public static function of($stream, int $bufferSize = 8192): self
     {
         return new self($stream, $bufferSize);

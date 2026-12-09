@@ -99,14 +99,14 @@ A running or finished program. Call `close()` when you are done, usually in a `f
 
 | Method                                                             | Returns                                         | Notes                                                                                |
 | ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `StreamReader::of(resource $stream, int $bufferSize = 8192)`       | `StreamReader`                                  |                                                                                      |
+| `StreamReader::of(resource $stream, int $bufferSize = 8192)`       | `StreamReader`                                  | `$bufferSize` is `int<1, max>`.                                                      |
 | `readAvailable()`                                                  | `Result<Str, StreamReadFailed>`                 | Up to `$bufferSize` bytes, without waiting.                                          |
 | `readAll(Duration $timeout)`                                       | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Until the end of the stream.                                                         |
 | `readUntil(string\|Str $delimiter, Duration $timeout)`             | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Delimiter included; what was read if the stream ends first.                          |
 | `isEof()`                                                          | `bool`                                          | True once the stream has ended and nothing read ahead is left.                       |
 | `close()`                                                          | `void`                                          |                                                                                      |
 | `StreamWriter::of(resource $stream)`                               | `StreamWriter`                                  | 8192-byte chunks, `PHP_EOL` line ending.                                             |
-| `withBufferSize(int $size)`, `withLineEnding(string\|Str $ending)` | `StreamWriter`                                  |                                                                                      |
+| `withBufferSize(int $size)`, `withLineEnding(string\|Str $ending)` | `StreamWriter`                                  | `$size` is `int<1, max>`: 0 would make `writeChunked()` loop forever.                |
 | `write(string\|Str $data)`                                         | `Result<int, StreamWriteFailed>`                | Bytes written. Goes straight to the stream.                                          |
 | `writeLine(string\|Str $line)`                                     | `Result<int, StreamWriteFailed>`                | Adds the line ending.                                                                |
 | `writeLines(array<string>\|Sequence<Str> $lines)`                  | `Result<int, StreamWriteFailed>`                |                                                                                      |

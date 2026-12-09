@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `StreamDescriptor::inherit()` and `Command` pipelines work outside the CLI SAPI: they used the `STDIN`, `STDOUT` and `STDERR` constants, undefined there, and failed with a fatal error.
 - `StreamReader::readUntil()` no longer runs a `stream_select()` and an `fgetc()` per byte: about ten times faster on a 1 MB line. A timeout in `readAll()` or `readUntil()` no longer loses what was read: the next read returns it.
 - `StreamWriter::writeChunked()` waits for room on a full non-blocking stream instead of retrying in a loop that kept the CPU busy.
+- `StreamReader::of()` and `StreamWriter::withBufferSize()` type their buffer size as `int<1, max>`, so Psalm flags a 0, with which `writeChunked()` looped forever.
 - `Process::kill()` and process timeouts no longer need `ext-pcntl`: without it, its `SIGTERM` and `SIGKILL` constants were undefined and they threw an `Error`.
 - Process timeouts (`Process::wait()`, `output()`, `StreamReader::readAll()`, `readUntil()`, `Command`) run on the monotonic clock, so a change to the system clock no longer shortens or lengthens them. `TimeOverflow` and `TimeUnderflow` leave their error types: a negative timeout expires at once.
 

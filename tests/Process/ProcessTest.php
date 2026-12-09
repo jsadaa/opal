@@ -374,6 +374,22 @@ class ProcessTest extends TestCase
         $process->close();
     }
 
+    public function testProcessOutputReadsBeyondOneChunk(): void
+    {
+        $process = ProcessBuilder::from('head')
+            ->withArgs(['-c', '100000', '/dev/zero'])
+            ->spawn()
+            ->unwrap();
+
+        $stdout = $process
+            ->output(Duration::fromSeconds(5))
+            ->unwrap()
+            ->stdout();
+        $process->close();
+
+        $this->assertSame(100000, $stdout->byteSize());
+    }
+
     public function testStdinWriterWithoutStdinPipe(): void
     {
         $process = ProcessBuilder::from('true')

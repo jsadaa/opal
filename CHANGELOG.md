@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `File::rename()` to a missing parent directory returns `RenameFailed` instead of `PermissionDenied`.
 - `File::writeAtomic()` and `writeAtomicSync()` no longer leave the handle closed when they fail, which made the next call throw a `TypeError`. They keep the temporary file's handle instead of reopening the file, so a file made read-only after it was opened is written without error.
 - `ProcessBuilder::spawn()` of an unknown command returns `Err(ProcessSpawnFailed)` without a PHP warning.
+- `Process::output()`, and so `Command::run()` and `output()`, return `Err(StreamReadFailed)` when a read fails, instead of ignoring it until the timeout and returning `ProcessTimeout`.
 - `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
 - `Map`, `Set` and `Sequence::unique()` compare floats exactly: `0.1 + 0.2` and `0.3` were one key, because `(string)` rounds to 14 digits. All `NAN` values make one key, without a PHP warning, and `-0.0` is `0.0`.
 - `Double::toInt()`, `round()`, `floor()`, `ceil()` and `truncate()` saturate: `NAN` gives 0 and a value beyond the `int` range gives `PHP_INT_MAX` or `PHP_INT_MIN`, where the plain cast gave an arbitrary value and a PHP warning.

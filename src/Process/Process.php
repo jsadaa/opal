@@ -231,7 +231,7 @@ final class Process
 
     /**
      * Closes stdin, reads stdout and stderr together and waits for the end. A redirected stream
-     * gives ''. Kills the program with SIGKILL on timeout.
+     * gives ''. Kills the program with SIGKILL on timeout or read error.
      *
      * @return Result<Output, ProcessTimeout|StreamReadFailed>
      */
@@ -267,7 +267,7 @@ final class Process
     /**
      * Reads stdout and stderr until both end and the program has exited.
      *
-     * @return Result<array{1: string, 2: string}, ProcessTimeout>
+     * @return Result<array{1: string, 2: string}, ProcessTimeout|StreamReadFailed>
      */
     private function drain(Duration $timeout): Result
     {
@@ -302,7 +302,13 @@ final class Process
 
             /** @var array<1|2, resource> $ready */
             foreach ($ready as $fd => $stream) {
-                $buffers[$fd] .= (string) \fread($stream, 8192);
+                $chunk = @\fread($stream, 8192);
+
+                if ($chunk === false) {
+                    return Result::err(new StreamReadFailed());
+                }
+
+                $buffers[$fd] .= $chunk;
 
                 if (\feof($stream)) {
                     \fclose($stream);

@@ -11,6 +11,7 @@ use Opal\Process\Exception\PipelineSpawnNotAllowed;
 use Opal\Process\Exception\ProcessFailed;
 use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Process\Exception\ProcessTimeout;
+use Opal\Process\Exception\StreamReadFailed;
 use Opal\Process\Exception\StreamWriteFailed;
 use Opal\Process\Process;
 use Opal\Process\ProcessBuilder;
@@ -388,6 +389,29 @@ class ProcessTest extends TestCase
         $process->close();
 
         $this->assertSame(100000, $stdout->byteSize());
+    }
+
+    public function testProcessOutputReportsAFailedRead(): void
+    {
+        \stream_wrapper_register('opal-failing-read', FailingReadStream::class);
+
+        try {
+            $handle = \proc_open(
+                ['sleep', '60'],
+                [1 => ['file', '/dev/null', 'w'], 2 => ['pipe', 'w']],
+                $pipes,
+            );
+            $process = Process::fromHandle($handle, [
+                1 => \fopen('opal-failing-read://', 'r'),
+                2 => $pipes[2],
+            ]);
+            $result = $process->output(Duration::fromSeconds(1));
+            $process->close();
+        } finally {
+            \stream_wrapper_unregister('opal-failing-read');
+        }
+
+        $this->assertInstanceOf(StreamReadFailed::class, $result->unwrapErr());
     }
 
     public function testStdinWriterWithoutStdinPipe(): void

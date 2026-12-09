@@ -238,11 +238,9 @@ final readonly class Map implements \Countable, \IteratorAggregate
     {
         $slot = \is_object($key) ? \spl_object_id($key) : KeyEncoder::encode($key);
 
-        if (isset($this->entries[$slot])) {
-            return Option::some($this->entries[$slot][1]);
-        }
-
-        return Option::none();
+        return isset($this->entries[$slot])
+            ? Option::some($this->entries[$slot][1])
+            : Option::none();
     }
 
     /**

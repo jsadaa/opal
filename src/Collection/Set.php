@@ -115,11 +115,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
     /** @param Set<T> $other */
     public function eq(self $other): bool
     {
-        if ($this->size() !== $other->size()) {
-            return false;
-        }
-
-        return $this->all(static fn($value) => $other->contains($value));
+        return $this->size() === $other->size() && $this->all(static fn($value) => $other->contains($value));
     }
 
     /** @param Set<T> $other */

@@ -42,11 +42,9 @@ final readonly class Char
      */
     public static function from(string $value): self
     {
-        if (!self::isOneCharacter($value)) {
-            throw new InvalidCharacter('Char must be a single character');
-        }
-
-        return new self($value);
+        return self::isOneCharacter($value)
+            ? new self($value)
+            : throw new InvalidCharacter('Char must be a single character');
     }
 
     /**
@@ -55,11 +53,9 @@ final readonly class Char
      */
     public static function tryFrom(string $value): Result
     {
-        if (!self::isOneCharacter($value)) {
-            return Result::err(new InvalidCharacter('Char must be a single character'));
-        }
-
-        return Result::ok(new self($value));
+        return self::isOneCharacter($value)
+            ? Result::ok(new self($value))
+            : Result::err(new InvalidCharacter('Char must be a single character'));
     }
 
     /**

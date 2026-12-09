@@ -409,21 +409,15 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /** @return Option<T> */
     public function first(): Option
     {
-        if ($this->isEmpty()) {
-            return Option::none();
-        }
-
-        return Option::some($this->collection[0]);
+        return $this->collection === [] ? Option::none() : Option::some($this->collection[0]);
     }
 
     /** @return Option<T> */
     public function last(): Option
     {
-        if ($this->isEmpty()) {
-            return Option::none();
-        }
-
-        return Option::some($this->collection[\count($this->collection) - 1]);
+        return $this->collection === []
+            ? Option::none()
+            : Option::some($this->collection[\count($this->collection) - 1]);
     }
 
     /**

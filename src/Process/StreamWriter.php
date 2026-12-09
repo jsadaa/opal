@@ -70,11 +70,7 @@ final class StreamWriter
 
         $written = @\fwrite($this->stream, $dataStr);
 
-        if ($written === false) {
-            return Result::err(new StreamWriteFailed());
-        }
-
-        return Result::ok($written);
+        return $written === false ? Result::err(new StreamWriteFailed()) : Result::ok($written);
     }
 
     /**
@@ -163,11 +159,7 @@ final class StreamWriter
     {
         $result = @\fflush($this->stream);
 
-        if ($result !== false) {
-            return Result::ok(Unit::new());
-        }
-
-        return Result::err(new StreamFlushFailed());
+        return $result !== false ? Result::ok(Unit::new()) : Result::err(new StreamFlushFailed());
     }
 
     private function waitUntilWritable(): bool

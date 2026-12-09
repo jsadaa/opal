@@ -54,11 +54,7 @@ final class StreamReader
 
         $data = \fread($this->stream, $this->bufferSize);
 
-        if ($data === false) {
-            return Result::err(new StreamReadFailed());
-        }
-
-        return Result::ok(Str::from($data));
+        return $data === false ? Result::err(new StreamReadFailed()) : Result::ok(Str::from($data));
     }
 
     /**

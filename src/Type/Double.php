@@ -39,11 +39,7 @@ final readonly class Double implements \Stringable
     /** @psalm-pure */
     public static function from(float | int | self $value): self
     {
-        if ($value instanceof self) {
-            return new self($value->value);
-        }
-
-        return new self((float) $value);
+        return $value instanceof self ? new self($value->value) : new self((float) $value);
     }
 
     public function abs(): self
@@ -101,11 +97,9 @@ final readonly class Double implements \Stringable
     {
         $otherValue = $other instanceof self ? $other->value : (float) $other;
 
-        if ($otherValue === 0.0) {
-            return Result::err(new DivisionByZero());
-        }
-
-        return Result::ok(new self($this->value / $otherValue));
+        return $otherValue === 0.0
+            ? Result::err(new DivisionByZero())
+            : Result::ok(new self($this->value / $otherValue));
     }
 
     /** @param callable(float): float $mapper */
@@ -230,11 +224,7 @@ final readonly class Double implements \Stringable
 
     public function ln(): self
     {
-        if ($this->value <= 0) {
-            return self::nan();
-        }
-
-        return new self(\log($this->value));
+        return $this->value <= 0 ? self::nan() : new self(\log($this->value));
     }
 
     public function log(float | self $base): self
@@ -250,29 +240,17 @@ final readonly class Double implements \Stringable
 
     public function log2(): self
     {
-        if ($this->value <= 0) {
-            return self::nan();
-        }
-
-        return new self(\log($this->value, 2));
+        return $this->value <= 0 ? self::nan() : new self(\log($this->value, 2));
     }
 
     public function log10(): self
     {
-        if ($this->value <= 0) {
-            return self::nan();
-        }
-
-        return new self(\log10($this->value));
+        return $this->value <= 0 ? self::nan() : new self(\log10($this->value));
     }
 
     public function sqrt(): self
     {
-        if ($this->value < 0) {
-            return self::nan();
-        }
-
-        return new self(\sqrt($this->value));
+        return $this->value < 0 ? self::nan() : new self(\sqrt($this->value));
     }
 
     public function cbrt(): self
@@ -302,20 +280,12 @@ final readonly class Double implements \Stringable
 
     public function asin(): self
     {
-        if ($this->value < -1 || $this->value > 1) {
-            return self::nan();
-        }
-
-        return new self(\asin($this->value));
+        return $this->value < -1 || $this->value > 1 ? self::nan() : new self(\asin($this->value));
     }
 
     public function acos(): self
     {
-        if ($this->value < -1 || $this->value > 1) {
-            return self::nan();
-        }
-
-        return new self(\acos($this->value));
+        return $this->value < -1 || $this->value > 1 ? self::nan() : new self(\acos($this->value));
     }
 
     public function atan(): self
@@ -405,11 +375,7 @@ final readonly class Double implements \Stringable
     {
         $otherValue = $other instanceof self ? $other->value : (float) $other;
 
-        if ($otherValue === 0.0) {
-            return self::nan();
-        }
-
-        return new self(\fmod($this->value, $otherValue));
+        return $otherValue === 0.0 ? self::nan() : new self(\fmod($this->value, $otherValue));
     }
 
     public static function pi(): self

@@ -101,16 +101,14 @@ final readonly class SystemTime
             return Result::err(new TimeReversal('Second time is later than self'));
         }
 
-        $seconds = $this->seconds - $earlier->seconds;
         $nanos = $this->nanos - $earlier->nanos;
-
-        if ($nanos < 0) {
-            $seconds--;
-            $nanos += self::NANOS_PER_SECOND;
-        }
+        $borrow = $nanos < 0 ? 1 : 0;
 
         try {
-            return Result::ok(Duration::fromSeconds($seconds, $nanos));
+            return Result::ok(Duration::fromSeconds(
+                $this->seconds - $earlier->seconds - $borrow,
+                $nanos + $borrow * self::NANOS_PER_SECOND,
+            ));
         } catch (TimeException $e) {
             return Result::err(new TimeOverflow($e->getMessage(), 0, $e));
         }
@@ -180,11 +178,9 @@ final readonly class SystemTime
 
         $datetime = \DateTimeImmutable::createFromFormat('U.u', \sprintf('%d.%06d', $this->seconds, $microseconds));
 
-        if ($datetime === false) {
-            return Result::err(new DateTimeConversionFailed('Failed to create DateTimeImmutable from SystemTime'));
-        }
-
-        return Result::ok($datetime);
+        return $datetime === false
+            ? Result::err(new DateTimeConversionFailed('Failed to create DateTimeImmutable from SystemTime'))
+            : Result::ok($datetime);
     }
 
     /**

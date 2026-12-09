@@ -78,11 +78,7 @@ final class Process
     {
         $pid = $this->status()->pid();
 
-        if ($pid > 0) {
-            return Result::ok($pid);
-        }
-
-        return Result::err(new ProcessNotStarted());
+        return $pid > 0 ? Result::ok($pid) : Result::err(new ProcessNotStarted());
     }
 
     /**
@@ -112,17 +108,9 @@ final class Process
      */
     public function kill(int $signal = Signal::TERM): Result
     {
-        if (!$this->isRunning()) {
-            return Result::ok(Unit::new());
-        }
-
-        $result = \proc_terminate($this->handle, $signal);
-
-        if ($result) {
-            return Result::ok(Unit::new());
-        }
-
-        return Result::err(new ProcessSignalFailed());
+        return !$this->isRunning() || \proc_terminate($this->handle, $signal)
+            ? Result::ok(Unit::new())
+            : Result::err(new ProcessSignalFailed());
     }
 
     /** @return Option<resource> */
@@ -302,12 +290,7 @@ final class Process
     /** @return Option<resource> */
     private function getPipe(int $fd): Option
     {
-        if (isset($this->pipes[$fd])) {
-            /** @var Option<resource> */
-            return Option::some($this->pipes[$fd]);
-        }
-
         /** @var Option<resource> */
-        return Option::none();
+        return Option::from($this->pipes[$fd] ?? null);
     }
 }

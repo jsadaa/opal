@@ -172,11 +172,7 @@ final readonly class Str implements \Stringable
         /** @var string|null $newValue */
         $newValue = @\preg_replace($pattern, '', $this->value);
 
-        if ($newValue === null) {
-            return Result::err(self::regexError());
-        }
-
-        return Result::ok(new self($newValue));
+        return $newValue === null ? Result::err(self::regexError()) : Result::ok(new self($newValue));
     }
 
     /** @param int<0, max> $length */
@@ -194,11 +190,7 @@ final readonly class Str implements \Stringable
         $search = $search instanceof self ? $search->toString() : $search;
         $replace = $replace instanceof self ? $replace->toString() : $replace;
 
-        if ($search === '') {
-            return new self($this->value);
-        }
-
-        return new self(\str_replace($search, $replace, $this->value));
+        return $search === '' ? new self($this->value) : new self(\str_replace($search, $replace, $this->value));
     }
 
     /** @return Result<self, RegexError> */
@@ -218,11 +210,7 @@ final readonly class Str implements \Stringable
         /** @var string|null $result */
         $result = @\preg_replace($pattern, $replace, $this->value);
 
-        if ($result === null) {
-            return Result::err(self::regexError());
-        }
-
-        return Result::ok(new self($result));
+        return $result === null ? Result::err(self::regexError()) : Result::ok(new self($result));
     }
 
     /** @return Sequence<int> */
@@ -800,11 +788,7 @@ final readonly class Str implements \Stringable
     /** True for ''. */
     public function isAscii(): bool
     {
-        if ($this->isEmpty()) {
-            return true;
-        }
-
-        return !\preg_match('/[\x80-\xFF]/', $this->value);
+        return $this->isEmpty() ? true : !\preg_match('/[\x80-\xFF]/', $this->value);
     }
 
     /** Uses is_numeric(): integers, floats and scientific notation. */
@@ -1024,11 +1008,7 @@ final readonly class Str implements \Stringable
 
         $modifiers = \substr($pattern, $lastDelimiterPos + 1);
 
-        if (\str_contains($modifiers, 'u')) {
-            return $pattern;
-        }
-
-        return $pattern . 'u';
+        return \str_contains($modifiers, 'u') ? $pattern : $pattern . 'u';
     }
 
     /**

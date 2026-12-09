@@ -75,11 +75,7 @@ final readonly class IO
         /** @psalm-suppress ImpureFunctionCall */
         $input = \fgets($stdin);
 
-        if ($input === false) {
-            return Result::err(new ReadFailed());
-        }
-
-        return Result::ok(Str::from(\rtrim($input, "\r\n")));
+        return $input === false ? Result::err(new ReadFailed()) : Result::ok(Str::from(\rtrim($input, "\r\n")));
     }
 
     /**
@@ -92,11 +88,7 @@ final readonly class IO
      */
     private static function writeToStream(string $target, Str | string $template, bool $newline, array $args): Result
     {
-        $output = (string) $template;
-
-        if (\count($args) > 0) {
-            $output = Fmt::str($output, ...$args)->toString();
-        }
+        $output = $args === [] ? (string) $template : Fmt::str((string) $template, ...$args)->toString();
 
         $text = $newline ? $output . \PHP_EOL : $output;
         $stream = self::standardStream($target);
@@ -108,11 +100,7 @@ final readonly class IO
         /** @psalm-suppress ImpureFunctionCall */
         $written = @\fwrite($stream, $text);
 
-        if ($written === false) {
-            return Result::err(new WriteFailed());
-        }
-
-        return Result::ok(Unit::new());
+        return $written === false ? Result::err(new WriteFailed()) : Result::ok(Unit::new());
     }
 
     /**

@@ -144,11 +144,9 @@ final readonly class Integer implements \Stringable
             return Result::err(new DivisionByZero());
         }
 
-        if (self::overflowsOnDivision($this->value, $other)) {
-            return Result::ok(new self(\PHP_INT_MIN));
-        }
-
-        return Result::ok(new self(\intdiv($this->value, $other)));
+        return self::overflowsOnDivision($this->value, $other)
+            ? Result::ok(new self(\PHP_INT_MIN))
+            : Result::ok(new self(\intdiv($this->value, $other)));
     }
 
     /**
@@ -252,11 +250,9 @@ final readonly class Integer implements \Stringable
             return Result::err(new DivisionByZero());
         }
 
-        if (self::overflowsOnDivision($this->value, $other)) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        return Result::ok(new self(\intdiv($this->value, $other)));
+        return self::overflowsOnDivision($this->value, $other)
+            ? Result::err(new IntegerOverflow())
+            : Result::ok(new self(\intdiv($this->value, $other)));
     }
 
     public function saturatingAdd(int | self $other): self
@@ -331,11 +327,9 @@ final readonly class Integer implements \Stringable
             return Result::err(new DivisionByZero());
         }
 
-        if (self::overflowsOnDivision($this->value, $other)) {
-            return Result::ok(new self(\PHP_INT_MAX));
-        }
-
-        return Result::ok(new self(\intdiv($this->value, $other)));
+        return self::overflowsOnDivision($this->value, $other)
+            ? Result::ok(new self(\PHP_INT_MAX))
+            : Result::ok(new self(\intdiv($this->value, $other)));
     }
 
     /**
@@ -422,47 +416,27 @@ final readonly class Integer implements \Stringable
 
     public function eq(int | self $other): bool
     {
-        if ($other instanceof self) {
-            return $this->value === $other->value;
-        }
-
-        return $this->value === $other;
+        return $other instanceof self ? $this->value === $other->value : $this->value === $other;
     }
 
     public function gt(int | self $other): bool
     {
-        if ($other instanceof self) {
-            return $this->value > $other->value;
-        }
-
-        return $this->value > $other;
+        return $other instanceof self ? $this->value > $other->value : $this->value > $other;
     }
 
     public function ge(int | self $other): bool
     {
-        if ($other instanceof self) {
-            return $this->value >= $other->value;
-        }
-
-        return $this->value >= $other;
+        return $other instanceof self ? $this->value >= $other->value : $this->value >= $other;
     }
 
     public function le(int | self $other): bool
     {
-        if ($other instanceof self) {
-            return $this->value <= $other->value;
-        }
-
-        return $this->value <= $other;
+        return $other instanceof self ? $this->value <= $other->value : $this->value <= $other;
     }
 
     public function lt(int | self $other): bool
     {
-        if ($other instanceof self) {
-            return $this->value < $other->value;
-        }
-
-        return $this->value < $other;
+        return $other instanceof self ? $this->value < $other->value : $this->value < $other;
     }
 
     /** @param callable(int): int $mapper */

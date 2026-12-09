@@ -451,15 +451,7 @@ final readonly class Integer implements \Stringable
     /** -1, 0 or 1. */
     public function signum(): self
     {
-        if ($this->value > 0) {
-            return new self(1);
-        }
-
-        if ($this->value < 0) {
-            return new self(-1);
-        }
-
-        return new self(0);
+        return new self($this->value <=> 0);
     }
 
     public function eq(int | self $other): bool
@@ -539,15 +531,11 @@ final readonly class Integer implements \Stringable
             throw new \ValueError(\sprintf('Integer::clamp(): $min (%d) must not be greater than $max (%d)', $min, $max));
         }
 
-        if ($this->value < $min) {
-            return new self($min);
-        }
-
-        if ($this->value > $max) {
-            return new self($max);
-        }
-
-        return new self($this->value);
+        return new self(match (true) {
+            $this->value < $min => $min,
+            $this->value > $max => $max,
+            default => $this->value,
+        });
     }
 
     /** False for 0. */

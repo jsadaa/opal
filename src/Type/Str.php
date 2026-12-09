@@ -1045,9 +1045,7 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Splits on 
-     * , \r
-     *  and \r. A trailing line break gives a last empty line.
+     * Splits on \n, \r\n and \r. A trailing line break gives a last empty line.
      *
      * @return Sequence<Str>
      */

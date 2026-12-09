@@ -266,18 +266,11 @@ final readonly class Path
     {
         $selfParts = self::components($this->path);
         $prefixParts = self::components($prefix);
+        $sameRoot = \str_starts_with($this->path, '/') === \str_starts_with($prefix, '/');
 
-        if (\str_starts_with($this->path, '/') !== \str_starts_with($prefix, '/') || \count($prefixParts) > \count($selfParts)) {
-            return null;
-        }
-
-        foreach ($prefixParts as $i => $component) {
-            if ($selfParts[$i] !== $component) {
-                return null;
-            }
-        }
-
-        return \array_slice($selfParts, \count($prefixParts));
+        return $sameRoot && \array_slice($selfParts, 0, \count($prefixParts)) === $prefixParts
+            ? \array_slice($selfParts, \count($prefixParts))
+            : null;
     }
 
     /**

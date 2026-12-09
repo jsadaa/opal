@@ -111,7 +111,7 @@ A running or finished program. Call `close()` when you are done, usually in a `f
 | `writeLine(string\|Str $line)`                                     | `Result<int, StreamWriteFailed>`                | Adds the line ending.                                                                |
 | `writeLines(array<string>\|Sequence<Str> $lines)`                  | `Result<int, StreamWriteFailed>`                |                                                                                      |
 | `writeChunked(string\|Str $data)`                                  | `Result<int, StreamWriteFailed>`                | Writes `$bufferSize` bytes at a time. On a full non-blocking stream, waits for room. |
-| `flush()`                                                          | `Result<null, StreamFlushFailed>`               | Flushes PHP's stream buffer.                                                         |
+| `flush()`                                                          | `Result<Unit, StreamFlushFailed>`               | Flushes PHP's stream buffer.                                                         |
 
 `ProcessStreams` tells a builder how to set up the child's file descriptors, one `StreamDescriptor` each.
 

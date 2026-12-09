@@ -9,6 +9,7 @@ use Opal\Process\Exception\StreamFlushFailed;
 use Opal\Process\Exception\StreamWriteFailed;
 use Opal\Result\Result;
 use Opal\Type\Str;
+use Opal\Type\Unit;
 
 /** Writes go straight to the stream; flush() flushes PHP's stream buffer. */
 final class StreamWriter
@@ -157,13 +158,13 @@ final class StreamWriter
         return Result::ok($totalWritten);
     }
 
-    /** @return Result<null, StreamFlushFailed> */
+    /** @return Result<Unit, StreamFlushFailed> */
     public function flush(): Result
     {
         $result = @\fflush($this->stream);
 
         if ($result !== false) {
-            return Result::ok(null);
+            return Result::ok(Unit::new());
         }
 
         return Result::err(new StreamFlushFailed());

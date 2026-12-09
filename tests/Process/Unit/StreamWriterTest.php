@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Tests\Process\Unit;
 
 use Opal\Process\StreamWriter;
+use Opal\Type\Unit;
 use PHPUnit\Framework\TestCase;
 
 final class StreamWriterTest extends TestCase
@@ -27,6 +28,14 @@ final class StreamWriterTest extends TestCase
 
         \fclose($pipes[1]);
         \proc_close($process);
+    }
+
+    public function testFlushReturnsUnit(): void
+    {
+        $stream = \fopen('php://memory', 'w');
+        $this->assertIsResource($stream);
+
+        $this->assertInstanceOf(Unit::class, StreamWriter::of($stream)->flush()->unwrap());
     }
 
     private function cpuSeconds(): float

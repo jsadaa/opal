@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FileType` has an `Other` case for FIFOs, sockets and devices, which `ofMode()` and `Metadata` reported as `RegularFile`.
 - `StreamReader` reads ahead by blocks and keeps the bytes it has not returned for the next read: read a stream only through one `StreamReader`.
 - `Process::stdinWriter()` and `writeStdin()` return `Err(StreamWriteFailed)` instead of `Err(StreamReadFailed)` when stdin is not a pipe.
+- `StreamWriter::flush()` returns `Result<Unit, StreamFlushFailed>` instead of `Result<null, StreamFlushFailed>`, like every other Opal method without a value.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 - `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
 

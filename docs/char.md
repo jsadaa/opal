@@ -8,7 +8,7 @@ Classification goes through `IntlChar` (ICU), so it covers all of Unicode.
 | ------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | `Char::of(string $s)`                             | `Char`                           | For a literal. Throws `InvalidCharacter` unless `$s` is exactly one valid UTF-8 character. |
 | `Char::tryOf(string $s)`                          | `Result<Char, InvalidCharacter>` | For input: `Err` instead of throwing.                                                      |
-| `Char::ofDigit(int\|Integer $d)`                  | `Char`                           | `'0'` to `'9'`. Throws `InvalidDigit` outside 0 to 9.                                      |
+| `Char::ofDigit(int $d)`                           | `Char`                           | `'0'` to `'9'`. `$d` is `int<0, 9>`, checked by Psalm.                                     |
 | `toString()`                                      | `string`                         | `Char` is also `Stringable`.                                                               |
 | `toUppercase()`, `toLowercase()`                  | `Char`                           | One code point to one: `ß` stays `ß`, where `Str::toUppercase()` gives `SS`.               |
 | `isAscii()`                                       | `bool`                           | Code point below 128.                                                                      |

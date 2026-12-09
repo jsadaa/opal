@@ -6,7 +6,6 @@ namespace Opal\Type;
 
 use Opal\Result\Result;
 use Opal\Type\Char\Exception\InvalidCharacter;
-use Opal\Type\Char\Exception\InvalidDigit;
 
 /**
  * Single Unicode code point, not a grapheme cluster. Classification uses IntlChar.
@@ -64,17 +63,11 @@ final readonly class Char
     }
 
     /**
-     * @param int<0, 9>|Integer $digit
-     * @throws InvalidDigit
+     * @param int<0, 9> $digit
+     * @psalm-pure
      */
-    public static function ofDigit(int | Integer $digit): self
+    public static function ofDigit(int $digit): self
     {
-        $digit = $digit instanceof Integer ? $digit->toInt() : $digit;
-
-        if ($digit < 0 || $digit > 9) {
-            throw new InvalidDigit("Digit must be between 0 and 9, got $digit");
-        }
-
         return new self(\chr($digit + 48));
     }
 

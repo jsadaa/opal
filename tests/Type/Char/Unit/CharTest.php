@@ -6,7 +6,6 @@ namespace Opal\Tests\Type\Char\Unit;
 
 use Opal\Type\Char;
 use Opal\Type\Char\Exception\InvalidCharacter;
-use Opal\Type\Integer;
 use PHPUnit\Framework\TestCase;
 
 class CharTest extends TestCase
@@ -78,24 +77,6 @@ class CharTest extends TestCase
             $char = Char::ofDigit($i);
             $this->assertSame((string) $i, $char->toString());
         }
-    }
-
-    public function testOfDigitWithInteger(): void
-    {
-        $char = Char::ofDigit(Integer::of(5));
-        $this->assertSame('5', $char->toString());
-    }
-
-    public function testOfDigitNegativeThrows(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        Char::ofDigit(-1);
-    }
-
-    public function testOfDigitAboveNineThrows(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        Char::ofDigit(10);
     }
 
     // -- Classification (Unicode-aware) --

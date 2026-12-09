@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Command::output()` returns typed errors instead of a `Str`: the error of `run()` when the program could not run, or the new `ProcessFailed` on a non-zero exit code, whose message is stderr and whose `output()` gives the whole `Output`.
 - `Command::spawn()` on a pipeline throws `PipelineSpawnNotAllowed` instead of returning it in `Err`: it can only come from a bug in the calling code.
 - `Str::normalize()` types `$form` as `'NFC'|'NFD'|'NFKC'|'NFKD'` for Psalm and returns `Result<Str, NormalizationError>`: no more `Err` for an invalid form, nor a `\RuntimeException` for a missing intl, which Opal requires.
+- `Char::ofDigit()` takes an `int<0, 9>` checked by Psalm, no longer an `Integer`, and no longer throws.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 - `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
 
@@ -36,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FileType::of()`, which reported a missing path as `RegularFile`: use `Metadata::of($path)` and `fileType()`.
 - `FileTimes::withCreated()` and `created()`: `File::setTimes()` ignored the creation time, which PHP cannot set.
 - `InvalidNormalizationForm`: Psalm checks the form given to `Str::normalize()`.
+- `InvalidDigit`: Psalm checks the digit given to `Char::ofDigit()`.
 
 ### Fixed
 

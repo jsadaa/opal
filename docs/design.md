@@ -4,7 +4,7 @@ Why the library looks the way it does. The module docs describe the API.
 
 ## Principles
 
-- **Types are checked by Psalm, not at runtime.** PHPDoc generics and Psalm level 1 do the work; the code adds no type checks.
+- **Types are checked by Psalm, not at runtime.** PHPDoc generics and Psalm level 1 do the work; the code adds no type checks. A constraint Psalm can express (`int<0, max>`, a set of literals) is part of the type and is not checked again at runtime: outside it, the behavior is undefined. A constrained parameter takes a native type only, since Psalm cannot constrain the value of an `Integer` or a `Str`.
 - **Values are immutable.** Every operation returns a new instance, like `DateTimeImmutable`. Only OS resources are mutable (see the last section).
 - **Composition over branching.** `map`, `flatMap`, `filter` and `fold` work the same way on `Option`, `Result` and the collections.
 - **Errors are explicit.** [`Option`](./option.md) replaces `null`, [`Result`](./result.md) replaces `false`, error codes and expected exceptions.
@@ -34,11 +34,13 @@ The question to ask: can the caller expect this failure and recover at runtime? 
 
 `Fmt::str()` throws on purpose. Templates are nearly always literals, so a wrong arity is a mistake in the code, not a runtime condition. A `Result` on every call would add ceremony to a path that cannot fail in correct code, and would weigh on `IO::println()`, error messages and every other formatting call. `Fmt::tryStr()` exists for templates that come from outside.
 
+**Positions out of range neither throw nor return an Err.** They depend on the size, which Psalm does not know. A read gives `None` (`get()`, `getRange()`), a change leaves the value unchanged (`insertAt()`, `removeAt()`, `replaceRange()`, `swap()`), and a length or position past the end stops at the end (`take()`, `truncate()`, `splitAt()`).
+
 ## Native types and wrapper types
 
 - [`Str`](./str.md) is the main wrapper: Opal uses it for all the text it returns, for UTF-8 safety and chainable operations. Its `size()` and `byteSize()` return a native `int`.
 - [`Integer`](./integer.md) and [`Double`](./double.md) are opt-in math toolboxes for checked arithmetic, logarithms, trigonometry or bit operations. No module forces them on you.
-- Module APIs ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return a native `int` or `float` for sizes, counts, timestamps and PIDs.
+- Module APIs ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) take and return a native `int` or `float` for sizes, counts, positions, timestamps and PIDs: no module takes or returns an `Integer` or a `Double`.
 - To cross over: `Integer::from($n)` in, `toInt()` out. `Str::parseInt()` and `Str::parseFloat()` return native values; map them with `Integer::from(...)` or `Double::from(...)` when you need the toolbox.
 
 ```php

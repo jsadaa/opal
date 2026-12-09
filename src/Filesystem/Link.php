@@ -33,13 +33,9 @@ final readonly class Link
             return Result::err(new AlreadyExists(\sprintf('Destination file already exists: %s', $destPath->toString())));
         }
 
-        $result = @\link($sourcePath->toString(), $destPath->toString());
-
-        if ($result === false) {
-            return Result::err(new LinkFailed(\sprintf('Failed to create hard link: %s to %s', $sourcePath, $destPath)));
-        }
-
-        return Result::ok(Unit::new());
+        return @\link($sourcePath->toString(), $destPath->toString())
+            ? Result::ok(Unit::new())
+            : Result::err(new LinkFailed(\sprintf('Failed to create hard link: %s to %s', $sourcePath, $destPath)));
     }
 
     /**
@@ -57,13 +53,9 @@ final readonly class Link
             return Result::err(new AlreadyExists(\sprintf('Destination path "%s" already exists', $destPath->toString())));
         }
 
-        $result = @\symlink($sourcePath->toString(), $destPath->toString());
-
-        if ($result === false) {
-            return Result::err(new SymlinkFailed(\sprintf('Failed to create symbolic link: %s to %s', $sourcePath->toString(), $destPath->toString())));
-        }
-
-        return Result::ok(Unit::new());
+        return @\symlink($sourcePath->toString(), $destPath->toString())
+            ? Result::ok(Unit::new())
+            : Result::err(new SymlinkFailed(\sprintf('Failed to create symbolic link: %s to %s', $sourcePath->toString(), $destPath->toString())));
     }
 
     /**
@@ -81,10 +73,8 @@ final readonly class Link
 
         $concretePath = @\readlink($path->toString());
 
-        if ($concretePath === false) {
-            return Result::err(new ReadFailed(\sprintf('Failed to read link: %s', $path->toString())));
-        }
-
-        return Result::ok(Path::from($concretePath));
+        return $concretePath === false
+            ? Result::err(new ReadFailed(\sprintf('Failed to read link: %s', $path->toString())))
+            : Result::ok(Path::from($concretePath));
     }
 }

@@ -181,17 +181,9 @@ final class File
     {
         $pathStr = (string) $path;
 
-        if (!@\chmod($pathStr, $permissions->mode())) {
-            return Result::err(
-                new PermissionDenied(\sprintf(
-                    'Failed to set permissions %o on %s',
-                    $permissions->mode(),
-                    $pathStr,
-                )),
-            );
-        }
-
-        return Result::ok(Unit::new());
+        return @\chmod($pathStr, $permissions->mode())
+            ? Result::ok(Unit::new())
+            : Result::err(new PermissionDenied(\sprintf('Failed to set permissions %o on %s', $permissions->mode(), $pathStr)));
     }
 
     /** @return Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
@@ -224,15 +216,10 @@ final class File
     public static function writeString(string | Path $path, string | Str $data): Result
     {
         $pathStr = (string) $path;
-        $dataStr = (string) $data;
 
-        $result = @\file_put_contents($pathStr, $dataStr);
-
-        if ($result === false) {
-            return Result::err(new WriteFailed(\sprintf('Failed to write file: %s', $pathStr)));
-        }
-
-        return Result::ok(Unit::new());
+        return @\file_put_contents($pathStr, (string) $data) === false
+            ? Result::err(new WriteFailed(\sprintf('Failed to write file: %s', $pathStr)))
+            : Result::ok(Unit::new());
     }
 
     /**
@@ -243,15 +230,10 @@ final class File
     public static function appendString(string | Path $path, string | Str $data): Result
     {
         $pathStr = (string) $path;
-        $dataStr = (string) $data;
 
-        $result = @\file_put_contents($pathStr, $dataStr, \FILE_APPEND);
-
-        if ($result === false) {
-            return Result::err(new WriteFailed(\sprintf('Failed to append to file: %s', $pathStr)));
-        }
-
-        return Result::ok(Unit::new());
+        return @\file_put_contents($pathStr, (string) $data, \FILE_APPEND) === false
+            ? Result::err(new WriteFailed(\sprintf('Failed to append to file: %s', $pathStr)))
+            : Result::ok(Unit::new());
     }
 
     /**
@@ -264,11 +246,9 @@ final class File
         \rewind($this->handle);
         $content = @\stream_get_contents($this->handle);
 
-        if ($content === false) {
-            return Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $this->path->toString())));
-        }
-
-        return Result::ok(Str::from($content));
+        return $content === false
+            ? Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $this->path->toString())))
+            : Result::ok(Str::from($content));
     }
 
     /**
@@ -296,11 +276,9 @@ final class File
     {
         $data = @\fread($this->handle, $size);
 
-        if ($data === false) {
-            return Result::err(new ReadFailed(\sprintf('Failed to read chunk from: %s', $this->path->toString())));
-        }
-
-        return Result::ok(Str::from($data));
+        return $data === false
+            ? Result::err(new ReadFailed(\sprintf('Failed to read chunk from: %s', $this->path->toString())))
+            : Result::ok(Str::from($data));
     }
 
     /**
@@ -322,14 +300,11 @@ final class File
      */
     public function write(string | Str $data): Result
     {
-        $data = (string) $data;
-        $bytes = @\fwrite($this->handle, $data);
+        $bytes = @\fwrite($this->handle, (string) $data);
 
-        if ($bytes === false) {
-            return Result::err(new WriteFailed(\sprintf('Failed to write to: %s', $this->path->toString())));
-        }
-
-        return Result::ok($bytes);
+        return $bytes === false
+            ? Result::err(new WriteFailed(\sprintf('Failed to write to: %s', $this->path->toString())))
+            : Result::ok($bytes);
     }
 
     /**
@@ -370,11 +345,9 @@ final class File
     /** @return Result<Unit, WriteFailed> */
     public function flush(): Result
     {
-        if (!@\fflush($this->handle)) {
-            return Result::err(new WriteFailed(\sprintf('Failed to flush: %s', $this->path->toString())));
-        }
-
-        return Result::ok(Unit::new());
+        return @\fflush($this->handle)
+            ? Result::ok(Unit::new())
+            : Result::err(new WriteFailed(\sprintf('Failed to flush: %s', $this->path->toString())));
     }
 
     /**
@@ -384,21 +357,17 @@ final class File
      */
     public function seek(int $offset): Result
     {
-        if (\fseek($this->handle, $offset) === -1) {
-            return Result::err(new ReadFailed(\sprintf('Failed to seek in: %s', $this->path->toString())));
-        }
-
-        return Result::ok(Unit::new());
+        return \fseek($this->handle, $offset) === -1
+            ? Result::err(new ReadFailed(\sprintf('Failed to seek in: %s', $this->path->toString())))
+            : Result::ok(Unit::new());
     }
 
     /** @return Result<Unit, ReadFailed> */
     public function rewind(): Result
     {
-        if (!\rewind($this->handle)) {
-            return Result::err(new ReadFailed(\sprintf('Failed to rewind: %s', $this->path->toString())));
-        }
-
-        return Result::ok(Unit::new());
+        return \rewind($this->handle)
+            ? Result::ok(Unit::new())
+            : Result::err(new ReadFailed(\sprintf('Failed to rewind: %s', $this->path->toString())));
     }
 
     public function path(): Path
@@ -421,11 +390,9 @@ final class File
     {
         $stat = @\fstat($this->handle);
 
-        if ($stat === false) {
-            return Result::err(new ReadFailed(\sprintf('Failed to get size of: %s', $this->path->toString())));
-        }
-
-        return Result::ok($stat['size']);
+        return $stat === false
+            ? Result::err(new ReadFailed(\sprintf('Failed to get size of: %s', $this->path->toString())))
+            : Result::ok($stat['size']);
     }
 
     /** @return Result<Unit, PermissionDenied> */

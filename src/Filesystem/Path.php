@@ -93,11 +93,9 @@ final readonly class Path
         /** @psalm-suppress ImpureFunctionCall */
         $canonicalPath = \realpath($this->path);
 
-        if ($canonicalPath === false) {
-            return Result::err(new InvalidPath(\sprintf("Failed to canonicalize path '%s'", $this->path)));
-        }
-
-        return Result::ok(new self($canonicalPath));
+        return $canonicalPath === false
+            ? Result::err(new InvalidPath(\sprintf("Failed to canonicalize path '%s'", $this->path)))
+            : Result::ok(new self($canonicalPath));
     }
 
     public function toString(): string
@@ -119,11 +117,9 @@ final readonly class Path
     {
         $parentPath = \dirname($this->path);
 
-        if ($parentPath === '.' || $parentPath === $this->path) {
-            return Option::none();
-        }
-
-        return Option::some(new self($parentPath));
+        return $parentPath === '.' || $parentPath === $this->path
+            ? Option::none()
+            : Option::some(new self($parentPath));
     }
 
     /**
@@ -151,12 +147,8 @@ final readonly class Path
     {
         $fileName = \basename($this->path);
 
-        if ($fileName === '') {
-            return Option::none();
-        }
-
         /** @var Option<Str> */
-        return Option::some(Str::from($fileName));
+        return $fileName === '' ? Option::none() : Option::some(Str::from($fileName));
     }
 
     /**
@@ -218,19 +210,10 @@ final readonly class Path
      */
     public function fileStem(): Option
     {
-        $fileName = \basename($this->path);
+        // '' for / as well, whose basename is ''.
+        $fileStem = \pathinfo(\basename($this->path), \PATHINFO_FILENAME);
 
-        if ($fileName === '') {
-            return Option::none();
-        }
-
-        $fileStem = \pathinfo($fileName, \PATHINFO_FILENAME);
-
-        if ($fileStem === '') {
-            return Option::none();
-        }
-
-        return Option::some(Str::from($fileStem));
+        return $fileStem === '' ? Option::none() : Option::some(Str::from($fileStem));
     }
 
     /**
@@ -242,11 +225,7 @@ final readonly class Path
     {
         $extension = \pathinfo($this->path, \PATHINFO_EXTENSION);
 
-        if ($extension === '') {
-            return Option::none();
-        }
-
-        return Option::some(Str::from($extension));
+        return $extension === '' ? Option::none() : Option::some(Str::from($extension));
     }
 
     /** An absolute $path replaces this one. */

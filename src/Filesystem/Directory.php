@@ -33,13 +33,9 @@ final readonly class Directory
             return Result::err(new AlreadyExists(\sprintf('Directory already exists: %s', $pathObj->toString())));
         }
 
-        $result = @\mkdir($pathObj->toString(), 0777, false);
-
-        if ($result === false) {
-            return Result::err(new CreateFailed(\sprintf('Failed to create directory: %s', $pathObj->toString())));
-        }
-
-        return Result::ok(Unit::new());
+        return @\mkdir($pathObj->toString(), 0777, false)
+            ? Result::ok(Unit::new())
+            : Result::err(new CreateFailed(\sprintf('Failed to create directory: %s', $pathObj->toString())));
     }
 
     /**
@@ -195,17 +191,9 @@ final readonly class Directory
     {
         $pathStr = (string) $path;
 
-        if (!@\chmod($pathStr, $permissions->mode())) {
-            return Result::err(
-                new PermissionDenied(\sprintf(
-                    'Failed to set permissions %o on %s',
-                    $permissions->mode(),
-                    $pathStr,
-                )),
-            );
-        }
-
-        return Result::ok(Unit::new());
+        return @\chmod($pathStr, $permissions->mode())
+            ? Result::ok(Unit::new())
+            : Result::err(new PermissionDenied(\sprintf('Failed to set permissions %o on %s', $permissions->mode(), $pathStr)));
     }
 
     /** @return Result<Unit, RenameFailed> */
@@ -278,10 +266,8 @@ final readonly class Directory
     /** @return Result<Unit, RemoveFailed> */
     private static function removeEntry(string $path): Result
     {
-        if (!@\unlink($path)) {
-            return Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
-        }
-
-        return Result::ok(Unit::new());
+        return @\unlink($path)
+            ? Result::ok(Unit::new())
+            : Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
     }
 }

@@ -56,27 +56,27 @@ After `writeAtomic()`, the file keeps the permission bits of the original but be
 
 ### Without a handle
 
-| Method                                         | Returns                                                                       | Notes                                                                               |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `File::readString($path)`                      | `Result<Str, FileNotFound\|InvalidFileType\|ReadFailed>`                      | The whole content.                                                                  |
-| `File::writeString($path, string\|Str $data)`  | `Result<Unit, WriteFailed>`                                                   | Creates the file or replaces its content.                                           |
-| `File::appendString($path, string\|Str $data)` | `Result<Unit, WriteFailed>`                                                   | Creates the file if needed.                                                         |
-| `File::copy($source, $destination)`            | `Result<Unit, FileNotFound\|InvalidFileType\|WriteFailed>`                    | Streams with `copy()`. Overwrites `$destination`.                                   |
-| `File::rename($source, $dest)`                 | `Result<Unit, InvalidFileType\|FileNotFound\|RenameFailed\|PermissionDenied>` | Moves a regular file, or a symlink to one (the link itself). Replaces `$dest`.      |
-| `File::remove($path)`                          | `Result<Unit, RemoveFailed\|PermissionDenied\|InvalidFileType\|FileNotFound>` | Regular files, or a symlink to one: only the link goes. Deletes for good, no trash. |
-| `File::chmod($path, Permissions $p)`           | `Result<Unit, PermissionDenied>`                                              |                                                                                     |
+| Method                                         | Returns                                                                       | Notes                                                                          |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `File::readString($path)`                      | `Result<Str, FileNotFound\|InvalidFileType\|ReadFailed>`                      | The whole content.                                                             |
+| `File::writeString($path, string\|Str $data)`  | `Result<Unit, WriteFailed>`                                                   | Creates the file or replaces its content.                                      |
+| `File::appendString($path, string\|Str $data)` | `Result<Unit, WriteFailed>`                                                   | Creates the file if needed.                                                    |
+| `File::copy($source, $destination)`            | `Result<Unit, FileNotFound\|InvalidFileType\|WriteFailed>`                    | Streams with `copy()`. Overwrites `$destination`.                              |
+| `File::rename($source, $dest)`                 | `Result<Unit, InvalidFileType\|FileNotFound\|RenameFailed\|PermissionDenied>` | Moves a regular file, or a symlink to one (the link itself). Replaces `$dest`. |
+| `File::remove($path)`                          | `Result<Unit, RemoveFailed\|PermissionDenied\|InvalidFileType\|FileNotFound>` | A regular file, or a symlink to one: only the link goes.                       |
+| `File::chmod($path, Permissions $p)`           | `Result<Unit, PermissionDenied>`                                              |                                                                                |
 
 ## Directory
 
-| Method                                    | Returns                                                                             | Notes                                                                                                                                                         |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Directory::create($path)`                | `Result<Unit, CreateFailed\|AlreadyExists>`                                         | Mode 0777 minus the umask. The parent must exist.                                                                                                             |
-| `Directory::createAll($path)`             | `Result<Unit, CreateFailed>`                                                        | Like `mkdir -p`. After an error, some parents may exist.                                                                                                      |
-| `Directory::read($path)`                  | `Result<Sequence<Path>, DirectoryNotFound\|ReadFailed\|InvalidFileType>`            | Without `.` and `..`.                                                                                                                                         |
-| `Directory::remove($path)`                | `Result<Unit, RemoveFailed\|DirectoryNotEmpty\|DirectoryNotFound\|InvalidFileType>` | Empty directories only.                                                                                                                                       |
-| `Directory::removeAll($path)`             | `Result<Unit, DirectoryNotFound\|RemoveFailed\|InvalidFileType>`                    | Like `rm -rf`, with no undo. Symlinks are removed, never followed; if `$path` is a symlink, only the link goes. After an error, part of the tree may be gone. |
-| `Directory::rename($source, $dest)`       | `Result<Unit, InvalidFileType\|DirectoryNotFound\|RenameFailed\|PermissionDenied>`  | `$dest` must not exist. `PermissionDenied` if an existing parent directory is not writable. Falls back to `mv` when `rename()` fails across filesystems.      |
-| `Directory::chmod($path, Permissions $p)` | `Result<Unit, PermissionDenied>`                                                    |                                                                                                                                                               |
+| Method                                    | Returns                                                                             | Notes                                                                                                                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Directory::create($path)`                | `Result<Unit, CreateFailed\|AlreadyExists>`                                         | Mode 0777 minus the umask. The parent must exist.                                                                                                        |
+| `Directory::createAll($path)`             | `Result<Unit, CreateFailed>`                                                        | Like `mkdir -p`. After an error, some parents may exist.                                                                                                 |
+| `Directory::read($path)`                  | `Result<Sequence<Path>, DirectoryNotFound\|ReadFailed\|InvalidFileType>`            | Without `.` and `..`.                                                                                                                                    |
+| `Directory::remove($path)`                | `Result<Unit, RemoveFailed\|DirectoryNotEmpty\|DirectoryNotFound\|InvalidFileType>` | Empty directories only.                                                                                                                                  |
+| `Directory::removeAll($path)`             | `Result<Unit, DirectoryNotFound\|RemoveFailed\|InvalidFileType>`                    | Like `rm -rf`. Symlinks are removed, never followed; if `$path` is a symlink, only the link goes. After an error, part of the tree may be gone.          |
+| `Directory::rename($source, $dest)`       | `Result<Unit, InvalidFileType\|DirectoryNotFound\|RenameFailed\|PermissionDenied>`  | `$dest` must not exist. `PermissionDenied` if an existing parent directory is not writable. Falls back to `mv` when `rename()` fails across filesystems. |
+| `Directory::chmod($path, Permissions $p)` | `Result<Unit, PermissionDenied>`                                                    |                                                                                                                                                          |
 
 ## Link
 
@@ -143,7 +143,7 @@ $config = File::readString('/etc/app/config.json')
     ->flatMap(Json::decode(...)); // Result<mixed, FileNotFound|InvalidFileType|ReadFailed|JsonDecodingError>
 ```
 
-Update it in place: if a step fails, the file is left untouched:
+Update it in place; if a step fails, the file is left untouched:
 
 ```php
 use Opal\Filesystem\OpenMode;

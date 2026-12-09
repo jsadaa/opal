@@ -1,6 +1,6 @@
 # Integer
 
-`Integer` wraps a native `int` with checked, saturating and wrapping arithmetic. It is an opt-in toolbox: Opal's modules return native `int`. Enter with `Integer::from()`, leave with `toInt()`; [design.md](./design.md#native-types-and-wrapper-types) explains this choice. `Integer` is immutable and `Stringable`, and every argument accepts `int` or `Integer`.
+`Integer` wraps a native `int` with checked, saturating and wrapping arithmetic. It is an opt-in toolbox: Opal's modules return native `int`. Wrap an `int` with `Integer::from()`, get it back with `toInt()`; [design.md](./design.md#native-types-and-wrapper-types) explains this choice. `Integer` is immutable and `Stringable`, and every argument accepts `int` or `Integer`.
 
 Three families handle overflow:
 
@@ -71,7 +71,7 @@ $share = Integer::from($totalCents)
     ->map(fn(Integer $n) => $n->toInt());
 ```
 
-The three overflow behaviours:
+The three overflow behaviors:
 
 ```php
 Integer::maximum()->add(1);           // Integer(PHP_INT_MIN)

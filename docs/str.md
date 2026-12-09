@@ -1,6 +1,6 @@
 # Str
 
-`Str` is an immutable UTF-8 string. Opal uses it for all the text it returns (file content, command output, formatted messages). Use `Str::from()` to enter, `toString()` to get the native `string` back; `Str` is `Stringable`, so `echo` and interpolation work.
+`Str` is an immutable UTF-8 string. Opal uses it for all the text it returns (file content, command output, formatted messages). Wrap a `string` with `Str::from()`, get it back with `toString()`; `Str` is `Stringable`, so `echo` and interpolation work.
 
 `Str::from()` neither validates nor converts the input: it trusts the caller to pass UTF-8. Check with `isValidUtf8()`, convert with `forceUtf8()`. No Unicode normalization is applied unless you call `normalize()`.
 

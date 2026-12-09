@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Type;
 
+use Opal\Result\Result;
 use Opal\Type\Char\Exception\InvalidCharacter;
 use Opal\Type\Char\Exception\InvalidDigit;
 
@@ -20,11 +21,6 @@ final readonly class Char
 
     private function __construct(string $value)
     {
-        // mb_strlen() counts an invalid byte as one character.
-        if (!\mb_check_encoding($value, self::UTF8) || \mb_strlen($value, self::UTF8) !== 1) {
-            throw new InvalidCharacter('Char must be a single character');
-        }
-
         $this->value = $value;
     }
 
@@ -40,13 +36,31 @@ final readonly class Char
     }
 
     /**
-     * Throws InvalidCharacter unless $value is exactly one character.
+     * For a literal: throws unless $value is exactly one character. For input, use tryOf().
      *
      * @psalm-pure
+     * @throws InvalidCharacter
      */
     public static function of(string $value): self
     {
+        if (!self::isOneCharacter($value)) {
+            throw new InvalidCharacter('Char must be a single character');
+        }
+
         return new self($value);
+    }
+
+    /**
+     * @return Result<Char, InvalidCharacter>
+     * @psalm-pure
+     */
+    public static function tryOf(string $value): Result
+    {
+        if (!self::isOneCharacter($value)) {
+            return Result::err(new InvalidCharacter('Char must be a single character'));
+        }
+
+        return Result::ok(new self($value));
     }
 
     /**
@@ -165,5 +179,12 @@ final readonly class Char
     {
         /** @var int Constructor validates single character, so ord() cannot return null */
         return \IntlChar::ord($this->value);
+    }
+
+    /** @psalm-pure */
+    private static function isOneCharacter(string $value): bool
+    {
+        // mb_strlen() counts an invalid byte as one character.
+        return \mb_check_encoding($value, self::UTF8) && \mb_strlen($value, self::UTF8) === 1;
     }
 }

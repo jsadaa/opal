@@ -63,6 +63,15 @@ class CharTest extends TestCase
 
     // -- ofDigit --
 
+    public function testTryOf(): void
+    {
+        $this->assertSame('é', Char::tryOf('é')->unwrap()->toString());
+
+        foreach (['', 'ab', "\xff"] as $value) {
+            $this->assertInstanceOf(InvalidCharacter::class, Char::tryOf($value)->unwrapErr());
+        }
+    }
+
     public function testOfDigitValid(): void
     {
         for ($i = 0; $i <= 9; $i++) {

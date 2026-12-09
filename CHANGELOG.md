@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `Opal\Time\Instant`, a monotonic clock for measuring elapsed time, unaffected by changes to the system clock.
+- `Char::tryOf()`, which returns `Err(InvalidCharacter)` where `Char::of()` throws: `of()` is for literals, `tryOf()` for input.
 
 ### Changed
 

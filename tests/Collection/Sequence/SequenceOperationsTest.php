@@ -372,6 +372,17 @@ final class SequenceOperationsTest extends TestCase
         $this->assertSame([1, 2, 3], $seq->toArray());
     }
 
+    public function testFlatMapWithGenerators(): void
+    {
+        $seq = Sequence::of(1, 2);
+        $result = $seq->flatMap(static function(int $n): \Generator {
+            yield 'key' => $n;
+            yield 'key' => $n * 10;
+        });
+
+        $this->assertSame([1, 10, 2, 20], $result->toArray());
+    }
+
     public function testFlatMapWithEmptySequence(): void
     {
         $seq = Sequence::new();

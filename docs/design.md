@@ -66,7 +66,7 @@ Str::from('42')
 | -------------- | ---------------------------------- | ------------------------------------------- | ------------------------------------------------------ |
 | `map()`        | `(T) -> U`                         | `(T) -> U`                                  | Transform the value. Cannot fail.                      |
 | `mapErr()`     |                                    | `(E) -> F`                                  | Transform the error, leave the value.                  |
-| `flatMap()`    | `(T) -> Option<U>`                 | `(T) -> Result<U, E>`                       | Chain an operation that returns an Option or a Result. |
+| `flatMap()`    | `(T) -> Option<U>`                 | `(T) -> Result<U, F>`                       | Chain an operation that returns an Option or a Result. |
 | `filter()`     | `(T) -> bool`                      |                                             | `None` if the predicate fails.                         |
 | `flatten()`    | `Option<Option<T>>` to `Option<T>` | `Result<Result<T, E>, E>` to `Result<T, E>` | Remove one level of nesting.                           |
 | `or()`         | `Option<T>`                        | `Result<T, E>`                              | Fallback on `None` or `Err`, built in advance.         |

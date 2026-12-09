@@ -381,8 +381,9 @@ final readonly class Result
 
     /**
      * @template U
-     * @param callable(T): Result<U, E> $mapper
-     * @return Result<U, E>
+     * @template F
+     * @param callable(T): Result<U, F> $mapper
+     * @return Result<U, E|F>
      */
     public function flatMap(callable $mapper): self
     {

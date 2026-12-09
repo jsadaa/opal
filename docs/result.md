@@ -29,19 +29,19 @@ Prefer `match()`, `unwrapOr()` or `unwrapOrElse()` to `unwrap()`. Keep `unwrap()
 
 ## Transform
 
-| Method                                      | Returns        | Notes                                                                                                                                 |
-| ------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `map(callable(T): U)`                       | `Result<U, E>` |                                                                                                                                       |
-| `mapErr(callable(E): F)`                    | `Result<T, F>` |                                                                                                                                       |
-| `mapOr(callable(T): U, U $default)`         | `U`            |                                                                                                                                       |
-| `mapOrElse(callable(T): U, callable(E): U)` | `U`            | The second callback receives the error.                                                                                               |
-| `flatMap(callable(T): Result<U, E>)`        | `Result<U, E>` | For a callback that returns a Result. A chain stops at the first `Err`.                                                               |
-| `flatten()`                                 | `Result<T, E>` | `Ok(Ok(x))` gives `Ok(x)`; `Ok(Err(e))` and `Err(Err(e))` give `Err(e)`. An `Err` never becomes `Ok`: `Err(Ok(x))` is returned as is. |
-| `inspect(callable(T): void)`                | `Result<T, E>` | Runs the callback on `Ok`, returns the Result unchanged.                                                                              |
-| `inspectErr(callable(E): void)`             | `Result<T, E>` | Same on `Err`.                                                                                                                        |
-| `or(Result<T, E> $other)`                   | `Result<T, E>` | `$other` if `Err`.                                                                                                                    |
-| `orElse(callable(E): Result<T, F>)`         | `Result<T, F>` | Lazy `or()`; the callback receives the error.                                                                                         |
-| `toOption()`                                | `Option<T>`    | Drops the error.                                                                                                                      |
+| Method                                      | Returns           | Notes                                                                                                                                 |
+| ------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `map(callable(T): U)`                       | `Result<U, E>`    |                                                                                                                                       |
+| `mapErr(callable(E): F)`                    | `Result<T, F>`    |                                                                                                                                       |
+| `mapOr(callable(T): U, U $default)`         | `U`               |                                                                                                                                       |
+| `mapOrElse(callable(T): U, callable(E): U)` | `U`               | The second callback receives the error.                                                                                               |
+| `flatMap(callable(T): Result<U, F>)`        | `Result<U, E\|F>` | For a callback that returns a Result. A chain stops at the first `Err`; the error types add up.                                       |
+| `flatten()`                                 | `Result<T, E>`    | `Ok(Ok(x))` gives `Ok(x)`; `Ok(Err(e))` and `Err(Err(e))` give `Err(e)`. An `Err` never becomes `Ok`: `Err(Ok(x))` is returned as is. |
+| `inspect(callable(T): void)`                | `Result<T, E>`    | Runs the callback on `Ok`, returns the Result unchanged.                                                                              |
+| `inspectErr(callable(E): void)`             | `Result<T, E>`    | Same on `Err`.                                                                                                                        |
+| `or(Result<T, E> $other)`                   | `Result<T, E>`    | `$other` if `Err`.                                                                                                                    |
+| `orElse(callable(E): Result<T, F>)`         | `Result<T, F>`    | Lazy `or()`; the callback receives the error.                                                                                         |
+| `toOption()`                                | `Option<T>`       | Drops the error.                                                                                                                      |
 
 `Option::toResult()` goes the other way.
 

@@ -138,7 +138,9 @@ final class SequenceModificationTest extends TestCase
 
     public function testUniqueKeepsFloatsThatDifferBeyondFourteenDigits(): void
     {
-        $this->assertSame([0.1 + 0.2, 0.3], Sequence::of(0.1 + 0.2, 0.3)->unique()->toArray());
+        $unique = Sequence::of(0.1 + 0.2, 0.3)->unique();
+
+        $this->assertSame([0.1 + 0.2, 0.3], $unique->toArray());
     }
 
     public function testUniqueWithBooleans(): void

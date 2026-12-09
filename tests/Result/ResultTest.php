@@ -273,12 +273,16 @@ final class ResultTest extends TestCase
 
     public function testOrReturnsOriginalForOk(): void
     {
-        $this->assertSame(1, Result::ok(1)->or(Result::ok(2))->unwrap());
+        $result = Result::ok(1)->or(Result::ok(2));
+
+        $this->assertSame(1, $result->unwrap());
     }
 
     public function testOrReturnsOtherForErr(): void
     {
-        $this->assertSame(2, Result::err('error')->or(Result::ok(2))->unwrap());
+        $result = Result::err('error')->or(Result::ok(2));
+
+        $this->assertSame(2, $result->unwrap());
     }
 
     public function testOrReturnsBothErr(): void
@@ -467,8 +471,12 @@ final class ResultTest extends TestCase
 
     public function testMapThenUnwrapOr(): void
     {
-        $ok = Result::ok(5)->map(static fn(int $v) => $v * 2)->unwrapOr(0);
-        $err = Result::err('fail')->map(static fn(int $v) => $v * 2)->unwrapOr(0);
+        $ok = Result::ok(5)
+            ->map(static fn(int $v) => $v * 2)
+            ->unwrapOr(0);
+        $err = Result::err('fail')
+            ->map(static fn(int $v) => $v * 2)
+            ->unwrapOr(0);
 
         $this->assertSame(10, $ok);
         $this->assertSame(0, $err);

@@ -105,7 +105,9 @@ final class SystemTimeErrorTest extends TestCase
 
     public function testToDateTimeImmutableAtMax(): void
     {
-        $dateTime = SystemTime::max()->toDateTimeImmutable()->unwrap();
+        $dateTime = SystemTime::max()
+            ->toDateTimeImmutable()
+            ->unwrap();
 
         $this->assertSame(\PHP_INT_MAX, $dateTime->getTimestamp());
     }

@@ -224,7 +224,9 @@ class MapTest extends TestCase
     {
         $a = new \stdClass();
         $b = new \stdClass();
-        $map = Map::of($a, 1)->add($b, 2)->remove($a);
+        $map = Map::of($a, 1)
+            ->add($b, 2)
+            ->remove($a);
 
         $this->assertEquals(1, $map->size());
         $this->assertFalse($map->containsKey($a));

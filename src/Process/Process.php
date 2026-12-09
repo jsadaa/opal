@@ -12,7 +12,6 @@ use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
 use Opal\Time\Instant;
-use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use Opal\Type\Unit;
 use Time\Duration;
@@ -27,7 +26,6 @@ final class Process
     private $handle;
     /** @var array<int, resource> */
     private array $pipes;
-    private SystemTime $startTime;
     private ?Status $exitStatus = null;
 
     /**
@@ -37,11 +35,9 @@ final class Process
     private function __construct(
         $handle,
         array $pipes,
-        SystemTime $startTime,
     ) {
         $this->handle = $handle;
         $this->pipes = $pipes;
-        $this->startTime = $startTime;
     }
 
     /**
@@ -51,7 +47,7 @@ final class Process
      */
     public static function ofHandle($handle, array $pipes): self
     {
-        return new self($handle, $pipes, SystemTime::now());
+        return new self($handle, $pipes);
     }
 
     /** Kept once the program has ended: proc_get_status() reports the exit code only once. */

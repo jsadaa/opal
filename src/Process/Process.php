@@ -237,112 +237,16 @@ final class Process
      */
     public function output(Duration $timeout): Result
     {
-        $stdinResult = $this->stdin();
+        $this->stdin()->inspect(static fn($stream) => \fclose($stream));
 
-        if ($stdinResult->isSome()) {
-            $stdinStream = $stdinResult->unwrap();
-            \fclose($stdinStream);
-        }
-
-        $stdoutOpt = $this->stdout();
-        $stderrOpt = $this->stderr();
-
-        $stdoutStream = $stdoutOpt->isSome() ? $stdoutOpt->unwrap() : null;
-        $stderrStream = $stderrOpt->isSome() ? $stderrOpt->unwrap() : null;
-
-        if ($stdoutStream === null && $stderrStream === null) {
-            $waitResult = $this->wait($timeout);
-
-            if ($waitResult->isErr()) {
-                $this->kill(Signal::KILL);
-
-                return Result::err($waitResult->unwrapErr());
-            }
-
-            return Result::ok(Output::of(Str::from(''), Str::from(''), $this->status()));
-        }
-
-        if ($stdoutStream !== null) {
-            \stream_set_blocking($stdoutStream, false);
-        }
-
-        if ($stderrStream !== null) {
-            \stream_set_blocking($stderrStream, false);
-        }
-
-        $start = Instant::now();
-        $stdout = '';
-        $stderr = '';
-
-        while (true) {
-            if ($start->elapsed() >= $timeout) {
-                $this->kill(Signal::KILL);
-
-                return Result::err(new ProcessTimeout());
-            }
-
-            $read = [];
-
-            if ($stdoutStream !== null && !\feof($stdoutStream)) {
-                $read[] = $stdoutStream;
-            }
-
-            if ($stderrStream !== null && !\feof($stderrStream)) {
-                $read[] = $stderrStream;
-            }
-
-            if ($read === [] && !$this->isRunning()) {
-                break;
-            }
-
-            if ($read !== []) {
-                $write = null;
-                $except = null;
-                $changed = @\stream_select($read, $write, $except, 0, 50000); // 50ms
-
-                if ($changed !== false && $changed > 0) {
-                    foreach ($read as $stream) {
-                        $data = \fread($stream, 8192);
-
-                        if ($data !== false && $data !== '') {
-                            if ($stream === $stdoutStream) {
-                                $stdout .= $data;
-                            } else {
-                                $stderr .= $data;
-                            }
-                        }
-                    }
-                }
-            } else {
-                \usleep(10000); // 10ms
-            }
-        }
-
-        if ($stdoutStream !== null) {
-            $remaining = \stream_get_contents($stdoutStream);
-
-            if ($remaining !== false) {
-                $stdout .= $remaining;
-            }
-
-            \fclose($stdoutStream);
-        }
-
-        if ($stderrStream !== null) {
-            $remaining = \stream_get_contents($stderrStream);
-
-            if ($remaining !== false) {
-                $stderr .= $remaining;
-            }
-
-            \fclose($stderrStream);
-        }
-
-        return Result::ok(Output::of(
-            Str::from($stdout),
-            Str::from($stderr),
-            $this->status(),
-        ));
+        return $this
+            ->drain($timeout)
+            ->inspectErr(fn() => $this->kill(Signal::KILL))
+            ->map(fn(array $buffers): Output => Output::of(
+                Str::from($buffers[1]),
+                Str::from($buffers[2]),
+                $this->status(),
+            ));
     }
 
     public function close(): void
@@ -358,6 +262,56 @@ final class Process
         if (\is_resource($this->handle)) {
             \proc_close($this->handle);
         }
+    }
+
+    /**
+     * Reads stdout and stderr until both end and the program has exited.
+     *
+     * @return Result<array{1: string, 2: string}, ProcessTimeout>
+     */
+    private function drain(Duration $timeout): Result
+    {
+        /** @var array<1|2, resource> $open */
+        $open = \array_intersect_key($this->pipes, [1 => true, 2 => true]);
+        $buffers = [1 => '', 2 => ''];
+        $start = Instant::now();
+
+        foreach ($open as $stream) {
+            \stream_set_blocking($stream, false);
+        }
+
+        while ($open !== [] || $this->isRunning()) {
+            if ($start->elapsed() >= $timeout) {
+                return Result::err(new ProcessTimeout());
+            }
+
+            if ($open === []) {
+                \usleep(10000); // 10ms
+
+                continue;
+            }
+
+            $ready = $open;
+            $write = null;
+            $except = null;
+            $changed = @\stream_select($ready, $write, $except, 0, 50000); // 50ms
+
+            if ($changed === false || $changed === 0) {
+                continue;
+            }
+
+            /** @var array<1|2, resource> $ready */
+            foreach ($ready as $fd => $stream) {
+                $buffers[$fd] .= (string) \fread($stream, 8192);
+
+                if (\feof($stream)) {
+                    \fclose($stream);
+                    unset($open[$fd]);
+                }
+            }
+        }
+
+        return Result::ok($buffers);
     }
 
     /** @return Option<resource> */

@@ -98,6 +98,48 @@ final class StrCreationTest extends TestCase
         $this->assertSame('café', Str::from("caf\xE9")->forceUtf8('latin1')->unwrap()->toString());
     }
 
+    public function testForceUtf8KeepsValidUtf8(): void
+    {
+        foreach (['café', ''] as $value) {
+            $converted = Str::from($value)
+                ->forceUtf8()
+                ->unwrap()
+                ->toString();
+
+            $this->assertSame($value, $converted);
+        }
+    }
+
+    public function testForceUtf8DetectsTheSourceEncoding(): void
+    {
+        $converted = Str::from("caf\xE9")
+            ->forceUtf8()
+            ->unwrap()
+            ->toString();
+
+        $this->assertSame('café', $converted);
+    }
+
+    public function testForceUtf8StripsTheBom(): void
+    {
+        foreach ([null, 'UTF-8'] as $encoding) {
+            $converted = Str::from("\xEF\xBB\xBFcafé")
+                ->forceUtf8($encoding)
+                ->unwrap()
+                ->toString();
+
+            $this->assertSame('café', $converted);
+        }
+    }
+
+    public function testForceUtf8TakesTheBomAsUtf8(): void
+    {
+        $result = Str::from("\xEF\xBB\xBFcaf\xE9")->forceUtf8();
+
+        $this->assertInstanceOf(InvalidSourceCharacters::class, $result->unwrapErr());
+        $this->assertSame('String is not valid UTF-8', $result->unwrapErr()->getMessage());
+    }
+
     public function testCreateStrFromUtf8WithBom(): void
     {
         $bomString = "\xEF\xBB\xBFHello world";

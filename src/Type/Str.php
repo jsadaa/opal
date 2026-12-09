@@ -33,6 +33,21 @@ final readonly class Str implements \Stringable
     /** PCRE closes a pattern opened with a bracket by the matching bracket. */
     private const array BRACKET_DELIMITERS = ['(' => ')', '[' => ']', '{' => '}', '<' => '>'];
 
+    /** What forceUtf8() can detect when no source encoding is given. */
+    private const array DETECTED_ENCODINGS = [
+        self::UTF8,
+        'ASCII',
+        'ISO-8859-1',
+        'Windows-1252',
+        'ISO-8859-15',
+        'Windows-1251',
+        'ISO-8859-2',
+        'ISO-8859-5',
+        'ISO-8859-9',
+        'Shift_JIS',
+        'GB2312',
+    ];
+
     private string $value;
 
     private function __construct(string $value)
@@ -1241,101 +1256,50 @@ final readonly class Str implements \Stringable
      * @param non-empty-string|null $sourceEncoding
      * @return Result<string, InvalidSourceCharacters|InvalidUTF8Sequences|UnknownEncoding>
      */
-    private function encode(
-        string $value,
-        ?string $sourceEncoding = null,
-    ): Result {
+    private function encode(string $value, ?string $sourceEncoding = null): Result
+    {
         if ($sourceEncoding !== null && !self::isKnownEncoding($sourceEncoding)) {
             return Result::err(new UnknownEncoding(\sprintf('Unknown encoding: %s', $sourceEncoding)));
         }
 
-        if ($value === '') {
-            return Result::ok('');
-        }
+        $hasBom = \str_starts_with($value, "\xEF\xBB\xBF");
+        $value = $hasBom ? \substr($value, 3) : $value;
+        // A UTF-8 BOM settles the encoding.
+        $sourceEncoding ??= ($hasBom || self::isUtf8($value)) ? self::UTF8 : self::detectEncoding($value);
 
-        if (
-            $sourceEncoding === null &&
-            self::isUtf8($value)
-        ) {
-            if (\strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
-                $value = \substr($value, 3);
-            }
-
+        if ($sourceEncoding === self::UTF8 && self::isUtf8($value)) {
             return Result::ok($value);
         }
-
-        if ($sourceEncoding === null) {
-            // A UTF-8 BOM settles the encoding.
-            $detectedViaBom = false;
-
-            if (\strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
-                $sourceEncoding = self::UTF8;
-                $value = \substr($value, 3);
-                $detectedViaBom = true;
-            }
-
-            if (!$detectedViaBom) {
-                $encodings = [
-                    self::UTF8,
-                    'ASCII',
-                    'ISO-8859-1',
-                    'Windows-1252',
-                    'ISO-8859-15',
-                    'Windows-1251',
-                    'ISO-8859-2',
-                    'ISO-8859-5',
-                    'ISO-8859-9',
-                    'Shift_JIS',
-                    'GB2312',
-                ];
-
-                $sourceEncoding = \mb_detect_encoding($value, $encodings, true);
-
-                if ($sourceEncoding === false) {
-                    $sourceEncoding = self::UTF8;
-                }
-            }
-        } else {
-            if (\strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
-                $value = \substr($value, 3);
-            }
-        }
-
-        \assert(\is_string($sourceEncoding));
 
         // mb_convert_encoding() would turn every invalid sequence into '?' without reporting it.
         if (!\mb_check_encoding($value, $sourceEncoding)) {
             return Result::err(new InvalidSourceCharacters(\sprintf('String is not valid %s', $sourceEncoding)));
         }
 
-        $convertedString = \mb_convert_encoding(
-            $value,
-            self::UTF8,
-            $sourceEncoding,
-        );
+        $converted = \mb_convert_encoding($value, self::UTF8, $sourceEncoding);
 
-        if ($convertedString === false) {
-            return Result::err(
-                new InvalidSourceCharacters(
-                    \sprintf(
-                        'Failed to encode string from %s to UTF-8: possible invalid source character(s) in string',
-                        $sourceEncoding,
-                    ),
-                ),
-            );
+        if ($converted === false) {
+            return Result::err(new InvalidSourceCharacters(\sprintf(
+                'Failed to encode string from %s to UTF-8: possible invalid source character(s) in string',
+                $sourceEncoding,
+            )));
         }
 
-        if (!self::isUtf8($convertedString)) {
-            return Result::err(
-                new InvalidUTF8Sequences(
-                    \sprintf(
-                        'String contains invalid UTF-8 sequences that could not be converted. Source encoding: %s',
-                        $sourceEncoding,
-                    ),
-                ),
-            );
+        if (!self::isUtf8($converted)) {
+            return Result::err(new InvalidUTF8Sequences(\sprintf(
+                'String contains invalid UTF-8 sequences that could not be converted. Source encoding: %s',
+                $sourceEncoding,
+            )));
         }
 
-        return Result::ok($convertedString);
+        return Result::ok($converted);
+    }
+
+    /** UTF-8 when nothing matches. */
+    private static function detectEncoding(string $value): string
+    {
+        $detected = \mb_detect_encoding($value, self::DETECTED_ENCODINGS, true);
+
+        return $detected === false ? self::UTF8 : $detected;
     }
 }

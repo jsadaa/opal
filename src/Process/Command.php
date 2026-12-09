@@ -14,8 +14,6 @@ use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
-use Opal\Time\Exception\TimeOverflow;
-use Opal\Time\Exception\TimeUnderflow;
 use Opal\Type\Str;
 use Time\Duration;
 
@@ -168,7 +166,7 @@ final readonly class Command
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      *
-     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed>
      */
     public function run(): Result
     {
@@ -228,7 +226,7 @@ final readonly class Command
      * @psalm-suppress ImpureMethodCall
      * @psalm-suppress ImpureFunctionCall
      *
-     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed>
      */
     private function runSingle(): Result
     {
@@ -254,7 +252,7 @@ final readonly class Command
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress InvalidPassByReference
      *
-     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
+     * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed>
      */
     private function runPipeline(): Result
     {

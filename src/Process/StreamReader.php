@@ -7,9 +7,7 @@ namespace Opal\Process;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
-use Opal\Time\Exception\TimeOverflow;
-use Opal\Time\Exception\TimeUnderflow;
-use Opal\Time\SystemTime;
+use Opal\Time\Instant;
 use Opal\Type\Str;
 use Time\Duration;
 
@@ -53,22 +51,17 @@ final class StreamReader
     /**
      * Until the end of the stream.
      *
-     * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow|TimeUnderflow>
+     * @return Result<Str, StreamReadFailed|ProcessTimeout>
      */
     public function readAll(Duration $timeout): Result
     {
-        $deadline = SystemTime::now()->add($timeout);
-
-        if ($deadline->isErr()) {
-            return Result::err($deadline->unwrapErr());
-        }
-
+        $start = Instant::now();
         $result = '';
 
         \stream_set_blocking($this->stream, false);
 
         while (true) {
-            if (SystemTime::now()->ge($deadline->unwrap())) {
+            if ($start->elapsed() >= $timeout) {
                 return Result::err(new ProcessTimeout('Read timeout exceeded'));
             }
 
@@ -98,23 +91,18 @@ final class StreamReader
     /**
      * Delimiter included; what was read if the stream ends first.
      *
-     * @return Result<Str, StreamReadFailed|ProcessTimeout|TimeOverflow|TimeUnderflow>
+     * @return Result<Str, StreamReadFailed|ProcessTimeout>
      */
     public function readUntil(string | Str $delimiter, Duration $timeout): Result
     {
         $delimiter = $delimiter instanceof Str ? $delimiter->toString() : $delimiter;
-        $deadline = SystemTime::now()->add($timeout);
-
-        if ($deadline->isErr()) {
-            return Result::err($deadline->unwrapErr());
-        }
-
+        $start = Instant::now();
         $result = '';
 
         \stream_set_blocking($this->stream, false);
 
         while (true) {
-            if (SystemTime::now()->ge($deadline->unwrap())) {
+            if ($start->elapsed() >= $timeout) {
                 return Result::err(new ProcessTimeout('Read timeout exceeded'));
             }
 

@@ -207,6 +207,22 @@ class ProcessTest extends TestCase
         $process->close();
     }
 
+    public function testNegativeTimeoutExpiresAtOnce(): void
+    {
+        $process = ProcessBuilder::of('sleep')
+            ->withArg('60')
+            ->spawn()
+            ->unwrap();
+
+        // Far enough back to land before the Unix epoch, where a wall-clock deadline cannot exist.
+        $timeout = Duration::fromSeconds(3_000_000_000)->negate();
+
+        $this->assertInstanceOf(ProcessTimeout::class, $process->wait($timeout)->unwrapErr());
+        $this->assertInstanceOf(ProcessTimeout::class, $process->output($timeout)->unwrapErr());
+
+        $process->close();
+    }
+
     public function testProcessKill(): void
     {
         $process = ProcessBuilder::of('sleep')

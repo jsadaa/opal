@@ -11,8 +11,7 @@ use Opal\Process\Exception\ProcessSignalFailed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
 use Opal\Result\Result;
-use Opal\Time\Exception\TimeOverflow;
-use Opal\Time\Exception\TimeUnderflow;
+use Opal\Time\Instant;
 use Opal\Time\SystemTime;
 use Opal\Type\Str;
 use Opal\Type\Unit;
@@ -91,25 +90,15 @@ final class Process
     /**
      * Checks every 10 ms. After a timeout, the program keeps running.
      *
-     * @return Result<Status, ProcessTimeout|TimeOverflow|TimeUnderflow>
+     * @return Result<Status, ProcessTimeout>
      */
     public function wait(?Duration $timeout = null): Result
     {
-        $deadline = $timeout !== null
-            ? SystemTime::now()->add($timeout)
-            : null;
-
-        if ($deadline !== null && $deadline->isErr()) {
-            return Result::err($deadline->unwrapErr());
-        }
+        $start = Instant::now();
 
         while ($this->isRunning()) {
-            if ($deadline !== null) {
-                $now = SystemTime::now();
-
-                if ($now->ge($deadline->unwrap())) {
-                    return Result::err(new ProcessTimeout('Process wait timed out'));
-                }
+            if ($timeout !== null && $start->elapsed() >= $timeout) {
+                return Result::err(new ProcessTimeout('Process wait timed out'));
             }
 
             \usleep(10000); // 10ms
@@ -246,7 +235,7 @@ final class Process
      * Closes stdin, reads stdout and stderr together and waits for the end. A redirected stream
      * gives ''. Kills the program with SIGKILL on timeout.
      *
-     * @return Result<Output, ProcessTimeout|StreamReadFailed|TimeOverflow|TimeUnderflow>
+     * @return Result<Output, ProcessTimeout|StreamReadFailed>
      */
     public function output(Duration $timeout): Result
     {
@@ -284,17 +273,12 @@ final class Process
             \stream_set_blocking($stderrStream, false);
         }
 
-        $deadline = SystemTime::now()->add($timeout);
-
-        if ($deadline->isErr()) {
-            return Result::err($deadline->unwrapErr());
-        }
-
+        $start = Instant::now();
         $stdout = '';
         $stderr = '';
 
         while (true) {
-            if (SystemTime::now()->ge($deadline->unwrap())) {
+            if ($start->elapsed() >= $timeout) {
                 $this->kill(Signal::KILL);
 
                 return Result::err(new ProcessTimeout());

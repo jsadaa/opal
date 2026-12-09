@@ -10,7 +10,6 @@ use Opal\Filesystem\Exception\InvalidFileType;
 use Opal\Filesystem\Exception\LinkFailed;
 use Opal\Filesystem\Exception\ReadFailed;
 use Opal\Filesystem\Exception\SymlinkFailed;
-use Opal\Internal\Platform;
 use Opal\Result\Result;
 use Opal\Type\Unit;
 
@@ -23,8 +22,6 @@ final readonly class Link
      */
     public static function hard(string | Path $source, string | Path $dest): Result
     {
-        Platform::ensureUnix();
-
         $sourcePath = $source instanceof Path ? $source : Path::of($source);
         $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 
@@ -53,8 +50,6 @@ final readonly class Link
      */
     public static function sym(string | Path $source, string | Path $dest): Result
     {
-        Platform::ensureUnix();
-
         $sourcePath = $source instanceof Path ? $source : Path::of($source);
         $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 

@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FileTimes::withCreated()` and `created()`: `File::setTimes()` ignored the creation time, which PHP cannot set.
 - `InvalidNormalizationForm`: Psalm checks the form given to `Str::normalize()`.
 - `InvalidDigit`: Psalm checks the digit given to `Char::ofDigit()`.
+- The Windows check of `Link` and `ProcessBuilder`, which threw a `\RuntimeException` outside Opal's exceptions: Opal supports Unix only, as the README states.
 
 ### Fixed
 

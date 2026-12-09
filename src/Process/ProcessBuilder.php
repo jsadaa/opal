@@ -7,7 +7,6 @@ namespace Opal\Process;
 use Opal\Collection\Map;
 use Opal\Collection\Sequence;
 use Opal\Filesystem\Path;
-use Opal\Internal\Platform;
 use Opal\Process\Exception\InvalidCommand;
 use Opal\Process\Exception\InvalidWorkingDirectory;
 use Opal\Process\Exception\ProcessSpawnFailed;
@@ -53,8 +52,6 @@ final readonly class ProcessBuilder
      */
     public static function of(string | Str $command): self
     {
-        Platform::ensureUnix();
-
         return new self(
             $command instanceof Str ? $command : Str::of($command),
             Sequence::new(),

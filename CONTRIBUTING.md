@@ -36,7 +36,7 @@ composer install
 
 ## Tests
 
-- `tests/` mirrors `src/`, split into `Unit/` and `Functional/`.
+- `tests/` mirrors `src/`.
 - PHPUnit 12, `extends TestCase`, methods named `testMethodNameBehavior`.
 - `IO` tests run each call in a subprocess to capture STDOUT and STDERR, so coverage tools may report 0% on `Opal\Io\IO`.
 

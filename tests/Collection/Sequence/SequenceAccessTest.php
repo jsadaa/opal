@@ -22,6 +22,15 @@ final class SequenceAccessTest extends TestCase
         $this->assertSame('b', $value);
     }
 
+    public function testGetNullItem(): void
+    {
+        $seq = Sequence::of('a', null);
+        $item = $seq->get(1);
+
+        $this->assertTrue($item->isSome());
+        $this->assertNull($item->unwrap());
+    }
+
     public function testGetNonExistingItem(): void
     {
         $seq = Sequence::of('a', 'b', 'c');

@@ -214,7 +214,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function get(int $index): Option
     {
-        return isset($this->collection[$index])
+        return \array_key_exists($index, $this->collection)
             ? Option::some($this->collection[$index])
             : Option::none();
     }

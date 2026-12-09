@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SystemTime::now()` and `Metadata::of()` are no longer declared `@psalm-pure`: Psalm now flags them in pure code.
 - `Str::splitWhitespace()` no longer throws a `TypeError` on invalid UTF-8.
 - `Char::of()` throws `InvalidCharacter` on invalid UTF-8, which it accepted before failing later with a `TypeError`.
+- `Char::toUppercase()` and `toLowercase()` map one code point to one (`ß` stays `ß`) instead of throwing `InvalidCharacter`.
 
 ## [0.1.0] - 2026-12-08
 

@@ -131,14 +131,28 @@ final readonly class Char
         return \mb_ord($this->value, self::UTF8) < 128;
     }
 
+    /** Simple case mapping, one code point to one: ß stays ß, where Str::toUppercase() gives SS. */
     public function toUppercase(): self
     {
-        return new self(\mb_strtoupper($this->value, self::UTF8));
+        /**
+         * @psalm-suppress ImpureMethodCall
+         * @var string $upper A valid character always maps to a string
+         */
+        $upper = \IntlChar::toupper($this->value);
+
+        return new self($upper);
     }
 
+    /** Simple case mapping, one code point to one: İ gives i, where Str::toLowercase() adds a combining dot. */
     public function toLowercase(): self
     {
-        return new self(\mb_strtolower($this->value, self::UTF8));
+        /**
+         * @psalm-suppress ImpureMethodCall
+         * @var string $lower A valid character always maps to a string
+         */
+        $lower = \IntlChar::tolower($this->value);
+
+        return new self($lower);
     }
 
     public function toString(): string

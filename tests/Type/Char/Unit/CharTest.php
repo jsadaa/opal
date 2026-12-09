@@ -220,6 +220,13 @@ class CharTest extends TestCase
         $this->assertSame('ö', Char::of('Ö')->toLowercase()->toString());
     }
 
+    public function testCaseMappingKeepsOneCodePoint(): void
+    {
+        $this->assertSame('ß', Char::of('ß')->toUppercase()->toString());
+        $this->assertSame('ﬁ', Char::of('ﬁ')->toUppercase()->toString());
+        $this->assertSame('i', Char::of('İ')->toLowercase()->toString());
+    }
+
     // -- toString / __toString --
 
     public function testToStringMethod(): void

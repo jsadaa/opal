@@ -230,49 +230,55 @@ final class PathTest extends TestCase
     public function testFileName(): void
     {
         $path = Path::from('/usr/local/bin/php');
+        $fileName = $path->fileName();
 
-        $this->assertTrue($path->fileName()->isSome());
-        $this->assertSame('php', $path->fileName()->unwrap()->toString());
+        $this->assertTrue($fileName->isSome());
+        $this->assertSame('php', $fileName->unwrap()->toString());
     }
 
     public function testFileNameWithExtension(): void
     {
         $path = Path::from('/path/to/file.txt');
+        $fileName = $path->fileName();
 
-        $this->assertTrue($path->fileName()->isSome());
-        $this->assertSame('file.txt', $path->fileName()->unwrap()->toString());
+        $this->assertTrue($fileName->isSome());
+        $this->assertSame('file.txt', $fileName->unwrap()->toString());
     }
 
     public function testFileNameForRelativePath(): void
     {
         $path = Path::from('file.txt');
+        $fileName = $path->fileName();
 
-        $this->assertTrue($path->fileName()->isSome());
-        $this->assertSame('file.txt', $path->fileName()->unwrap()->toString());
+        $this->assertTrue($fileName->isSome());
+        $this->assertSame('file.txt', $fileName->unwrap()->toString());
     }
 
     public function testFileStem(): void
     {
         $path = Path::from('/path/to/file.txt');
+        $fileStem = $path->fileStem();
 
-        $this->assertTrue($path->fileStem()->isSome());
-        $this->assertSame('file', $path->fileStem()->unwrap()->toString());
+        $this->assertTrue($fileStem->isSome());
+        $this->assertSame('file', $fileStem->unwrap()->toString());
     }
 
     public function testFileStemWithNoExtension(): void
     {
         $path = Path::from('/path/to/file');
+        $fileStem = $path->fileStem();
 
-        $this->assertTrue($path->fileStem()->isSome());
-        $this->assertSame('file', $path->fileStem()->unwrap()->toString());
+        $this->assertTrue($fileStem->isSome());
+        $this->assertSame('file', $fileStem->unwrap()->toString());
     }
 
     public function testFileStemWithMultipleDots(): void
     {
         $path = Path::from('/path/to/archive.tar.gz');
+        $fileStem = $path->fileStem();
 
-        $this->assertTrue($path->fileStem()->isSome());
-        $this->assertSame('archive.tar', $path->fileStem()->unwrap()->toString());
+        $this->assertTrue($fileStem->isSome());
+        $this->assertSame('archive.tar', $fileStem->unwrap()->toString());
     }
 
     public function testFileStemForDotfile(): void
@@ -286,9 +292,10 @@ final class PathTest extends TestCase
     public function testExtension(): void
     {
         $path = Path::from('/path/to/file.txt');
+        $extension = $path->extension();
 
-        $this->assertTrue($path->extension()->isSome());
-        $this->assertSame('txt', $path->extension()->unwrap()->toString());
+        $this->assertTrue($extension->isSome());
+        $this->assertSame('txt', $extension->unwrap()->toString());
     }
 
     public function testExtensionWithNoExtension(): void
@@ -301,18 +308,20 @@ final class PathTest extends TestCase
     public function testExtensionWithMultipleDots(): void
     {
         $path = Path::from('/path/to/archive.tar.gz');
+        $extension = $path->extension();
 
-        $this->assertTrue($path->extension()->isSome());
-        $this->assertSame('gz', $path->extension()->unwrap()->toString());
+        $this->assertTrue($extension->isSome());
+        $this->assertSame('gz', $extension->unwrap()->toString());
     }
 
     public function testExtensionForDotfile(): void
     {
         $path = Path::from('/path/to/.gitignore');
+        $extension = $path->extension();
 
         // PHP's pathinfo treats "gitignore" as the extension of .gitignore
-        $this->assertTrue($path->extension()->isSome());
-        $this->assertSame('gitignore', $path->extension()->unwrap()->toString());
+        $this->assertTrue($extension->isSome());
+        $this->assertSame('gitignore', $extension->unwrap()->toString());
     }
 
     public function testParent(): void
@@ -356,16 +365,21 @@ final class PathTest extends TestCase
 
         $this->assertSame(4, $ancestors->size());
 
-        $this->assertTrue($ancestors->get(0)->unwrap()->isSome());
-        $this->assertSame('/usr/local', $ancestors->get(0)->unwrap()->unwrap()->toString());
+        $first = $ancestors->get(0)->unwrap();
+        $second = $ancestors->get(1)->unwrap();
+        $third = $ancestors->get(2)->unwrap();
+        $fourth = $ancestors->get(3)->unwrap();
 
-        $this->assertTrue($ancestors->get(1)->unwrap()->isSome());
-        $this->assertSame('/usr', $ancestors->get(1)->unwrap()->unwrap()->toString());
+        $this->assertTrue($first->isSome());
+        $this->assertSame('/usr/local', $first->unwrap()->toString());
 
-        $this->assertTrue($ancestors->get(2)->unwrap()->isSome());
-        $this->assertSame('/', $ancestors->get(2)->unwrap()->unwrap()->toString());
+        $this->assertTrue($second->isSome());
+        $this->assertSame('/usr', $second->unwrap()->toString());
 
-        $this->assertTrue($ancestors->get(3)->unwrap()->isNone());
+        $this->assertTrue($third->isSome());
+        $this->assertSame('/', $third->unwrap()->toString());
+
+        $this->assertTrue($fourth->isNone());
     }
 
     public function testAncestorsOfRelativeFileWithoutDirectory(): void
@@ -374,7 +388,10 @@ final class PathTest extends TestCase
         $ancestors = $path->ancestors();
 
         $this->assertSame(1, $ancestors->size());
-        $this->assertTrue($ancestors->get(0)->unwrap()->isNone());
+
+        $only = $ancestors->get(0)->unwrap();
+
+        $this->assertTrue($only->isNone());
     }
 
     public function testAncestorsOfRootPath(): void
@@ -383,7 +400,10 @@ final class PathTest extends TestCase
         $ancestors = $path->ancestors();
 
         $this->assertSame(1, $ancestors->size());
-        $this->assertTrue($ancestors->get(0)->unwrap()->isNone());
+
+        $only = $ancestors->get(0)->unwrap();
+
+        $this->assertTrue($only->isNone());
     }
 
     public function testJoinWithRelativePath(): void
@@ -398,7 +418,9 @@ final class PathTest extends TestCase
 
     public function testJoinAcceptsString(): void
     {
-        $this->assertSame('/usr/local/bin', Path::from('/usr/local')->join('bin')->toString());
+        $joined = Path::from('/usr/local')->join('bin');
+
+        $this->assertSame('/usr/local/bin', $joined->toString());
     }
 
     public function testJoinWithAbsolutePathReplacesBase(): void
@@ -495,7 +517,9 @@ final class PathTest extends TestCase
 
     public function testStripPrefixAcceptsPath(): void
     {
-        $this->assertSame('local/bin', Path::from('/usr/local/bin')->stripPrefix(Path::from('/usr'))->unwrap()->toString());
+        $stripped = Path::from('/usr/local/bin')->stripPrefix(Path::from('/usr'));
+
+        $this->assertSame('local/bin', $stripped->unwrap()->toString());
     }
 
     public function testStripPrefixFailure(): void
@@ -574,19 +598,21 @@ final class PathTest extends TestCase
     public function testPathWithSpecialCharacters(): void
     {
         $path = Path::from('/path/to/file with spaces.txt');
+        $fileName = $path->fileName();
 
         $this->assertSame('/path/to/file with spaces.txt', $path->toString());
-        $this->assertTrue($path->fileName()->isSome());
-        $this->assertSame('file with spaces.txt', $path->fileName()->unwrap()->toString());
+        $this->assertTrue($fileName->isSome());
+        $this->assertSame('file with spaces.txt', $fileName->unwrap()->toString());
     }
 
     public function testPathWithUnicodeCharacters(): void
     {
         $path = Path::from('/chemin/vers/fichier-accentue.txt');
+        $extension = $path->extension();
 
         $this->assertSame('/chemin/vers/fichier-accentue.txt', $path->toString());
-        $this->assertTrue($path->extension()->isSome());
-        $this->assertSame('txt', $path->extension()->unwrap()->toString());
+        $this->assertTrue($extension->isSome());
+        $this->assertSame('txt', $extension->unwrap()->toString());
     }
 
     public function testEmptyPath(): void
@@ -631,11 +657,17 @@ final class PathTest extends TestCase
 
         $this->assertSame(5, $ancestors->size());
 
-        $this->assertSame('/a/b/c', $ancestors->get(0)->unwrap()->unwrap()->toString());
-        $this->assertSame('/a/b', $ancestors->get(1)->unwrap()->unwrap()->toString());
-        $this->assertSame('/a', $ancestors->get(2)->unwrap()->unwrap()->toString());
-        $this->assertSame('/', $ancestors->get(3)->unwrap()->unwrap()->toString());
-        $this->assertTrue($ancestors->get(4)->unwrap()->isNone());
+        $first = $ancestors->get(0)->unwrap();
+        $second = $ancestors->get(1)->unwrap();
+        $third = $ancestors->get(2)->unwrap();
+        $fourth = $ancestors->get(3)->unwrap();
+        $fifth = $ancestors->get(4)->unwrap();
+
+        $this->assertSame('/a/b/c', $first->unwrap()->toString());
+        $this->assertSame('/a/b', $second->unwrap()->toString());
+        $this->assertSame('/a', $third->unwrap()->toString());
+        $this->assertSame('/', $fourth->unwrap()->toString());
+        $this->assertTrue($fifth->isNone());
     }
 
     public function testExtensionOnPathWithOnlyDot(): void

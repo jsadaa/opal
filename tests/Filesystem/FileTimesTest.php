@@ -23,8 +23,11 @@ final class FileTimesTest extends TestCase
                 (new \DateTimeImmutable())->setTimestamp($modificationTime),
             )->unwrap());
 
-        $this->assertSame($accessTime, $fileTimes->accessed()->unwrap()->seconds());
-        $this->assertSame($modificationTime, $fileTimes->modified()->unwrap()->seconds());
+        $accessed = $fileTimes->accessed()->unwrap();
+        $modified = $fileTimes->modified()->unwrap();
+
+        $this->assertSame($accessTime, $accessed->seconds());
+        $this->assertSame($modificationTime, $modified->seconds());
     }
 
     public function testAccessTimeAsDateTime(): void

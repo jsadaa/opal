@@ -335,7 +335,12 @@ final class DirectoryTest extends TestCase
         $this->assertTrue($result->isOk());
         $entries = $result->unwrap();
 
-        $entryNames = $entries->map(static fn(Path $entry) => $entry->fileName()->unwrap()->toString());
+        $entryNames = $entries->map(
+            static fn(Path $entry) => $entry
+                ->fileName()
+                ->unwrap()
+                ->toString(),
+        );
 
         $this->assertTrue($entryNames->contains('file1.txt'));
         $this->assertTrue($entryNames->contains('file2.txt'));

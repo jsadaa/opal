@@ -148,7 +148,9 @@ final class MetadataTest extends TestCase
     {
         \chmod($this->workspace . '/testFile.txt', 0640);
 
-        $permissions = Metadata::read($this->workspace . '/testFile.txt')->unwrap()->permissions();
+        $permissions = Metadata::read($this->workspace . '/testFile.txt')
+            ->unwrap()
+            ->permissions();
 
         $this->assertSame(0640, $permissions->mode());
     }

@@ -4,7 +4,7 @@
 
 `Str::from()` neither validates nor converts the input: it trusts the caller to pass UTF-8. Check with `isValidUtf8()`, convert with `forceUtf8()`. No Unicode normalization is applied unless you call `normalize()`.
 
-Sizes, positions and lengths count code points, not grapheme clusters or bytes: `Str::from('été')->size()` is 3, `byteSize()` is 5. A position or length argument is an `int<0, max>` checked by Psalm (`int<1, max>` for `wrap()`); a text argument accepts `string` or `Str`. Regex methods take a PCRE pattern with delimiters (`'/\d+/'`) and add the `u` modifier when it is missing.
+Sizes, positions and lengths count code points, not grapheme clusters or bytes: `Str::from('été')->size()` is 3, `byteSize()` is 5. A position or length argument is an `int<0, max>` checked by Psalm (`int<1, max>` for `wrap()`); a text argument accepts `string` or `Str`. Regex methods take a PCRE pattern with delimiters (`'/\d+/'`) and add the `u` modifier when it is missing; a pattern PCRE refuses, `''` included, gives `Err(RegexError)`.
 
 ## Create and compare
 

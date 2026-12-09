@@ -148,10 +148,9 @@ final readonly class Str implements \Stringable
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
 
         if ($pattern === '') {
-            return Result::ok(new self($this->value));
+            return Result::err(new RegexError('Empty regular expression'));
         }
 
-        /** @var non-empty-string $pattern */
         $pattern = self::ensureUtf8Pattern($pattern);
 
         /** @psalm-suppress ImpureFunctionCall */
@@ -200,10 +199,9 @@ final readonly class Str implements \Stringable
         $replace = $replace instanceof self ? $replace->toString() : $replace;
 
         if ($pattern === '') {
-            return Result::ok(new self($this->value));
+            return Result::err(new RegexError('Empty regular expression'));
         }
 
-        /** @var non-empty-string $pattern */
         $pattern = self::ensureUtf8Pattern($pattern);
 
         /** @psalm-suppress ImpureFunctionCall */
@@ -741,10 +739,9 @@ final readonly class Str implements \Stringable
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
 
         if ($pattern === '') {
-            return Result::ok(Sequence::new());
+            return Result::err(new RegexError('Empty regular expression'));
         }
 
-        /** @var non-empty-string $pattern */
         $pattern = self::ensureUtf8Pattern($pattern);
 
         $matches = [];
@@ -770,10 +767,9 @@ final readonly class Str implements \Stringable
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
 
         if ($pattern === '') {
-            return Result::ok(Sequence::new());
+            return Result::err(new RegexError('Empty regular expression'));
         }
 
-        /** @var non-empty-string $pattern */
         $pattern = self::ensureUtf8Pattern($pattern);
 
         $matches = [];
@@ -1170,13 +1166,13 @@ final readonly class Str implements \Stringable
         }
     }
 
-    /** @psalm-pure */
+    /**
+     * @param non-empty-string $pattern
+     * @return non-empty-string
+     * @psalm-pure
+     */
     private static function ensureUtf8Pattern(string $pattern): string
     {
-        if ($pattern === '') {
-            return $pattern;
-        }
-
         $closingDelimiter = self::BRACKET_DELIMITERS[$pattern[0]] ?? $pattern[0];
 
         // Find the closing delimiter (last occurrence)

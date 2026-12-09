@@ -287,6 +287,15 @@ final class StrAccessTest extends TestCase
         }
     }
 
+    public function testEmptyPatternReturnsRegexError(): void
+    {
+        $str = Str::from('apple');
+
+        foreach ([$str->matches(''), $str->matchIndices(''), $str->removeMatches(''), $str->replaceRegex('', 'X')] as $result) {
+            $this->assertSame('Empty regular expression', $result->unwrapErr()->getMessage());
+        }
+    }
+
     public function testMatchIndicesWithComplexUtf8(): void
     {
         $str = Str::from('Hello 😄 world 😁 test 😀');

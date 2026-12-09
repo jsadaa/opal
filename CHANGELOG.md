@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Sequence::swap()` returns the sequence unchanged when an index is out of bounds, like `insertAt()` and `removeAt()`, instead of `Err(IndexOutOfBounds)`: it returns a `Sequence`, no longer a `Result`.
 - `Str` position and length parameters take an `int<0, max>` checked by Psalm (`int<1, max>` for `wrap()`), no longer an `Integer`, which Psalm cannot bound, and no longer check at runtime for a negative value or a zero width.
 - `Json::validate()` types `$flags` as `0|1048576` for Psalm, `0` or `JSON_INVALID_UTF8_IGNORE`: `json_validate()` throws a `ValueError` for any other flag.
+- `Str::matches()`, `matchIndices()`, `removeMatches()` and `replaceRegex()` return `Err(RegexError)` for an empty pattern, which PCRE refuses, instead of no match or the string unchanged.
 
 ### Removed
 

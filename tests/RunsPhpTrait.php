@@ -9,13 +9,13 @@ trait RunsPhpTrait
 {
     /**
      * Opal is autoloaded from src/, not with vendor/autoload.php: amphp/byte-stream, a Psalm dependency,
-     * defines STDOUT outside the CLI. stdin is closed at once; stdout and stderr go to files, so that a
-     * large output on one cannot block the process while the test reads the other.
+     * defines STDOUT outside the CLI. stdin receives $stdin, then is closed; stdout and stderr go to files,
+     * so that a large output on one cannot block the process while the test reads the other.
      *
      * @param list<string> $php The command that runs the script
      * @return array{int, string, string} Exit code, stdout, stderr
      */
-    private function runPhp(string $code, array $php = ['php']): array
+    private function runPhp(string $code, array $php = ['php'], string $stdin = ''): array
     {
         $src = \realpath(__DIR__ . '/../src');
         $script = \tempnam(\sys_get_temp_dir(), 'opal_test_');
@@ -41,6 +41,7 @@ trait RunsPhpTrait
             $pipes,
         );
         $this->assertIsResource($process);
+        \fwrite($pipes[0], $stdin);
         \fclose($pipes[0]);
         $exitCode = \proc_close($process);
 

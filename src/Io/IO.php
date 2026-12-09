@@ -55,46 +55,31 @@ final readonly class IO
     }
 
     /**
-     * Strips the line break. Uses readline() when available, fgets(STDIN) otherwise.
+     * Strips the line break. Reads with fgets() : no history nor arrow keys,
+     * but the same behavior on every PHP build, with or without the readline extension.
      *
      * @return Result<Str, ReadFailed>
      */
     public static function readLine(Str | string | null $prompt = null): Result
     {
-        $promptStr = $prompt instanceof Str ? $prompt->toString() : $prompt;
+        $stdin = self::standardStream('stdin');
 
-        if (\function_exists('readline')) {
-            /** @psalm-suppress ImpureFunctionCall */
-            $input = \readline($promptStr ?? '');
-        } else {
-            $stdin = self::standardStream('stdin');
-
-            if ($stdin === false) {
-                return Result::err(new ReadFailed());
-            }
-
-            if ($promptStr !== null) {
-                $stdout = self::standardStream('stdout');
-
-                if ($stdout !== false) {
-                    @\fwrite($stdout, $promptStr);
-                }
-            }
-
-            /** @psalm-suppress ImpureFunctionCall */
-            $input = \fgets($stdin);
+        if ($stdin === false) {
+            return Result::err(new ReadFailed());
         }
+
+        if ($prompt !== null) {
+            self::print($prompt);
+        }
+
+        /** @psalm-suppress ImpureFunctionCall */
+        $input = \fgets($stdin);
 
         if ($input === false) {
             return Result::err(new ReadFailed());
         }
 
-        // readline() already drops the line break, fgets() keeps it.
-        if (!\function_exists('readline')) {
-            $input = \rtrim($input, "\n\r");
-        }
-
-        return Result::ok(Str::from($input));
+        return Result::ok(Str::from(\rtrim($input, "\r\n")));
     }
 
     /**

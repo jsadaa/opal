@@ -231,6 +231,21 @@ final class IOTest extends TestCase
         $this->runInSubprocess('IO::readLine("Name: ")->unwrapErr();');
     }
 
+    public function testReadLineReadsOneLineAtATimeWithoutItsBreak(): void
+    {
+        [$exitCode, $stdout, $stderr] = $this->runPhp(<<<'PHP'
+            use Opal\Io\IO;
+
+            $first = IO::readLine('Name: ')->unwrap();
+            $second = IO::readLine()->unwrap();
+            $atEnd = IO::readLine()->isErr();
+            echo "[{$first}][{$second}]", $atEnd ? '[end]' : '';
+            PHP, stdin: "Léo\r\nlast");
+
+        $this->assertSame(0, $exitCode, $stderr);
+        $this->assertSame('Name: [Léo][last][end]', $stdout);
+    }
+
     public function testFormatErrorThrowsBeforeWriting(): void
     {
         $calls = [

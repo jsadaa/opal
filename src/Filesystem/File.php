@@ -278,21 +278,13 @@ final class File
      */
     public function readLine(): Result
     {
-        if (\feof($this->handle)) {
-            return Result::ok(Option::none());
-        }
-
         $line = @\fgets($this->handle);
 
-        if ($line === false) {
-            if (\feof($this->handle)) {
-                return Result::ok(Option::none());
-            }
-
-            return Result::err(new ReadFailed(\sprintf('Failed to read line from: %s', $this->path->toString())));
-        }
-
-        return Result::ok(Option::some(Str::from($line)));
+        return match (true) {
+            $line !== false => Result::ok(Option::some(Str::from($line))),
+            \feof($this->handle) => Result::ok(Option::none()),
+            default => Result::err(new ReadFailed(\sprintf('Failed to read line from: %s', $this->path->toString()))),
+        };
     }
 
     /**

@@ -391,6 +391,12 @@ final class StrInspectionTest extends TestCase
         $this->assertFalse(Str::from('')->isHexadecimal());
     }
 
+    public function testCharClassesRejectInvalidUtf8(): void
+    {
+        $this->assertFalse(Str::from("\xFF")->isPunctuation());
+        $this->assertFalse(Str::from("a\xFFb")->isPrintable());
+    }
+
     public function testIsLowercase(): void
     {
         $this->assertTrue(Str::from('hello')->isLowercase());

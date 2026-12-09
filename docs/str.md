@@ -83,7 +83,7 @@ The parsers return native types: compose with `Integer::from(...)` or `Double::f
 
 ## Inspect
 
-All of these return `false` on an empty string, except `isAscii()`, which returns `true`.
+All of these return `false` on an empty string, except `isAscii()`, which returns `true`. The `IntlChar` checks also return `false` on invalid UTF-8.
 
 | Method                                                                                                                                    | Checks every character with                                               |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |

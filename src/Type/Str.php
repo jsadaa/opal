@@ -1094,20 +1094,15 @@ final readonly class Str implements \Stringable
     /**
      * @param callable(int): ?bool $predicate
      * @psalm-suppress ImpureFunctionCall
-     * @psalm-suppress ImpureMethodCall
      */
     private function allCharsMatch(callable $predicate): bool
     {
-        if ($this->value === '') {
+        if ($this->value === '' || !self::isUtf8($this->value)) {
             return false;
         }
 
-        $length = \mb_strlen($this->value, self::UTF8);
-
-        for ($i = 0; $i < $length; $i++) {
-            $codepoint = \IntlChar::ord(\mb_substr($this->value, $i, 1, self::UTF8));
-
-            if ($codepoint === null || $predicate($codepoint) !== true) {
+        foreach ($this->codePoints() as $code) {
+            if ($predicate($code) !== true) {
                 return false;
             }
         }

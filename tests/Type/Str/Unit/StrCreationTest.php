@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Tests\Type\Str\Unit;
 
 use Opal\Type\Str;
+use Opal\Type\Str\Exception\InvalidSourceCharacters;
 use PHPUnit\Framework\TestCase;
 
 final class StrCreationTest extends TestCase
@@ -69,6 +70,16 @@ final class StrCreationTest extends TestCase
         $str = Str::of($iso8859String)->forceUtf8('ISO-8859-1')->unwrap();
 
         $this->assertSame('Héllö wörld', $str->toString());
+    }
+
+    public function testForceUtf8WithInvalidSourceReturnsInvalidSourceCharacters(): void
+    {
+        foreach (['ASCII', 'UTF-8'] as $encoding) {
+            $result = Str::of("caf\xE9")->forceUtf8($encoding);
+
+            $this->assertInstanceOf(InvalidSourceCharacters::class, $result->unwrapErr(), $encoding);
+            $this->assertSame("String is not valid $encoding", $result->unwrapErr()->getMessage());
+        }
     }
 
     public function testCreateStrFromUtf8WithBom(): void

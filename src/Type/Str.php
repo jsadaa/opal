@@ -1170,7 +1170,7 @@ final readonly class Str implements \Stringable
     /**
      * Without $sourceEncoding, detects among UTF-8, ASCII, ISO-8859-1, Windows-1252, ISO-8859-15,
      * Windows-1251, ISO-8859-2, ISO-8859-5, ISO-8859-9, Shift_JIS and GB2312. Strips a UTF-8 BOM.
-     * A character missing from the target becomes '?' without error: Err only if the result is not UTF-8.
+     * Err(InvalidSourceCharacters) when the string is not valid in the source encoding: nothing is replaced silently.
      *
      * @param non-empty-string|null $sourceEncoding
      * @return Result<Str, InvalidSourceCharacters|InvalidUTF8Sequences>
@@ -1365,6 +1365,11 @@ final readonly class Str implements \Stringable
 
         // At this point, $sourceEncoding is always set (either explicit or detected)
         \assert(\is_string($sourceEncoding));
+
+        // mb_convert_encoding() would turn every invalid sequence into '?' without reporting it.
+        if (!\mb_check_encoding($value, $sourceEncoding)) {
+            return Result::err(new InvalidSourceCharacters(\sprintf('String is not valid %s', $sourceEncoding)));
+        }
 
         $convertedString = \mb_convert_encoding(
             $value,

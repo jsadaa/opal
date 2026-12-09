@@ -69,7 +69,7 @@ Sizes, positions and lengths count code points, not grapheme clusters or bytes: 
 
 Both escape methods write invalid UTF-8 as `\u{FFFD}`.
 
-`forceUtf8()` converts with `mb_convert_encoding()` and strips a UTF-8 BOM. Without `$from`, it detects the encoding among UTF-8, ASCII, ISO-8859-1, Windows-1252, ISO-8859-15, Windows-1251, ISO-8859-2, ISO-8859-5, ISO-8859-9, Shift_JIS and GB2312; pass `$from` when you know it. A character missing from the target encoding becomes `?` without error: `Err` only comes when the result is still not valid UTF-8. An unknown encoding name throws a `ValueError`.
+`forceUtf8()` converts with `mb_convert_encoding()` and strips a UTF-8 BOM. Without `$from`, it detects the encoding among UTF-8, ASCII, ISO-8859-1, Windows-1252, ISO-8859-15, Windows-1251, ISO-8859-2, ISO-8859-5, ISO-8859-9, Shift_JIS and GB2312; pass `$from` when you know it. A string that is not valid in the source encoding returns `Err(InvalidSourceCharacters)`: nothing is replaced silently. An unknown encoding name throws a `ValueError`.
 
 ## Parse
 

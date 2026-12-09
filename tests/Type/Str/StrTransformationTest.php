@@ -182,6 +182,21 @@ final class StrTransformationTest extends TestCase
         $this->assertSame('Caf\\u{e9} \\u{1f600}', $escaped->toString());
     }
 
+    public function testEscapeEmptyString(): void
+    {
+        $str = Str::from('');
+
+        $this->assertSame('', $str->escapeUnicode()->toString());
+        $this->assertSame('', $str->escapeDebug()->toString());
+    }
+
+    public function testEscapeDebugKeepsOnlyPrintableAscii(): void
+    {
+        $str = Str::from("\x1F ~\x7F");
+
+        $this->assertSame('\\u{1f} ~\\u{7f}', $str->escapeDebug()->toString());
+    }
+
     public function testNormalizeExtended(): void
     {
         $composed = Str::from('café');

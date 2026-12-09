@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Char::of()` throws `InvalidCharacter` on invalid UTF-8, which it accepted before failing later with a `TypeError`.
 - `Char::toUppercase()` and `toLowercase()` map one code point to one (`ß` stays `ß`) instead of throwing `InvalidCharacter`.
 - `IO` works outside the CLI SAPI: without the `STDOUT` constants, it opens `php://stdout` and the like instead of failing with a fatal error.
+- `Process::kill()` and process timeouts no longer need `ext-pcntl`: without it, its `SIGTERM` and `SIGKILL` constants were undefined and they threw an `Error`.
 
 ## [0.1.0] - 2026-12-08
 

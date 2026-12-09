@@ -2,7 +2,7 @@
 
 Run external programs, on Unix only. Arguments reach the program as they are, without a shell (`proc_open()` with an argument array), so they cannot inject shell syntax. Failures to start, time out or read return a `Result`; the errors live in `Opal\Process\Exception`.
 
-`Process::kill()` and every timeout send signals, so they need `ext-pcntl`. Pipelines and `StreamDescriptor::inherit()` use the `STDIN`, `STDOUT` and `STDERR` constants, which only exist in the CLI SAPI.
+Pipelines and `StreamDescriptor::inherit()` use the `STDIN`, `STDOUT` and `STDERR` constants, which only exist in the CLI SAPI.
 
 Two entry points:
 
@@ -69,7 +69,7 @@ A running or finished program. Call `close()` when you are done, usually in a `f
 | `status()`                        | `Status`                                                                        | Kept once the program has ended: `proc_get_status()` reports the exit code only once.                                                           |
 | `wait(?Duration $timeout = null)` | `Result<Status, ProcessTimeout\|TimeOverflow\|TimeUnderflow>`                   | Checks every 10 ms. Without a timeout, waits as long as it takes. After a timeout, the program keeps running.                                   |
 | `output(Duration $timeout)`       | `Result<Output, ProcessTimeout\|StreamReadFailed\|TimeOverflow\|TimeUnderflow>` | Closes stdin, reads stdout and stderr together, waits for the end. A redirected stream gives `''`. Kills the program with `SIGKILL` on timeout. |
-| `kill(int $signal = SIGTERM)`     | `Result<Unit, ProcessSignalFailed>`                                             | `Ok` if the program has already ended.                                                                                                          |
+| `kill(int $signal = SIGTERM)`     | `Result<Unit, ProcessSignalFailed>`                                             | A signal number; no need for `ext-pcntl`. `Ok` if the program has already ended.                                                                |
 | `writeStdin(string\|Str $data)`   | `Result<int, StreamReadFailed\|StreamWriteFailed\|StreamFlushFailed>`           | Writes and flushes. Returns the number of bytes written.                                                                                        |
 | `stdinWriter()`                   | `Result<StreamWriter, StreamReadFailed>`                                        | For several writes.                                                                                                                             |
 | `readStdout()`, `readStderr()`    | `Result<Str, StreamReadFailed>`                                                 | What is available now, without waiting.                                                                                                         |

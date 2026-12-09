@@ -27,7 +27,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.6'
-          extensions: mbstring, intl, posix, pcntl
+          extensions: mbstring, intl, posix
           tools: composer
           coverage: none
 

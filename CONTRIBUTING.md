@@ -3,7 +3,6 @@
 ## Requirements
 
 - PHP 8.6 or later, with `mbstring` and `intl`.
-- `pcntl` for `Process::kill()` and process timeouts.
 - `posix` to run the test suite.
 - Composer.
 

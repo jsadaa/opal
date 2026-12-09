@@ -203,7 +203,7 @@ class ProcessTest extends TestCase
         $this->assertTrue($status->isErr());
         $this->assertInstanceOf(ProcessTimeout::class, $status->unwrapErr());
 
-        $process->kill(\SIGKILL);
+        $process->kill(9);
         $process->close();
     }
 

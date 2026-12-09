@@ -6,6 +6,7 @@ namespace Opal\Process;
 
 use Opal\Collection\Sequence;
 use Opal\Filesystem\Path;
+use Opal\Internal\Signal;
 use Opal\Process\Exception\InvalidCommand;
 use Opal\Process\Exception\InvalidWorkingDirectory;
 use Opal\Process\Exception\PipelineSpawnNotAllowed;
@@ -345,7 +346,7 @@ final readonly class Command
     {
         foreach ($processes as $process) {
             if ($process->isRunning()) {
-                $process->kill(\SIGKILL);
+                $process->kill(Signal::KILL);
             }
             $process->close();
         }

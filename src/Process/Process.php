@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Process;
 
+use Opal\Internal\Signal;
 use Opal\Option\Option;
 use Opal\Process\Exception\ProcessNotStarted;
 use Opal\Process\Exception\ProcessSignalFailed;
@@ -118,11 +119,11 @@ final class Process
     }
 
     /**
-     * Ok if the program has already ended.
+     * Takes a signal number, SIGTERM by default. Ok if the program has already ended.
      *
      * @return Result<Unit, ProcessSignalFailed>
      */
-    public function kill(int $signal = \SIGTERM): Result
+    public function kill(int $signal = Signal::TERM): Result
     {
         if (!$this->isRunning()) {
             return Result::ok(Unit::new());
@@ -267,7 +268,7 @@ final class Process
             $waitResult = $this->wait($timeout);
 
             if ($waitResult->isErr()) {
-                $this->kill(\SIGKILL);
+                $this->kill(Signal::KILL);
 
                 return Result::err($waitResult->unwrapErr());
             }
@@ -294,7 +295,7 @@ final class Process
 
         while (true) {
             if (SystemTime::now()->ge($deadline->unwrap())) {
-                $this->kill(\SIGKILL);
+                $this->kill(Signal::KILL);
 
                 return Result::err(new ProcessTimeout());
             }

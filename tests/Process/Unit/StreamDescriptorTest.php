@@ -73,6 +73,7 @@ class StreamDescriptorTest extends TestCase
     {
         $desc = StreamDescriptor::inherit();
         $this->assertTrue($desc->isInherit());
+        $this->assertNull($desc->toDescriptor());
     }
 
     public function testNull(): void

@@ -652,4 +652,61 @@ class ProcessTest extends TestCase
         $this->assertEquals("builder_test\n", $output->unwrap()->stdout()->toString());
         $result->unwrap()->close();
     }
+
+    // ── Outside the CLI SAPI ────────────────────────────────────
+
+    public function testPipelineInheritsStderrOutsideCli(): void
+    {
+        [$exitCode, $stdout, $stderr] = $this->runInPhpCgi(<<<'PHP'
+            echo Command::of('sh')
+                ->withArg('-c')
+                ->withArg('echo piped; echo stage-err >&2')
+                ->pipe(Command::of('cat'))
+                ->output()
+                ->unwrap();
+            PHP);
+
+        $this->assertSame(0, $exitCode, $stdout . $stderr);
+        $this->assertSame("piped\n", $stdout);
+        $this->assertSame("stage-err\n", $stderr);
+    }
+
+    /** @return array{int, string, string} */
+    private function runInPhpCgi(string $code): array
+    {
+        $cgi = \dirname(\PHP_BINARY) . '/php-cgi';
+
+        if (!\is_executable($cgi)) {
+            $this->markTestSkipped('php-cgi is not installed next to ' . \PHP_BINARY);
+        }
+
+        // Not vendor/autoload.php: amphp/byte-stream, a Psalm dependency, defines STDOUT outside the CLI.
+        $src = \realpath(__DIR__ . '/../../../src');
+        $script = \tempnam(\sys_get_temp_dir(), 'process_test_');
+        $this->assertIsString($script);
+
+        \file_put_contents($script, <<<PHP
+            <?php
+            spl_autoload_register(static function (string \$class): void {
+                if (str_starts_with(\$class, 'Opal\\\\')) {
+                    require '{$src}/' . str_replace('\\\\', '/', substr(\$class, 5)) . '.php';
+                }
+            });
+            use Opal\\Process\\Command;
+            {$code}
+            PHP);
+
+        // -q: no CGI headers in the output
+        $process = \proc_open([$cgi, '-q', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+
+        $stdout = (string) \stream_get_contents($pipes[1]);
+        $stderr = (string) \stream_get_contents($pipes[2]);
+        \fclose($pipes[1]);
+        \fclose($pipes[2]);
+        $exitCode = \proc_close($process);
+        @\unlink($script);
+
+        return [$exitCode, $stdout, $stderr];
+    }
 }

@@ -2,8 +2,6 @@
 
 Run external programs, on Unix only. Arguments reach the program as they are, without a shell (`proc_open()` with an argument array), so they cannot inject shell syntax. Failures to start, time out or read return a `Result`; the errors live in `Opal\Process\Exception`.
 
-Pipelines and `StreamDescriptor::inherit()` use the `STDIN`, `STDOUT` and `STDERR` constants, which only exist in the CLI SAPI.
-
 Two entry points:
 
 - `Command` runs a program to the end and returns its output. It handles the timeout (30 s by default), pipelines and redirections, and closes everything. Use it unless you need the other one.
@@ -117,24 +115,24 @@ A running or finished program. Call `close()` when you are done, usually in a `f
 
 `ProcessStreams` tells a builder how to set up the child's file descriptors, one `StreamDescriptor` each.
 
-| Method                                                                 | Returns                    | Notes                                              |
-| ---------------------------------------------------------------------- | -------------------------- | -------------------------------------------------- |
-| `ProcessStreams::defaults()`                                           | `ProcessStreams`           | stdin, stdout and stderr as pipes.                 |
-| `ProcessStreams::inherit()`                                            | `ProcessStreams`           | The parent's streams.                              |
-| `ProcessStreams::null()`                                               | `ProcessStreams`           | All three to `/dev/null`.                          |
-| `withStdin(StreamDescriptor $d)`, `withStdout(...)`, `withStderr(...)` | `ProcessStreams`           |                                                    |
-| `withDescriptor(FileDescriptor $fd, StreamDescriptor $d)`              | `ProcessStreams`           | Any descriptor number.                             |
-| `get(FileDescriptor $fd)`                                              | `Option<StreamDescriptor>` |                                                    |
-| `toDescriptorArray()`                                                  | `array`                    | In the `proc_open()` format.                       |
-| `StreamDescriptor::pipe(string\|Str $mode = 'r')`                      | `StreamDescriptor`         |                                                    |
-| `StreamDescriptor::file(string\|Path $path, string\|Str $mode = 'r')`  | `StreamDescriptor`         |                                                    |
-| `StreamDescriptor::resource(resource $r)`                              | `StreamDescriptor`         | An open stream.                                    |
-| `StreamDescriptor::inherit()`                                          | `StreamDescriptor`         | The parent's stream for that descriptor. CLI only. |
-| `StreamDescriptor::null()`                                             | `StreamDescriptor`         | `/dev/null`.                                       |
-| `isPipe()`, `isFile()`, `isResource()`, `isInherit()`, `isNull()`      | `bool`                     |                                                    |
-| `FileDescriptor::stdin()`, `stdout()`, `stderr()`, `custom(int $n)`    | `FileDescriptor`           | Descriptors 0, 1, 2, or any other.                 |
-| `toInt()`                                                              | `int`                      |                                                    |
-| `isStdin()`, `isStdout()`, `isStderr()`, `eq(FileDescriptor $other)`   | `bool`                     |                                                    |
+| Method                                                                 | Returns                    | Notes                                    |
+| ---------------------------------------------------------------------- | -------------------------- | ---------------------------------------- |
+| `ProcessStreams::defaults()`                                           | `ProcessStreams`           | stdin, stdout and stderr as pipes.       |
+| `ProcessStreams::inherit()`                                            | `ProcessStreams`           | The parent's streams.                    |
+| `ProcessStreams::null()`                                               | `ProcessStreams`           | All three to `/dev/null`.                |
+| `withStdin(StreamDescriptor $d)`, `withStdout(...)`, `withStderr(...)` | `ProcessStreams`           |                                          |
+| `withDescriptor(FileDescriptor $fd, StreamDescriptor $d)`              | `ProcessStreams`           | Any descriptor number.                   |
+| `get(FileDescriptor $fd)`                                              | `Option<StreamDescriptor>` |                                          |
+| `toDescriptorArray()`                                                  | `array`                    | In the `proc_open()` format.             |
+| `StreamDescriptor::pipe(string\|Str $mode = 'r')`                      | `StreamDescriptor`         |                                          |
+| `StreamDescriptor::file(string\|Path $path, string\|Str $mode = 'r')`  | `StreamDescriptor`         |                                          |
+| `StreamDescriptor::resource(resource $r)`                              | `StreamDescriptor`         | An open stream.                          |
+| `StreamDescriptor::inherit()`                                          | `StreamDescriptor`         | The parent's stream for that descriptor. |
+| `StreamDescriptor::null()`                                             | `StreamDescriptor`         | `/dev/null`.                             |
+| `isPipe()`, `isFile()`, `isResource()`, `isInherit()`, `isNull()`      | `bool`                     |                                          |
+| `FileDescriptor::stdin()`, `stdout()`, `stderr()`, `custom(int $n)`    | `FileDescriptor`           | Descriptors 0, 1, 2, or any other.       |
+| `toInt()`                                                              | `int`                      |                                          |
+| `isStdin()`, `isStdout()`, `isStderr()`, `eq(FileDescriptor $other)`   | `bool`                     |                                          |
 
 ## Examples
 

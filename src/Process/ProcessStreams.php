@@ -116,7 +116,7 @@ final readonly class ProcessStreams
                  * @return array<int, array<int, string>|resource>
                  */
                 static function(array $carry, int $fd, StreamDescriptor $descriptor): array {
-                    $val = $descriptor->toDescriptor($fd);
+                    $val = $descriptor->toDescriptor();
 
                     if ($val !== null) {
                         $carry[$fd] = $val;

@@ -68,7 +68,7 @@ final class StreamDescriptor
     }
 
     /**
-     * The parent's stream for that descriptor. CLI only.
+     * The parent's stream for that descriptor.
      *
      * @psalm-pure
      */
@@ -92,11 +92,12 @@ final class StreamDescriptor
     }
 
     /**
-     * In the proc_open() format. $fd picks the parent's stream for inherit().
+     * In the proc_open() format. Null for inherit(): proc_open() leaves an unlisted descriptor to the child,
+     * in every SAPI, whereas the STDIN, STDOUT and STDERR constants only exist in the CLI.
      *
      * @return array{string, string}|array{string, string, string}|resource|null
      */
-    public function toDescriptor(int $fd = 0)
+    public function toDescriptor()
     {
         return match ($this->type) {
             StreamType::PIPE => ['pipe', $this->mode->isSome() ? $this->mode->unwrap()->toString() : 'r'],
@@ -110,11 +111,7 @@ final class StreamDescriptor
                 : 'r',
             ],
             StreamType::RESOURCE => $this->resource,
-            StreamType::INHERIT => match ($fd) {
-                1 => \STDOUT,
-                2 => \STDERR,
-                default => \STDIN,
-            },
+            StreamType::INHERIT => null,
             StreamType::NULL => ['file', '/dev/null', 'r+'],
         };
     }

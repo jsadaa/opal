@@ -134,7 +134,6 @@ Four choices, explained in [design.md](./docs/design.md):
 - Unix (Linux, macOS). Windows is not supported.
 - PHP 8.6 or later.
 - `ext-mbstring` and `ext-intl`.
-- The CLI SAPI for `Command` pipelines, which write to `STDERR`.
 
 ## Acknowledgments
 

@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Char::of()` throws `InvalidCharacter` on invalid UTF-8, which it accepted before failing later with a `TypeError`.
 - `Char::toUppercase()` and `toLowercase()` map one code point to one (`ß` stays `ß`) instead of throwing `InvalidCharacter`.
 - `IO` works outside the CLI SAPI: without the `STDOUT` constants, it opens `php://stdout` and the like instead of failing with a fatal error.
+- `StreamDescriptor::inherit()` and `Command` pipelines work outside the CLI SAPI: they used the `STDIN`, `STDOUT` and `STDERR` constants, undefined there, and failed with a fatal error.
 - `Process::kill()` and process timeouts no longer need `ext-pcntl`: without it, its `SIGTERM` and `SIGKILL` constants were undefined and they threw an `Error`.
 - Process timeouts (`Process::wait()`, `output()`, `StreamReader::readAll()`, `readUntil()`, `Command`) run on the monotonic clock, so a change to the system clock no longer shortens or lengthens them. `TimeOverflow` and `TimeUnderflow` leave their error types: a negative timeout expires at once.
 

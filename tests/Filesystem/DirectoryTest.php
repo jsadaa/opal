@@ -273,6 +273,21 @@ final class DirectoryTest extends TestCase
         $this->assertInstanceOf(PermissionDenied::class, $result->unwrapErr());
     }
 
+    public function testRenameToReadOnlyParentIsPermissionDenied(): void
+    {
+        if (\posix_getuid() === 0) {
+            $this->markTestSkipped('Cannot test permission denied as root.');
+        }
+
+        \mkdir($this->workspace . '/locked');
+        \chmod($this->workspace . '/locked', 0555);
+
+        $result = Directory::rename($this->workspace . '/emptyDir', $this->workspace . '/locked/in');
+
+        \chmod($this->workspace . '/locked', 0755);
+        $this->assertInstanceOf(PermissionDenied::class, $result->unwrapErr());
+    }
+
     public function testRenameWithNonExistentSource(): void
     {
         $sourcePath = Path::from($this->workspace . '/nonExistentDir');

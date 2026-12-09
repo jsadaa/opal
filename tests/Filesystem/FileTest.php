@@ -766,6 +766,25 @@ final class FileTest extends TestCase
         $this->assertInstanceOf(RenameFailed::class, $result->unwrapErr());
     }
 
+    public function testRenameFromOrToReadOnlyDirectoryIsPermissionDenied(): void
+    {
+        if (\posix_getuid() === 0) {
+            $this->markTestSkipped('Cannot test permission denied as root.');
+        }
+
+        $dir = $this->workspace . '/lockedDir';
+        \mkdir($dir);
+        \file_put_contents($dir . '/file.txt', 'content');
+        \chmod($dir, 0555);
+
+        $from = File::rename($dir . '/file.txt', $this->workspace . '/out.txt');
+        $to = File::rename($this->tempFile, $dir . '/in.txt');
+        \chmod($dir, 0755);
+
+        $this->assertInstanceOf(PermissionDenied::class, $from->unwrapErr());
+        $this->assertInstanceOf(PermissionDenied::class, $to->unwrapErr());
+    }
+
     public function testChmod(): void
     {
         $path = Path::from($this->tempFile);

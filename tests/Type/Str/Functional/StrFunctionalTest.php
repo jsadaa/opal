@@ -80,7 +80,7 @@ final class StrFunctionalTest extends TestCase
             "Japanese: こんにちは世界\n",
         );
 
-        $matches = $text->matches('/Hola|Hello|Bonjour|Hallo|你好|مرحبا|Привет|こんにちは/u');
+        $matches = $text->matches('/Hola|Hello|Bonjour|Hallo|你好|مرحبا|Привет|こんにちは/u')->unwrap();
 
         $this->assertSame(8, $matches->size());
 
@@ -93,7 +93,7 @@ final class StrFunctionalTest extends TestCase
             ->replace(Str::of('Russian: '), Str::of('Greeting: '))
             ->replace(Str::of('Japanese: '), Str::of('Greeting: '));
 
-        $greetingMatches = $replaced->matches('/Greeting:/u');
+        $greetingMatches = $replaced->matches('/Greeting:/u')->unwrap();
         $this->assertSame(8, $greetingMatches->size());
     }
 
@@ -146,11 +146,11 @@ final class StrFunctionalTest extends TestCase
             . '{"name":"Bob","email":"bob@example.com"}]}');
 
         // Extract email addresses using regex
-        $emailMatches = $jsonText->matches('/(\w+@\w+\.\w+)/u');
+        $emailMatches = $jsonText->matches('/(\w+@\w+\.\w+)/u')->unwrap();
         $this->assertSame(3, $emailMatches->size());
 
         // Extract patterns with their positions
-        $nameIndices = $jsonText->matchIndices('/"name":"(\w+)"/u');
+        $nameIndices = $jsonText->matchIndices('/"name":"(\w+)"/u')->unwrap();
         $this->assertSame(3, $nameIndices->size());
 
         $this->assertTrue($jsonText->contains('name'));

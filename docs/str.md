@@ -20,20 +20,20 @@ Sizes, positions and lengths count code points, not grapheme clusters or bytes: 
 
 ## Read
 
-| Method                                                    | Returns                    | Notes                                                                                   |
-| --------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
-| `get(int $i)`                                             | `Option<Char>`             | `None` if out of bounds.                                                                |
-| `getRange(int $start, int $length)`                       | `Option<Str>`              | `None` if `$start` is outside `[0, size())`. `$length` is cut at the end of the string. |
-| `find(string $needle)`                                    | `Option<int>`              | Position of the first occurrence. `find('')` is `Some(0)`.                              |
-| `contains(string $s)`, `startsWith(...)`, `endsWith(...)` | `bool`                     | `true` for `''`.                                                                        |
-| `chars()`                                                 | `Sequence<Char>`           | One per code point: a decomposed `é` (NFD) gives two.                                   |
-| `bytes()`                                                 | `Sequence<int>`            | Byte values.                                                                            |
-| `lines()`                                                 | `Sequence<Str>`            | Splits on `\n`, `\r\n` and `\r`. A trailing line break gives a last empty line.         |
-| `split(string $delimiter)`                                | `Sequence<Str>`            | `split('')` gives the characters.                                                       |
-| `splitAt(int $i)`                                         | `Pair<Str, Str>`           | Before and from `$i`. `$i` is clamped to `[0, size()]`.                                 |
-| `splitWhitespace()`                                       | `Sequence<Str>`            | Splits on Unicode whitespace, drops empty parts.                                        |
-| `matches(string $pattern)`                                | `Sequence<Str>`            | Every match.                                                                            |
-| `matchIndices(string $pattern)`                           | `Sequence<Pair<int, Str>>` | Position and text of every match.                                                       |
+| Method                                                    | Returns                                        | Notes                                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `get(int $i)`                                             | `Option<Char>`                                 | `None` if out of bounds.                                                                |
+| `getRange(int $start, int $length)`                       | `Option<Str>`                                  | `None` if `$start` is outside `[0, size())`. `$length` is cut at the end of the string. |
+| `find(string $needle)`                                    | `Option<int>`                                  | Position of the first occurrence. `find('')` is `Some(0)`.                              |
+| `contains(string $s)`, `startsWith(...)`, `endsWith(...)` | `bool`                                         | `true` for `''`.                                                                        |
+| `chars()`                                                 | `Sequence<Char>`                               | One per code point: a decomposed `é` (NFD) gives two.                                   |
+| `bytes()`                                                 | `Sequence<int>`                                | Byte values.                                                                            |
+| `lines()`                                                 | `Sequence<Str>`                                | Splits on `\n`, `\r\n` and `\r`. A trailing line break gives a last empty line.         |
+| `split(string $delimiter)`                                | `Sequence<Str>`                                | `split('')` gives the characters.                                                       |
+| `splitAt(int $i)`                                         | `Pair<Str, Str>`                               | Before and from `$i`. `$i` is clamped to `[0, size()]`.                                 |
+| `splitWhitespace()`                                       | `Sequence<Str>`                                | Splits on Unicode whitespace, drops empty parts.                                        |
+| `matches(string $pattern)`                                | `Result<Sequence<Str>, RegexError>`            | Every match.                                                                            |
+| `matchIndices(string $pattern)`                           | `Result<Sequence<Pair<int, Str>>, RegexError>` | Position and text of every match.                                                       |
 
 ## Change
 
@@ -143,5 +143,5 @@ Find every match with its position:
 
 ```php
 Str::of('apple banana apple')->matchIndices('/apple/');
-// Sequence [Pair(0, Str('apple')), Pair(13, Str('apple'))]
+// Ok(Sequence [Pair(0, Str('apple')), Pair(13, Str('apple'))])
 ```

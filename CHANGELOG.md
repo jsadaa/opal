@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `ProcessBuilder::withArgs()` and `StreamWriter::writeLines()` declare their `array|Sequence` parameter type natively.
 - `Some`, `None`, `Ok`, `Err`, `Process::ofHandle()`, `Status::of()` and `Status::ofArray()` are marked `@internal`.
+- `Str::matches()` and `matchIndices()` return `Result<Sequence<…>, RegexError>`: an invalid pattern gave an empty Sequence and a PHP warning.
 
 ### Fixed
 

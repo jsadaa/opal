@@ -757,49 +757,42 @@ final readonly class Str implements \Stringable
         return \mb_strpos($this->value, $substring, 0, self::UTF8) !== false;
     }
 
-    /** @return Sequence<Str> */
-    public function matches(string | self $pattern): Sequence
+    /** @return Result<Sequence<Str>, RegexError> */
+    public function matches(string | self $pattern): Result
     {
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
 
         if ($pattern === '') {
-            return Sequence::new();
-        }
-
-        if ($this->isEmpty()) {
-            return Sequence::new();
+            return Result::ok(Sequence::new());
         }
 
         /** @var non-empty-string $pattern */
         $pattern = self::ensureUtf8Pattern($pattern);
 
         $matches = [];
-        \preg_match_all($pattern, $this->value, $matches);
+        /** @psalm-suppress ImpureFunctionCall */
+        \error_clear_last();
 
-        if (!isset($matches[0]) || \count($matches[0]) === 0) {
-            return Sequence::new();
+        if (@\preg_match_all($pattern, $this->value, $matches) === false) {
+            return Result::err(self::regexError());
         }
 
-        return Sequence::ofArray($matches[0])->map(
+        return Result::ok(Sequence::ofArray($matches[0])->map(
             static fn(string $match) => Str::of($match),
-        );
+        ));
     }
 
     /**
      * Positions count code points.
      *
-     * @return Sequence<Pair<int<0, max>, Str>>
+     * @return Result<Sequence<Pair<int<0, max>, Str>>, RegexError>
      */
-    public function matchIndices(string | self $pattern): Sequence
+    public function matchIndices(string | self $pattern): Result
     {
         $pattern = $pattern instanceof self ? $pattern->toString() : $pattern;
 
         if ($pattern === '') {
-            return Sequence::new();
-        }
-
-        if ($this->isEmpty()) {
-            return Sequence::new();
+            return Result::ok(Sequence::new());
         }
 
         /** @var non-empty-string $pattern */
@@ -807,21 +800,19 @@ final readonly class Str implements \Stringable
 
         $matches = [];
         $offsets = [];
+        /** @psalm-suppress ImpureFunctionCall */
+        \error_clear_last();
 
         // Use preg_match_all with PREG_OFFSET_CAPTURE to get byte offsets
         if (
-            \preg_match_all(
+            @\preg_match_all(
                 $pattern,
                 $this->value,
                 $matches,
                 \PREG_OFFSET_CAPTURE,
             ) === false
         ) {
-            return Sequence::new();
-        }
-
-        if (!isset($matches[0]) || \count($matches[0]) === 0) {
-            return Sequence::new();
+            return Result::err(self::regexError());
         }
 
         // Convert byte offsets to UTF-8 character offsets
@@ -836,7 +827,7 @@ final readonly class Str implements \Stringable
             $offsets[] = Pair::of($charOffset, self::of($matchText));
         }
 
-        return Sequence::ofArray($offsets);
+        return Result::ok(Sequence::ofArray($offsets));
     }
 
     /** @param callable(string): string $mapper */

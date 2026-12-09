@@ -222,7 +222,7 @@ final class StrEdgeCaseTest extends TestCase
     {
         // Pattern content ending in 'u' should still work
         $str = Str::of('colour colour');
-        $matches = $str->matches('/colou/');
+        $matches = $str->matches('/colou/')->unwrap();
 
         $this->assertSame(2, $matches->size());
         $this->assertSame('colou', $matches->get(0)->unwrap()->toString());

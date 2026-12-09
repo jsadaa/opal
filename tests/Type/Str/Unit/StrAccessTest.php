@@ -6,6 +6,7 @@ namespace Opal\Tests\Type\Str\Unit;
 
 use Opal\Type\Char;
 use Opal\Type\Str;
+use Opal\Type\Str\Exception\RegexError;
 use PHPUnit\Framework\TestCase;
 
 final class StrAccessTest extends TestCase
@@ -220,7 +221,7 @@ final class StrAccessTest extends TestCase
     public function testMatches(): void
     {
         $str = Str::of('apple banana cherry apple');
-        $matches = $str->matches("/a\w+/u");
+        $matches = $str->matches("/a\w+/u")->unwrap();
 
         $this->assertEquals(3, $matches->size());
         $this->assertSame(['apple', 'anana', 'apple'], $matches->map(static fn(Str $match) => $match->toString())->toArray());
@@ -231,28 +232,38 @@ final class StrAccessTest extends TestCase
         $str = Str::of('ABC');
 
         foreach (['{b}i', '(b)i', '[b]i', '<b>i'] as $pattern) {
-            $this->assertSame(['B'], $str->matches($pattern)->map(static fn(Str $match) => $match->toString())->toArray(), $pattern);
+            $this->assertSame(['B'], $str->matches($pattern)->unwrap()->map(static fn(Str $match) => $match->toString())->toArray(), $pattern);
         }
     }
 
     public function testMatchesNoMatches(): void
     {
         $str = Str::of('apple banana cherry');
-        $matches = $str->matches("/z\w+/u");
+        $matches = $str->matches("/z\w+/u")->unwrap();
 
         $this->assertTrue($matches->isEmpty());
+    }
+
+    public function testMatchesWithInvalidPatternReturnsRegexError(): void
+    {
+        foreach (['apple', ''] as $subject) {
+            $result = Str::of($subject)->matches('/invalid[/');
+
+            $this->assertInstanceOf(RegexError::class, $result->unwrapErr(), "subject '$subject'");
+            $this->assertStringStartsWith('Compilation failed: missing terminating ]', $result->unwrapErr()->getMessage());
+        }
     }
 
     public function testMatchesWithRealUtf8(): void
     {
         $str = Str::of('été automne hiver été');
-        $matches = $str->matches("/é\w+/u");
+        $matches = $str->matches("/é\w+/u")->unwrap();
 
         $this->assertSame(2, $matches->size());
         $this->assertSame(['été', 'été'], $matches->map(static fn(Str $match) => $match->toString())->toArray());
 
         $str2 = Str::of('😄 hello 😁 world 😀');
-        $matches2 = $str2->matches('/😄|😁|😀/u')->map(static fn(Str $match) => $match->toString());
+        $matches2 = $str2->matches('/😄|😁|😀/u')->unwrap()->map(static fn(Str $match) => $match->toString());
 
         $this->assertSame(3, $matches2->size());
         $this->assertContains('😄', $matches2->toArray());
@@ -260,7 +271,7 @@ final class StrAccessTest extends TestCase
         $this->assertContains('😀', $matches2->toArray());
 
         $str3 = Str::of('Hello مرحبا world');
-        $matches3 = $str3->matches("/م\w+/u")->map(static fn(Str $match) => $match->toString());
+        $matches3 = $str3->matches("/م\w+/u")->unwrap()->map(static fn(Str $match) => $match->toString());
 
         $this->assertSame(1, $matches3->size());
         $this->assertContains('مرحبا', $matches3->toArray());
@@ -269,7 +280,7 @@ final class StrAccessTest extends TestCase
     public function testMatchIndices(): void
     {
         $str = Str::of('apple orange banana apple');
-        $indices = $str->matchIndices("/a\w+e/");
+        $indices = $str->matchIndices("/a\w+e/")->unwrap();
 
         $this->assertGreaterThan(0, $indices->size());
 
@@ -278,10 +289,20 @@ final class StrAccessTest extends TestCase
         $this->assertSame('apple', $firstMatch->second()->toString());
     }
 
+    public function testMatchIndicesWithInvalidPatternReturnsRegexError(): void
+    {
+        foreach (['apple', ''] as $subject) {
+            $result = Str::of($subject)->matchIndices('/invalid[/');
+
+            $this->assertInstanceOf(RegexError::class, $result->unwrapErr(), "subject '$subject'");
+            $this->assertStringStartsWith('Compilation failed: missing terminating ]', $result->unwrapErr()->getMessage());
+        }
+    }
+
     public function testMatchIndicesWithComplexUtf8(): void
     {
         $str = Str::of('Hello 😄 world 😁 test 😀');
-        $indices = $str->matchIndices('/😄|😁|😀/u');
+        $indices = $str->matchIndices('/😄|😁|😀/u')->unwrap();
 
         $this->assertSame(3, $indices->size());
 
@@ -294,7 +315,7 @@ final class StrAccessTest extends TestCase
         );
 
         $str2 = Str::of('en English, zh 中文, ar العربية, ru Русский');
-        $indices2 = $str2->matchIndices("/[\p{Han}\p{Arabic}\p{Cyrillic}]+/u");
+        $indices2 = $str2->matchIndices("/[\p{Han}\p{Arabic}\p{Cyrillic}]+/u")->unwrap();
 
         $this->assertSame(3, $indices2->size());
 

@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `StreamReader::from()` and `StreamWriter::withBufferSize()` type their buffer size as `int<1, max>`, so Psalm flags a 0, with which `writeChunked()` looped forever.
 - `Process::kill()` and process timeouts no longer need `ext-pcntl`: without it, its `SIGTERM` and `SIGKILL` constants were undefined and they threw an `Error`.
 - Process timeouts (`Process::wait()`, `output()`, `StreamReader::readAll()`, `readUntil()`, `Command`) run on the monotonic clock, so a change to the system clock no longer shortens or lengthens them. `TimeOverflow` and `TimeUnderflow` leave their error types: a negative timeout expires at once.
+- `Sequence::resize()` types its size as `int<0, max>`: Psalm refused 0, which empties the sequence.
 
 ## [0.1.0] - 2026-12-08
 

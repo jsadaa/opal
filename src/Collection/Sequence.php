@@ -527,7 +527,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /**
      * Truncates to $size, or pads with $value.
      *
-     * @param int<1, max> $size
+     * @param int<0, max> $size
      * @param T $value
      * @return self<T>
      */

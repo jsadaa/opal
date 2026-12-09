@@ -19,7 +19,7 @@ Value types (`Str`, `Integer`, `Sequence`, `Map`, `Set`, `Pair`…):
 
 `Sequence::of($array)` gives a Sequence of one element, the array. `Sequence::fromArray($array)` converts it, faster than `of(...$array)` on large arrays.
 
-Resource wrappers (`File`, `Directory`, `Link`, `Process`, `Command`…) use verbs instead (`File::open()`, `File::create()`, `File::withOpen()`, `Directory::create()`…), because creating them does I/O and can fail. So does `Metadata::read()`, which calls `lstat()`.
+Resource wrappers (`File`, `Directory`, `Link`, `Process`…) use verbs instead (`File::open()`, `File::create()`, `File::withOpen()`, `Directory::create()`…), because creating them does I/O and can fail. So does `Metadata::read()`, which calls `lstat()`.
 
 ## Throw or return a Result
 

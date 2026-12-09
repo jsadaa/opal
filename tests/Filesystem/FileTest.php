@@ -344,6 +344,18 @@ final class FileTest extends TestCase
         $this->assertSame([], \glob($path . '.tmp.*'));
     }
 
+    public function testWriteAtomicLeavesAWritableHandleAtTheStart(): void
+    {
+        $file = File::create($this->workspace . '/atomicPosition.txt')->unwrap();
+
+        $file->writeAtomic('abc')->unwrap();
+        $file->write('X')->unwrap();
+        $content = $file->readAll()->unwrap();
+        $file->close();
+
+        $this->assertSame('Xbc', $content->toString());
+    }
+
     public function testWriteAtomicSyncWithStr(): void
     {
         $path = $this->workspace . '/atomicSyncStrTest.txt';

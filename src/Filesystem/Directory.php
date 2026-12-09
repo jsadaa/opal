@@ -14,6 +14,7 @@ use Opal\Filesystem\Exception\PermissionDenied;
 use Opal\Filesystem\Exception\ReadFailed;
 use Opal\Filesystem\Exception\RemoveFailed;
 use Opal\Filesystem\Exception\RenameFailed;
+use Opal\Internal\ParentDirectory;
 use Opal\Option\Option;
 use Opal\Result\Result;
 use Opal\Type\Unit;
@@ -151,11 +152,8 @@ final readonly class Directory
         $result = @\rename($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
-            // Renaming needs write access to both parent directories, not read access to the directory itself.
-            // A missing parent is not writable either, but that is no permission problem: mv reports it.
-            $deniedParent = static fn(Path $path): bool => \is_dir(\dirname($path->toString())) && !\is_writable(\dirname($path->toString()));
-
-            if ($deniedParent($sourcePath) || $deniedParent($destPath)) {
+            // A missing parent is no permission problem: mv reports it.
+            if (ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())) {
                 return Result::err(new PermissionDenied(\sprintf('Permission denied to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
             }
 

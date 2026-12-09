@@ -16,6 +16,7 @@ use Opal\Filesystem\Exception\RemoveFailed;
 use Opal\Filesystem\Exception\RenameFailed;
 use Opal\Filesystem\Exception\TimestampFailed;
 use Opal\Filesystem\Exception\WriteFailed;
+use Opal\Internal\ParentDirectory;
 use Opal\Option\Option;
 use Opal\Result\Result;
 use Opal\Time\SystemTime;
@@ -154,11 +155,7 @@ final class File
         $result = @\rename($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
-            // Renaming needs write access to both parent directories, not to the file itself.
-            // A missing parent is not writable either, but that is no permission problem.
-            $deniedParent = static fn(Path $path): bool => \is_dir(\dirname($path->toString())) && !\is_writable(\dirname($path->toString()));
-
-            if ($deniedParent($sourcePath) || $deniedParent($destPath)) {
+            if (ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())) {
                 return Result::err(new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
             }
 
@@ -184,8 +181,7 @@ final class File
         $result = @\unlink($path->toString());
 
         if ($result === false) {
-            // Removing needs write access to the parent directory, not to the file itself.
-            if (!\is_writable(\dirname($path->toString()))) {
+            if (ParentDirectory::deniesWrite($path->toString())) {
                 return Result::err(new PermissionDenied(\sprintf('Permission denied to remove file: %s', $path)));
             }
 

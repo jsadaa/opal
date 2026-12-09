@@ -30,6 +30,9 @@ final readonly class Str implements \Stringable
     /** Unicode separators, \s, zero-width characters and BOM. */
     private const string UNICODE_WHITESPACE = '[\p{Z}\s\x{200B}-\x{200D}\x{FEFF}]';
 
+    /** PCRE closes a pattern opened with a bracket by the matching bracket. */
+    private const array BRACKET_DELIMITERS = ['(' => ')', '[' => ']', '{' => '}', '<' => '>'];
+
     private string $value;
 
     private function __construct(string $value)
@@ -1217,10 +1220,10 @@ final readonly class Str implements \Stringable
             return $pattern;
         }
 
-        $delimiter = $pattern[0];
+        $closingDelimiter = self::BRACKET_DELIMITERS[$pattern[0]] ?? $pattern[0];
 
         // Find the closing delimiter (last occurrence)
-        $lastDelimiterPos = \strrpos($pattern, $delimiter, 1);
+        $lastDelimiterPos = \strrpos($pattern, $closingDelimiter, 1);
 
         if ($lastDelimiterPos === false) {
             // No valid PCRE structure -- wrap in delimiters

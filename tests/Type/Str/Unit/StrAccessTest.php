@@ -226,6 +226,15 @@ final class StrAccessTest extends TestCase
         $this->assertSame(['apple', 'anana', 'apple'], $matches->map(static fn(Str $match) => $match->toString())->toArray());
     }
 
+    public function testMatchesWithBracketDelimitersKeepsModifiers(): void
+    {
+        $str = Str::of('ABC');
+
+        foreach (['{b}i', '(b)i', '[b]i', '<b>i'] as $pattern) {
+            $this->assertSame(['B'], $str->matches($pattern)->map(static fn(Str $match) => $match->toString())->toArray(), $pattern);
+        }
+    }
+
     public function testMatchesNoMatches(): void
     {
         $str = Str::of('apple banana cherry');

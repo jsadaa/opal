@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Str` regex methods handle bracket delimiters: `matches('{b}i')` no longer loses its modifiers.
+
 ## [0.1.0] - 2026-12-08
 
 First public release. Any 0.x release may break the API: see [Stability](docs/stability.md).

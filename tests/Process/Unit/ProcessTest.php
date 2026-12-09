@@ -10,8 +10,10 @@ use Opal\Process\Exception\InvalidWorkingDirectory;
 use Opal\Process\Exception\PipelineSpawnNotAllowed;
 use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Process\Exception\ProcessTimeout;
+use Opal\Process\Exception\StreamWriteFailed;
 use Opal\Process\Process;
 use Opal\Process\ProcessBuilder;
+use Opal\Process\StreamDescriptor;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 use Time\Duration;
@@ -309,6 +311,19 @@ class ProcessTest extends TestCase
         $this->assertTrue($output->isOk());
         $this->assertEquals("out\n", $output->unwrap()->stdout()->toString());
         $this->assertEquals("err\n", $output->unwrap()->stderr()->toString());
+        $process->close();
+    }
+
+    public function testStdinWriterWithoutStdinPipe(): void
+    {
+        $process = ProcessBuilder::of('true')
+            ->withStdin(StreamDescriptor::null())
+            ->spawn()
+            ->unwrap();
+
+        $this->assertInstanceOf(StreamWriteFailed::class, $process->stdinWriter()->unwrapErr());
+        $this->assertInstanceOf(StreamWriteFailed::class, $process->writeStdin('ignored')->unwrapErr());
+
         $process->close();
     }
 

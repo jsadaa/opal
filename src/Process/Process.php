@@ -9,7 +9,9 @@ use Opal\Option\Option;
 use Opal\Process\Exception\ProcessNotStarted;
 use Opal\Process\Exception\ProcessSignalFailed;
 use Opal\Process\Exception\ProcessTimeout;
+use Opal\Process\Exception\StreamFlushFailed;
 use Opal\Process\Exception\StreamReadFailed;
+use Opal\Process\Exception\StreamWriteFailed;
 use Opal\Result\Result;
 use Opal\Time\Instant;
 use Opal\Type\Str;
@@ -141,7 +143,7 @@ final class Process
         return $this->getPipe(2);
     }
 
-    /** @return Result<StreamWriter, StreamReadFailed> */
+    /** @return Result<StreamWriter, StreamWriteFailed> */
     public function stdinWriter(): Result
     {
         $stdin = $this->stdin();
@@ -150,13 +152,13 @@ final class Process
             return Result::ok(StreamWriter::of($stdin->unwrap()));
         }
 
-        return Result::err(new StreamReadFailed('Failed to get stdin'));
+        return Result::err(new StreamWriteFailed('Failed to get stdin'));
     }
 
     /**
      * Writes and flushes. Returns the number of bytes written.
      *
-     * @return Result<int, StreamReadFailed|Exception\StreamWriteFailed|Exception\StreamFlushFailed>
+     * @return Result<int, StreamWriteFailed|StreamFlushFailed>
      */
     public function writeStdin(string | Str $data): Result
     {

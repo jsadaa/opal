@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Path::isFile()` follows symlinks, like `isDir()`: `File::remove()` and `File::rename()` accept a symlink to a file and act on the link.
 - `FileType` has an `Other` case for FIFOs, sockets and devices, which `ofMode()` and `Metadata` reported as `RegularFile`.
 - `StreamReader` reads ahead by blocks and keeps the bytes it has not returned for the next read: read a stream only through one `StreamReader`.
+- `Process::stdinWriter()` and `writeStdin()` return `Err(StreamWriteFailed)` instead of `Err(StreamReadFailed)` when stdin is not a pipe.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 
 ### Removed

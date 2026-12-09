@@ -5,7 +5,9 @@ declare(strict_types = 1);
 namespace Opal\Internal;
 
 /**
- * Turns a value into a string key that keeps its type: 1, '1' and true give three keys.
+ * Turns a value into an array key that keeps its type: 1, '1' and true give three keys.
+ * An object gives its spl_object_id(): the only int keys, since the prefixed strings never read as numbers.
+ * Keep a reference to the object for as long as its key is used, or PHP may give the id to another object.
  * Map and Sequence::unique() use it.
  *
  * @internal
@@ -16,7 +18,7 @@ final class KeyEncoder
      * @psalm-pure
      * @psalm-suppress ImpureFunctionCall
      */
-    public static function encode(mixed $value): string
+    public static function encode(mixed $value): int | string
     {
         return match (true) {
             \is_int($value) => 'i:' . $value,
@@ -25,7 +27,7 @@ final class KeyEncoder
             \is_bool($value) => 'b:' . ($value ? '1' : '0'),
             $value === null => 'n:',
             \is_array($value) => 'a:' . \serialize($value),
-            \is_object($value) => 'o:' . \spl_object_id($value),
+            \is_object($value) => \spl_object_id($value),
             \is_resource($value) => 'r:' . \get_resource_id($value),
             default => 'x:' . \serialize($value),
         };

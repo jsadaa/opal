@@ -146,13 +146,10 @@ final class Process
     /** @return Result<StreamWriter, StreamWriteFailed> */
     public function stdinWriter(): Result
     {
-        $stdin = $this->stdin();
-
-        if ($stdin->isSome()) {
-            return Result::ok(StreamWriter::from($stdin->unwrap()));
-        }
-
-        return Result::err(new StreamWriteFailed('Failed to get stdin'));
+        return $this
+            ->stdin()
+            ->map(StreamWriter::from(...))
+            ->toResultOrElse(static fn() => new StreamWriteFailed('Failed to get stdin'));
     }
 
     /**
@@ -162,25 +159,15 @@ final class Process
      */
     public function writeStdin(string | Str $data): Result
     {
-        $writer = $this->stdinWriter();
-
-        if ($writer->isErr()) {
-            return Result::err($writer->unwrapErr());
-        }
-
-        $writeResult = $writer->unwrap()->write($data);
-
-        if ($writeResult->isErr()) {
-            return $writeResult;
-        }
-
-        $flushResult = $writer->unwrap()->flush();
-
-        if ($flushResult->isErr()) {
-            return Result::err($flushResult->unwrapErr());
-        }
-
-        return $writeResult;
+        return $this
+            ->stdinWriter()
+            ->flatMap(static fn(StreamWriter $writer): Result => $writer
+                ->write($data)
+                ->flatMap(static fn(int $written): Result => $writer
+                    ->flush()
+                    ->map(static fn(): int => $written),
+                ),
+            );
     }
 
     /**
@@ -190,20 +177,7 @@ final class Process
      */
     public function readStdout(): Result
     {
-        $stdout = $this->stdout();
-
-        if ($stdout->isNone()) {
-            return Result::err(new StreamReadFailed('Failed to get stdout'));
-        }
-
-        \stream_set_blocking($stdout->unwrap(), false);
-        $data = \stream_get_contents($stdout->unwrap());
-
-        if ($data !== false) {
-            return Result::ok(Str::from($data));
-        }
-
-        return Result::err(new StreamReadFailed());
+        return self::readAvailable($this->stdout(), 'Failed to get stdout');
     }
 
     /**
@@ -213,20 +187,7 @@ final class Process
      */
     public function readStderr(): Result
     {
-        $stderr = $this->stderr();
-
-        if ($stderr->isNone()) {
-            return Result::err(new StreamReadFailed('Failed to get stderr'));
-        }
-
-        \stream_set_blocking($stderr->unwrap(), false);
-        $data = \stream_get_contents($stderr->unwrap());
-
-        if ($data !== false) {
-            return Result::ok(Str::from($data));
-        }
-
-        return Result::err(new StreamReadFailed());
+        return self::readAvailable($this->stderr(), 'Failed to get stderr');
     }
 
     /**
@@ -318,6 +279,24 @@ final class Process
         }
 
         return Result::ok($buffers);
+    }
+
+    /**
+     * @param Option<resource> $pipe
+     * @return Result<Str, StreamReadFailed>
+     */
+    private static function readAvailable(Option $pipe, string $missing): Result
+    {
+        return $pipe
+            ->toResultOrElse(static fn() => new StreamReadFailed($missing))
+            ->flatMap(static function($stream): Result {
+                \stream_set_blocking($stream, false);
+                $data = \stream_get_contents($stream);
+
+                return $data === false
+                    ? Result::err(new StreamReadFailed())
+                    : Result::ok(Str::from($data));
+            });
     }
 
     /** @return Option<resource> */

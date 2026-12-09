@@ -15,7 +15,7 @@
 use Opal\Json\Json;
 
 Json::encode(['name' => 'Alice', 'age' => 30]);           // Ok('{"name":"Alice","age":30}')
-Json::encode(['html' => '<p>'], \JSON_HEX_TAG);           // Ok('{"html":"<p>"}')
+Json::encode(['html' => '<p>'], \JSON_HEX_TAG);           // Ok('{"html":"\u003Cp\u003E"}')
 Json::encode(['handle' => fopen('php://memory', 'r')]);   // Err(JsonEncodingError)
 
 Json::decode('{"scores":[10,20]}');                        // Ok(['scores' => [10, 20]])

@@ -323,6 +323,20 @@ class ProcessTest extends TestCase
         $process->close();
     }
 
+    public function testReadStdoutAndStderrWithoutPipe(): void
+    {
+        $process = ProcessBuilder::from('true')
+            ->withStdout(StreamDescriptor::null())
+            ->withStderr(StreamDescriptor::null())
+            ->spawn()
+            ->unwrap();
+
+        $this->assertInstanceOf(StreamReadFailed::class, $process->readStdout()->unwrapErr());
+        $this->assertInstanceOf(StreamReadFailed::class, $process->readStderr()->unwrapErr());
+
+        $process->close();
+    }
+
     public function testProcessOutput(): void
     {
         $process = ProcessBuilder::from('echo')

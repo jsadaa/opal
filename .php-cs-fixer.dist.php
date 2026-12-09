@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 $baseDir = __DIR__;
 $finder = PhpCsFixer\Finder::create()
-    ->in(["$baseDir/tests", "$baseDir/src"])
-    ->exclude("Migrations");
+    ->in(["$baseDir/tests", "$baseDir/src"]);
 
 return (new PhpCsFixer\Config())
     ->setParallelConfig(PhpCsFixer\Runner\Parallel\ParallelConfigFactory::detect())

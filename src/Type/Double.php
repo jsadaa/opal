@@ -26,7 +26,8 @@ final readonly class Double implements \Stringable
     #[\Override]
     public function __toString(): string
     {
-        return (string) $this->value;
+        // PHP 8.6 warns when it casts NAN to a string.
+        return \is_nan($this->value) ? 'NAN' : (string) $this->value;
     }
 
     /** @return array<string, mixed> */

@@ -62,4 +62,11 @@ final class DoubleCreationTest extends TestCase
         $this->assertTrue($negInf->toFloat() < 0);
         $this->assertTrue(\is_nan($nan->toFloat()));
     }
+
+    public function testToString(): void
+    {
+        $this->assertSame('1.5', (string) Double::of(1.5));
+        $this->assertSame('INF', (string) Double::infinity());
+        $this->assertSame('NAN', (string) Double::nan());
+    }
 }

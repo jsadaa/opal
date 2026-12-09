@@ -45,16 +45,8 @@ final readonly class Option
      */
     public function match(callable $some, callable $none): mixed
     {
-        if ($this->isSome()) {
-            /** @var Some<T> $value */
-            $value = $this->value;
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return $some($value->unwrap());
-        }
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $none();
+        return $this->value instanceof Some ? $some($this->value->unwrap()) : $none();
     }
 
     public function isSome(): bool
@@ -65,15 +57,8 @@ final readonly class Option
     /** @param callable(T): bool $predicate */
     public function isSomeAnd(callable $predicate): bool
     {
-        if ($this->isSome()) {
-            /** @var Some<T> $value */
-            $value = $this->value;
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return $predicate($value->unwrap());
-        }
-
-        return false;
+        /** @psalm-suppress ImpureFunctionCall */
+        return $this->value instanceof Some && $predicate($this->value->unwrap());
     }
 
     /**
@@ -82,14 +67,9 @@ final readonly class Option
      */
     public function unwrap(): mixed
     {
-        if ($this->isNone()) {
-            throw new UnwrapError('Cannot call unwrap() on None');
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-
-        return $value->unwrap();
+        return $this->value instanceof Some
+            ? $this->value->unwrap()
+            : throw new UnwrapError('Cannot call unwrap() on None');
     }
 
     public function isNone(): bool
@@ -100,15 +80,8 @@ final readonly class Option
     /** @param callable(T): bool $predicate */
     public function isNoneOr(callable $predicate): bool
     {
-        if ($this->isNone()) {
-            return true;
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $predicate($value->unwrap());
+        return !$this->value instanceof Some || $predicate($this->value->unwrap());
     }
 
     /**
@@ -117,14 +90,7 @@ final readonly class Option
      */
     public function unwrapOr(mixed $default): mixed
     {
-        if ($this->isNone()) {
-            return $default;
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-
-        return $value->unwrap();
+        return $this->value instanceof Some ? $this->value->unwrap() : $default;
     }
 
     /**
@@ -133,15 +99,8 @@ final readonly class Option
      */
     public function unwrapOrElse(callable $default): mixed
     {
-        if ($this->isNone()) {
-            /** @psalm-suppress ImpureFunctionCall */
-            return $default();
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-
-        return $value->unwrap();
+        /** @psalm-suppress ImpureFunctionCall */
+        return $this->value instanceof Some ? $this->value->unwrap() : $default();
     }
 
     /**
@@ -151,15 +110,13 @@ final readonly class Option
      */
     public function map(callable $mapper): self
     {
-        if ($this->isNone()) {
-            return self::none();
+        if ($this->value instanceof None) {
+            /** @var Option<U> */
+            return $this;
         }
 
-        /** @var Some<T> $value */
-        $value = $this->value;
-
         /** @psalm-suppress ImpureFunctionCall */
-        return self::some($mapper($value->unwrap()));
+        return self::some($mapper($this->value->unwrap()));
     }
 
     /**
@@ -170,15 +127,8 @@ final readonly class Option
      */
     public function mapOr(callable $mapper, mixed $default): mixed
     {
-        if ($this->isNone()) {
-            return $default;
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $mapper($value->unwrap());
+        return $this->value instanceof Some ? $mapper($this->value->unwrap()) : $default;
     }
 
     /**
@@ -189,16 +139,8 @@ final readonly class Option
      */
     public function mapOrElse(callable $mapper, callable $default): mixed
     {
-        if ($this->isNone()) {
-            /** @psalm-suppress ImpureFunctionCall */
-            return $default();
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $mapper($value->unwrap());
+        return $this->value instanceof Some ? $mapper($this->value->unwrap()) : $default();
     }
 
     /**
@@ -242,16 +184,7 @@ final readonly class Option
      */
     public function filter(callable $predicate): self
     {
-        if ($this->isNone()) {
-            return self::none();
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        /** @psalm-suppress ImpureFunctionCall */
-        return $predicate($unwrapped) ? self::some($unwrapped) : self::none();
+        return $this->isSomeAnd($predicate) ? $this : self::none();
     }
 
     /**
@@ -261,15 +194,10 @@ final readonly class Option
      */
     public function flatten(): self
     {
-        if ($this->isNone()) {
-            return self::none();
-        }
+        $inner = $this->value instanceof Some ? $this->value->unwrap() : null;
 
-        /** @var Some<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return $unwrapped instanceof self ? $unwrapped : self::some($unwrapped);
+        /** @var Option<T> */
+        return $inner instanceof self ? $inner : $this;
     }
 
     /**
@@ -280,15 +208,7 @@ final readonly class Option
      */
     public function toResult(mixed $err): Result
     {
-        if ($this->isNone()) {
-            return Result::err($err);
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return Result::ok($unwrapped);
+        return $this->value instanceof Some ? Result::ok($this->value->unwrap()) : Result::err($err);
     }
 
     /**
@@ -299,16 +219,8 @@ final readonly class Option
      */
     public function toResultOrElse(callable $err): Result
     {
-        if ($this->isNone()) {
-            /** @psalm-suppress ImpureFunctionCall */
-            return Result::err($err());
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return Result::ok($unwrapped);
+        /** @psalm-suppress ImpureFunctionCall */
+        return $this->value instanceof Some ? Result::ok($this->value->unwrap()) : Result::err($err());
     }
 
     /**
@@ -341,16 +253,13 @@ final readonly class Option
      */
     public function flatMap(callable $mapper): self
     {
-        if ($this->isNone()) {
-            return self::none();
+        if ($this->value instanceof None) {
+            /** @var Option<U> */
+            return $this;
         }
 
-        /** @var Some<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $mapper($unwrapped);
+        return $mapper($this->value->unwrap());
     }
 
     /**
@@ -359,12 +268,9 @@ final readonly class Option
      */
     public function inspect(callable $callback): self
     {
-        if ($this->isSome()) {
-            /** @var Some<T> $value */
-            $value = $this->value;
-
+        if ($this->value instanceof Some) {
             /** @psalm-suppress ImpureFunctionCall */
-            $callback($value->unwrap());
+            $callback($this->value->unwrap());
         }
 
         return $this;

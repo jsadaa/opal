@@ -8,6 +8,7 @@ use Opal\Process\Command;
 use Opal\Process\Exception\InvalidCommand;
 use Opal\Process\Exception\InvalidWorkingDirectory;
 use Opal\Process\Exception\PipelineSpawnNotAllowed;
+use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Process;
 use Opal\Process\ProcessBuilder;
@@ -49,6 +50,29 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(InvalidWorkingDirectory::class, $result->unwrapErr());
+    }
+
+    public function testProcessBuilderUnknownCommandReturnsErrorWithoutWarning(): void
+    {
+        $warnings = [];
+        $reporting = \error_reporting();
+        // A warning under @ runs with a lowered error_reporting(): handlers that turn warnings into exceptions skip it.
+        \set_error_handler(static function(int $level, string $message) use (&$warnings, $reporting): bool {
+            if (\error_reporting() === $reporting) {
+                $warnings[] = $message;
+            }
+
+            return true;
+        });
+
+        try {
+            $result = ProcessBuilder::of('opal-command-that-does-not-exist')->spawn();
+        } finally {
+            \restore_error_handler();
+        }
+
+        $this->assertInstanceOf(ProcessSpawnFailed::class, $result->unwrapErr());
+        $this->assertSame([], $warnings);
     }
 
     public function testProcessBuilderWithMultipleArgs(): void

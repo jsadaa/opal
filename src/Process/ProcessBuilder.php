@@ -235,13 +235,14 @@ final readonly class ProcessBuilder
         /** @var array<int, resource> $pipes */
         $pipes = [];
 
-        $handle = \proc_open(
+        // Unknown command: posix_spawn() fails with a warning, then proc_open() returns false.
+        $handle = @\proc_open(
             $commandArray,
             $descriptorSpec,
             $pipes,
             $this->workingDirectory->toString(),
             $this->buildEnvironmentArray(),
-            ['suppress_errors' => true, 'bypass_shell' => true],
+            ['bypass_shell' => true],
         );
 
         if (!\is_resource($handle)) {

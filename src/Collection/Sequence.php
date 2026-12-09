@@ -104,17 +104,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function eq(self $other): bool
     {
-        if ($this->size() !== $other->size()) {
-            return false;
-        }
-
-        foreach ($this->collection as $key => $value) {
-            if ($value !== $other->collection[$key]) {
-                return false;
-            }
-        }
-
-        return true;
+        return $this->collection === $other->collection;
     }
 
     public function size(): int
@@ -297,19 +287,14 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function windows(int $size): self
     {
-        $windows = [];
-        $count = $this->size();
-
-        if ($count < $size) {
+        if ($this->size() < $size) {
             return self::new();
         }
 
-        for ($i = 0; $i <= $count - $size; $i++) {
-            $window = \array_slice($this->collection, $i, $size);
-            $windows[] = self::of(...$window);
-        }
-
-        return self::of(...$windows);
+        return new self(\array_map(
+            fn(int $start): self => new self(\array_slice($this->collection, $start, $size)),
+            \range(0, $this->size() - $size),
+        ));
     }
 
     /**
@@ -330,34 +315,20 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function flatten(): self
     {
-        /** @var array<int, U> $flattened */
-        $flattened = [];
+        /**
+         * @var list<U> $flattened
+         * @psalm-suppress ImpureFunctionCall
+         */
+        $flattened = \array_merge(...\array_map(
+            static fn(mixed $item): array => match (true) {
+                $item instanceof self => $item->collection,
+                \is_iterable($item) => \iterator_to_array($item, false),
+                default => [$item],
+            },
+            $this->collection,
+        ));
 
-        foreach ($this->collection as $item) {
-            if ($item instanceof self) {
-                /** @var array<int, U> $array */
-                $array = $item->toArray();
-
-                foreach ($array as $subItem) {
-                    $flattened[] = $subItem;
-                }
-            }
-            elseif (\is_iterable($item)) {
-                /**
-                 * @var iterable<U> $item
-                 * @psalm-suppress ImpureMethodCall
-                 */
-                foreach ($item as $subItem) {
-                    $flattened[] = $subItem;
-                }
-            }
-            else {
-                /** @var U $item */
-                $flattened[] = $item;
-            }
-        }
-
-        return self::of(...$flattened);
+        return new self($flattened);
     }
 
     /** @return array<int, T> */

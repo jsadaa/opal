@@ -1343,16 +1343,7 @@ final readonly class Str implements \Stringable
                     'GB2312',
                 ];
 
-                // In PHP 8.4+, some encodings may not be supported
-                $supportedEncodings = [];
-
-                foreach ($encodings as $encoding) {
-                    if (@\mb_check_encoding('', $encoding)) {
-                        $supportedEncodings[] = $encoding;
-                    }
-                }
-
-                $sourceEncoding = \mb_detect_encoding($value, $supportedEncodings, true);
+                $sourceEncoding = \mb_detect_encoding($value, $encodings, true);
 
                 if ($sourceEncoding === false) {
                     $sourceEncoding = self::UTF8;

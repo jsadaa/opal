@@ -7,7 +7,7 @@
 [![Psalm Level 1](https://img.shields.io/badge/Psalm-Level%201-brightgreen.svg)](https://psalm.dev/)
 
 > [!IMPORTANT]
-> Opal is in **v0.x**: any minor release may break the API. v0 is the time to find bugs and missing use cases before the API is locked. Pin an exact version and report rough edges on [GitHub Issues](https://github.com/jsadaa/opal/issues). See [Stability](./docs/stability.md).
+> Opal is a small personal project: I wrote it for my own needs and to try things out in PHP. It's public but not released yet, and it will keep evolving. In v0.x any minor release may break the API, so pin an exact version and report rough edges on [GitHub Issues](https://github.com/jsadaa/opal/issues). See [Stability](./docs/stability.md).
 
 PHP reports failure with `null`, `false`, exceptions or error codes, sometimes all in the same API. Opal uses two types instead: `Option` for a value that may be missing, `Result` for an operation that may fail.
 

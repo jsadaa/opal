@@ -28,7 +28,7 @@ final readonly class Directory
      */
     public static function create(string | Path $path): Result
     {
-        $pathObj = $path instanceof Path ? $path : Path::from($path);
+        $pathObj = Path::from($path);
 
         if ($pathObj->isDir()) {
             return Result::err(new AlreadyExists(\sprintf('Directory already exists: %s', $pathObj->toString())));
@@ -50,7 +50,7 @@ final readonly class Directory
      */
     public static function createAll(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
 
         $results = $path
             ->ancestors()
@@ -72,7 +72,7 @@ final readonly class Directory
     /** @return Result<Unit, RemoveFailed|DirectoryNotEmpty|DirectoryNotFound|InvalidFileType> */
     public static function remove(string | Path $path): Result
     {
-        $pathObj = $path instanceof Path ? $path : Path::from($path);
+        $pathObj = Path::from($path);
 
         if (!$pathObj->exists()) {
             return Result::err(new DirectoryNotFound(\sprintf('Directory does not exist: %s', $pathObj->toString())));
@@ -109,7 +109,7 @@ final readonly class Directory
      */
     public static function removeAll(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
         $pathStr = $path->toString();
 
         if (\is_link($pathStr)) {
@@ -134,8 +134,8 @@ final readonly class Directory
      */
     public static function rename(string | Path $sourcePath, string | Path $destPath): Result
     {
-        $sourcePath = $sourcePath instanceof Path ? $sourcePath : Path::from($sourcePath);
-        $destPath = $destPath instanceof Path ? $destPath : Path::from($destPath);
+        $sourcePath = Path::from($sourcePath);
+        $destPath = Path::from($destPath);
 
         if (!$sourcePath->exists()) {
             return Result::err(new DirectoryNotFound(\sprintf('Source directory does not exist: %s', $sourcePath->toString())));
@@ -168,7 +168,7 @@ final readonly class Directory
      */
     public static function read(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
 
         if (!$path->exists()) {
             return Result::err(new DirectoryNotFound(\sprintf('Path does not exist: %s', $path)));

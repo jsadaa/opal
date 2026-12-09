@@ -22,8 +22,8 @@ final readonly class Link
      */
     public static function hard(string | Path $source, string | Path $dest): Result
     {
-        $sourcePath = $source instanceof Path ? $source : Path::from($source);
-        $destPath = $dest instanceof Path ? $dest : Path::from($dest);
+        $sourcePath = Path::from($source);
+        $destPath = Path::from($dest);
 
         if (!$sourcePath->exists()) {
             return Result::err(new FileNotFound(\sprintf('File not found: %s', $sourcePath->toString())));
@@ -50,8 +50,8 @@ final readonly class Link
      */
     public static function sym(string | Path $source, string | Path $dest): Result
     {
-        $sourcePath = $source instanceof Path ? $source : Path::from($source);
-        $destPath = $dest instanceof Path ? $dest : Path::from($dest);
+        $sourcePath = Path::from($source);
+        $destPath = Path::from($dest);
 
         if ($destPath->exists() || $destPath->isSymLink()) {
             return Result::err(new AlreadyExists(\sprintf('Destination path "%s" already exists', $destPath->toString())));
@@ -73,7 +73,7 @@ final readonly class Link
      */
     public static function read(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
 
         if (!$path->isSymLink()) {
             return Result::err(new InvalidFileType(\sprintf('Path is not a link: %s', $path->toString())));

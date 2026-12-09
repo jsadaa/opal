@@ -51,7 +51,7 @@ final class File
      */
     public static function open(string | Path $path, OpenMode $mode = OpenMode::Read): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
         $pathStr = $path->toString();
 
         if (!\file_exists($pathStr)) {
@@ -90,7 +90,7 @@ final class File
      */
     public static function create(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
         $pathStr = $path->toString();
 
         // x+b: exclusive create, read+write, binary
@@ -114,8 +114,8 @@ final class File
      */
     public static function copy(string | Path $source, string | Path $destination): Result
     {
-        $sourcePath = $source instanceof Path ? $source : Path::from($source);
-        $destPath = $destination instanceof Path ? $destination : Path::from($destination);
+        $sourcePath = Path::from($source);
+        $destPath = Path::from($destination);
         $sourceStr = $sourcePath->toString();
         $destStr = $destPath->toString();
 
@@ -141,8 +141,8 @@ final class File
      */
     public static function rename(string | Path $source, string | Path $dest): Result
     {
-        $sourcePath = $source instanceof Path ? $source : Path::from($source);
-        $destPath = $dest instanceof Path ? $dest : Path::from($dest);
+        $sourcePath = Path::from($source);
+        $destPath = Path::from($dest);
 
         if (!$sourcePath->exists()) {
             return Result::err(new FileNotFound(\sprintf('Source file does not exist: %s', $sourcePath->toString())));
@@ -168,7 +168,7 @@ final class File
     /** @return Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
     public static function remove(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
 
         if (!$path->exists()) {
             return Result::err(new FileNotFound(\sprintf('File does not exist: %s', $path)));

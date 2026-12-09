@@ -41,7 +41,7 @@ final class StreamDescriptor
     {
         return new self(
             StreamType::PIPE,
-            Option::some($mode instanceof Str ? $mode : Str::from($mode)),
+            Option::some(Str::from($mode)),
             Option::none(),
         );
     }
@@ -51,8 +51,8 @@ final class StreamDescriptor
     {
         return new self(
             StreamType::FILE,
-            Option::some($mode instanceof Str ? $mode : Str::from($mode)),
-            Option::some($path instanceof Path ? $path : Path::from($path)),
+            Option::some(Str::from($mode)),
+            Option::some(Path::from($path)),
         );
     }
 

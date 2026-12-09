@@ -32,7 +32,7 @@ final readonly class Metadata
      */
     public static function read(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::from($path);
+        $path = Path::from($path);
         $pathStr = $path->toString();
 
         $stat = @\lstat($pathStr);

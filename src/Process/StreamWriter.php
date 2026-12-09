@@ -55,7 +55,7 @@ final class StreamWriter
         return new self(
             $this->stream,
             $this->bufferSize,
-            $ending instanceof Str ? $ending : Str::from($ending),
+            Str::from($ending),
         );
     }
 
@@ -84,7 +84,7 @@ final class StreamWriter
      */
     public function writeLine(string | Str $line): Result
     {
-        $line = $line instanceof Str ? $line : Str::from($line);
+        $line = Str::from($line);
 
         return $this->write($line->append($this->lineEnding));
     }

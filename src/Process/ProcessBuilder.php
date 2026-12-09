@@ -53,7 +53,7 @@ final readonly class ProcessBuilder
     public static function from(string | Str $command): self
     {
         return new self(
-            $command instanceof Str ? $command : Str::from($command),
+            Str::from($command),
             Sequence::new(),
             Path::from(\getcwd() ?: '/'),
             Map::new(),
@@ -66,7 +66,7 @@ final readonly class ProcessBuilder
     {
         return new self(
             $this->command,
-            $this->args->add($arg instanceof Str ? $arg : Str::from($arg)),
+            $this->args->add(Str::from($arg)),
             $this->workingDirectory,
             $this->environment,
             $this->streams,
@@ -97,7 +97,7 @@ final readonly class ProcessBuilder
         return new self(
             $this->command,
             $this->args,
-            $path instanceof Path ? $path : Path::from($path),
+            Path::from($path),
             $this->environment,
             $this->streams,
             $this->inheritEnv,
@@ -112,8 +112,8 @@ final readonly class ProcessBuilder
             $this->args,
             $this->workingDirectory,
             $this->environment->add(
-                $key instanceof Str ? $key : Str::from($key),
-                $value instanceof Str ? $value : Str::from($value),
+                Str::from($key),
+                Str::from($value),
             ),
             $this->streams,
             $this->inheritEnv,

@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Str::splitWhitespace()` no longer throws a `TypeError` on invalid UTF-8.
 - `Str::escapeUnicode()` and `escapeDebug()` write invalid UTF-8 as `\u{fffd}` instead of `\u{3f}` and `?`, and run in linear time instead of quadratic.
 - `Str::isAlphabetic()`, `isPunctuation()` and the other `IntlChar` checks return `false` on invalid UTF-8, and run in linear time instead of quadratic.
+- `Str::wrap()` collapses whitespace even when the string fits in `$width`, as documented, instead of returning it unchanged.
 - `Char::from()` throws `InvalidCharacter` on invalid UTF-8, which it accepted before failing later with a `TypeError`.
 - `Char::toUppercase()` and `toLowercase()` map one code point to one (`ß` stays `ß`) instead of throwing `InvalidCharacter`.
 - `IO` works outside the CLI SAPI: without the `STDOUT` constants, it opens `php://stdout` and the like instead of failing with a fatal error.

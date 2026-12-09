@@ -556,7 +556,7 @@ final readonly class Str implements \Stringable
         $break = $break instanceof self ? $break->value : $break;
 
         if ($width >= $this->size()) {
-            return new self($this->value);
+            return new self(\trim(\preg_replace('/\s+/u', ' ', $this->value) ?? $this->value));
         }
 
         if ($width <= 3) {

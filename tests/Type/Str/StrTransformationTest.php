@@ -445,6 +445,17 @@ final class StrTransformationTest extends TestCase
         $this->assertSame('one two|three|four', $wrapped);
     }
 
+    public function testWrapCollapsesWhitespaceWhenTheStringFits(): void
+    {
+        foreach ([['a  b', 'a b'], ['  hi  ', 'hi'], ["one\ntwo", 'one two']] as [$value, $expected]) {
+            $wrapped = Str::from($value)
+                ->wrap(80, '|')
+                ->toString();
+
+            $this->assertSame($expected, $wrapped);
+        }
+    }
+
     public function testWrapCountsCharactersNotBytes(): void
     {
         $wrapped = Str::from('été à côté déjà')

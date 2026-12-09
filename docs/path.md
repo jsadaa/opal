@@ -29,12 +29,12 @@
 
 These look at the disk each time they are called.
 
-| Method        | Returns | Notes                                                |
-| ------------- | ------- | ---------------------------------------------------- |
-| `exists()`    | `bool`  | File or directory.                                   |
-| `isFile()`    | `bool`  | Regular file. `false` for a symlink, even to a file. |
-| `isDir()`     | `bool`  | Directory. Follows symlinks.                         |
-| `isSymLink()` | `bool`  |                                                      |
+| Method        | Returns | Notes                           |
+| ------------- | ------- | ------------------------------- |
+| `exists()`    | `bool`  | File or directory.              |
+| `isFile()`    | `bool`  | Regular file. Follows symlinks. |
+| `isDir()`     | `bool`  | Directory. Follows symlinks.    |
+| `isSymLink()` | `bool`  |                                 |
 
 ## Examples
 

@@ -48,11 +48,11 @@ final readonly class Path
         return \file_exists($this->path);
     }
 
-    /** False for a symlink, even to a file. */
+    /** Follows symlinks. */
     public function isFile(): bool
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return \is_file($this->path) && !\is_link($this->path);
+        return \is_file($this->path);
     }
 
     /** Follows symlinks. */

@@ -56,15 +56,15 @@ After `writeAtomic()`, the file keeps the permission bits of the original but be
 
 ### Without a handle
 
-| Method                                         | Returns                                                                       | Notes                                             |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------- |
-| `File::readString($path)`                      | `Result<Str, FileNotFound\|InvalidFileType\|ReadFailed>`                      | The whole content.                                |
-| `File::writeString($path, string\|Str $data)`  | `Result<Unit, WriteFailed>`                                                   | Creates the file or replaces its content.         |
-| `File::appendString($path, string\|Str $data)` | `Result<Unit, WriteFailed>`                                                   | Creates the file if needed.                       |
-| `File::copy($source, $destination)`            | `Result<Unit, FileNotFound\|InvalidFileType\|WriteFailed>`                    | Streams with `copy()`. Overwrites `$destination`. |
-| `File::rename($source, $dest)`                 | `Result<Unit, InvalidFileType\|FileNotFound\|RenameFailed\|PermissionDenied>` | Moves a regular file. Replaces `$dest`.           |
-| `File::remove($path)`                          | `Result<Unit, RemoveFailed\|PermissionDenied\|InvalidFileType\|FileNotFound>` | Regular files only. Deletes for good, no trash.   |
-| `File::chmod($path, Permissions $p)`           | `Result<Unit, PermissionDenied>`                                              |                                                   |
+| Method                                         | Returns                                                                       | Notes                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `File::readString($path)`                      | `Result<Str, FileNotFound\|InvalidFileType\|ReadFailed>`                      | The whole content.                                                                  |
+| `File::writeString($path, string\|Str $data)`  | `Result<Unit, WriteFailed>`                                                   | Creates the file or replaces its content.                                           |
+| `File::appendString($path, string\|Str $data)` | `Result<Unit, WriteFailed>`                                                   | Creates the file if needed.                                                         |
+| `File::copy($source, $destination)`            | `Result<Unit, FileNotFound\|InvalidFileType\|WriteFailed>`                    | Streams with `copy()`. Overwrites `$destination`.                                   |
+| `File::rename($source, $dest)`                 | `Result<Unit, InvalidFileType\|FileNotFound\|RenameFailed\|PermissionDenied>` | Moves a regular file, or a symlink to one (the link itself). Replaces `$dest`.      |
+| `File::remove($path)`                          | `Result<Unit, RemoveFailed\|PermissionDenied\|InvalidFileType\|FileNotFound>` | Regular files, or a symlink to one: only the link goes. Deletes for good, no trash. |
+| `File::chmod($path, Permissions $p)`           | `Result<Unit, PermissionDenied>`                                              |                                                                                     |
 
 ## Directory
 

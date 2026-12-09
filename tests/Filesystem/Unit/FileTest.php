@@ -690,6 +690,18 @@ final class FileTest extends TestCase
         $this->assertSame($initialContent, \file_get_contents($newPath->toString()));
     }
 
+    public function testRenameSymlinkToFileMovesTheLink(): void
+    {
+        \file_put_contents($this->workspace . '/target.txt', 'content');
+        \symlink($this->workspace . '/target.txt', $this->workspace . '/link.txt');
+
+        $result = File::rename($this->workspace . '/link.txt', $this->workspace . '/moved.txt');
+
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\is_link($this->workspace . '/moved.txt'));
+        $this->assertSame('content', \file_get_contents($this->workspace . '/target.txt'));
+    }
+
     public function testRemove(): void
     {
         \file_put_contents($this->workspace . '/fileToRemove.txt', 'content');
@@ -701,6 +713,18 @@ final class FileTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $this->assertFalse(\file_exists($filePath->toString()));
+    }
+
+    public function testRemoveSymlinkToFileRemovesOnlyTheLink(): void
+    {
+        \file_put_contents($this->workspace . '/target.txt', 'content');
+        \symlink($this->workspace . '/target.txt', $this->workspace . '/link.txt');
+
+        $result = File::remove($this->workspace . '/link.txt');
+
+        $this->assertTrue($result->isOk());
+        $this->assertFalse(\is_link($this->workspace . '/link.txt'));
+        $this->assertSame('content', \file_get_contents($this->workspace . '/target.txt'));
     }
 
     public function testRemoveNonExistentFile(): void

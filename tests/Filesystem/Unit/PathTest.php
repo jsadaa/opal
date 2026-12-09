@@ -106,11 +106,11 @@ final class PathTest extends TestCase
         $this->assertFalse($path->isFile());
     }
 
-    public function testIsFileWithSymlink(): void
+    public function testIsFileFollowsSymlink(): void
     {
         $path = Path::of($this->workspace . '/link.txt');
 
-        $this->assertFalse($path->isFile());
+        $this->assertTrue($path->isFile());
     }
 
     public function testIsFileWithNonExistentPath(): void

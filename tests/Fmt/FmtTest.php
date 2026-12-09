@@ -10,9 +10,6 @@ use Opal\Fmt\Fmt;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests for Fmt::str() method.
- */
 final class FmtTest extends TestCase
 {
     public function testFormatPositionalSingleArg(): void

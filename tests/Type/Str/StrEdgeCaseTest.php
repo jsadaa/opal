@@ -234,20 +234,16 @@ final class StrEdgeCaseTest extends TestCase
         $nfkc = $str->normalize('NFKC')->unwrap();
         $nfkd = $str->normalize('NFKD')->unwrap();
 
-        // All of these should be visually equivalent but might have different internal representations
-        // With no automatic normalization, we should check they're equivalent when displayed, not identical internally
-        // NFD and NFC can have different character counts but should represent the same text
-        $this->assertEquals(4, $nfc->chars()->size(), 'NFC string should have length 4'); // "é" in composed form
-        $this->assertEquals(5, $nfd->chars()->size(), 'NFD string should have length 5'); // "é" in decomposed form
+        $this->assertEquals(4, $nfc->chars()->size(), 'NFC string should have length 4');
+        $this->assertEquals(5, $nfd->chars()->size(), 'NFD string should have length 5');
         $this->assertTrue($nfc->isValidUtf8(), 'NFC should produce valid UTF-8');
         $this->assertTrue($nfd->isValidUtf8(), 'NFD should produce valid UTF-8');
 
-        $this->assertEquals(4, $nfkc->chars()->size(), 'NFKC string should have length 4'); // "é" in composed form
-        $this->assertEquals(5, $nfkd->chars()->size(), 'NFKD string should have length 5'); // "é" in decomposed form
+        $this->assertEquals(4, $nfkc->chars()->size(), 'NFKC string should have length 4');
+        $this->assertEquals(5, $nfkd->chars()->size(), 'NFKD string should have length 5');
         $this->assertTrue($nfkc->isValidUtf8(), 'NFKC should produce valid UTF-8');
         $this->assertTrue($nfkd->isValidUtf8(), 'NFKD should produce valid UTF-8');
 
-        // Convert to hexadecimal representation to compare more accurately
         $nfcHex = \bin2hex($nfc->toString());
         $nfdHex = \bin2hex($nfd->toString());
         $nfkcHex = \bin2hex($nfkc->toString());
@@ -258,11 +254,8 @@ final class StrEdgeCaseTest extends TestCase
         $this->assertNotEquals($nfcHex, $nfdHex, 'NFC and NFD should have different hexadecimal representations');
         $this->assertNotEquals($nfcHex, $nfkdHex, 'NFC and NFKD should have different hexadecimal representations');
 
-        // Test with compatibility characters
-        // For example, ℕ (U+2115 DOUBLE-STRUCK CAPITAL N) vs. N
-        $str = Str::from('ℕ'); // Mathematical double-struck N
+        $str = Str::from('ℕ'); // U+2115 DOUBLE-STRUCK CAPITAL N
         $nfkc = $str->normalize('NFKC');
-        // NFKC/NFKD may convert compatibility characters to their regular equivalents
         $this->assertTrue($nfkc->isOk());
         $this->assertSame('N', $nfkc->unwrap()->toString());
     }

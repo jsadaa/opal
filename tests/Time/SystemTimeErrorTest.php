@@ -31,7 +31,6 @@ final class SystemTimeErrorTest extends TestCase
         $time1 = SystemTime::fromTimestamp(1640995200);
         $time2 = SystemTime::fromTimestamp(1640995201); // 1 second later
 
-        // time1 is earlier than time2, so time1->durationSince(time2) should fail
         $result = $time1->durationSince($time2);
 
         $this->assertTrue($result->isErr());

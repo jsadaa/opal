@@ -162,13 +162,10 @@ final class MetadataTest extends TestCase
         $modified = $metadata->modified()->seconds();
         $accessed = $metadata->accessed()->seconds();
 
-        // All timestamps should be positive
         $this->assertGreaterThan(0, $created);
         $this->assertGreaterThan(0, $modified);
         $this->assertGreaterThan(0, $accessed);
 
-        // Created time should be <= modified time (logically)
-        // Note: On some systems, this might not hold due to filesystem limitations
         $this->assertLessThanOrEqual(\time(), $created);
         $this->assertLessThanOrEqual(\time(), $modified);
         $this->assertLessThanOrEqual(\time(), $accessed);

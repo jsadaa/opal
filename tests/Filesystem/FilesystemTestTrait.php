@@ -4,12 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Filesystem;
 
-/**
- * Provides a real temporary workspace directory for filesystem tests.
- *
- * Inspired by Symfony Filesystem's FilesystemTestCase.
- * Each test gets its own isolated directory under sys_get_temp_dir().
- */
+/** A temporary directory per test, under sys_get_temp_dir(), after Symfony's FilesystemTestCase. */
 trait FilesystemTestTrait
 {
     private string $workspace;

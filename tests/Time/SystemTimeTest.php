@@ -32,7 +32,6 @@ final class SystemTimeTest extends TestCase
         $this->assertGreaterThanOrEqual($before, $seconds);
         $this->assertLessThanOrEqual($after, $seconds);
 
-        // Nanoseconds should be >= 0 and < 1 billion
         $nanos = $systemTime->nanos();
         $this->assertGreaterThanOrEqual(0, $nanos);
         $this->assertLessThan(1_000_000_000, $nanos);
@@ -248,15 +247,13 @@ final class SystemTimeTest extends TestCase
 
     public function testToDateTimeImmutableWithMicroseconds(): void
     {
-        // Test conversion preserves precision available in PHP
-        $time = SystemTime::now(); // This will have microsecond precision
+        $time = SystemTime::now();
 
         $result = $time->toDateTimeImmutable();
 
         $this->assertTrue($result->isOk());
         $dateTime = $result->unwrap();
 
-        // Verify format includes microseconds (6 digits)
         $formatted = $dateTime->format('Y-m-d H:i:s.u');
         $this->assertMatchesRegularExpression('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}/', $formatted);
     }
@@ -315,7 +312,6 @@ final class SystemTimeTest extends TestCase
 
     public function testRoundTripConversion(): void
     {
-        // Test that SystemTime -> DateTimeImmutable -> SystemTime preserves the value
         $originalTime = SystemTime::fromTimestamp(1640995200);
 
         $dateTimeResult = $originalTime->toDateTimeImmutable();
@@ -343,7 +339,7 @@ final class SystemTimeTest extends TestCase
     public function testNowHasMicrosecondPrecision(): void
     {
         $time1 = SystemTime::now();
-        \usleep(1000); // Sleep 1000 microseconds (1 millisecond)
+        \usleep(1000); // 1ms
         $time2 = SystemTime::now();
 
         $this->assertFalse($time1->eq($time2));
@@ -354,7 +350,6 @@ final class SystemTimeTest extends TestCase
         $this->assertTrue($durationResult->isOk());
 
         $duration = $durationResult->unwrap();
-        // Should be at least 1 millisecond but less than 1 second
         $this->assertGreaterThanOrEqual(Duration::fromMilliseconds(1), $duration);
         $this->assertLessThan(Duration::fromSeconds(1), $duration);
     }

@@ -72,15 +72,9 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeWithComplexUtf8(): void
     {
-        // Test with composed vs precomposed characters
-        // é can be represented as a single character (U+00E9) or as e + accent (U+0065 U+0301)
-        $composed = Str::from('Café'); // with precomposed é
-        $decomposed = Str::from("Cafe\xCC\x81"); // with e + combining accent
+        $composed = Str::from('Café'); // U+00E9
+        $decomposed = Str::from("Cafe\xCC\x81"); // e + U+0301 COMBINING ACUTE ACCENT
 
-        // The two strings may be different internally depending on the implementation
-        // but they should be visually equivalent
-
-        // After normalization to NFC, they should be identical
         $normalizedComposed = $composed->normalize('NFC');
         $normalizedDecomposed = $decomposed->normalize('NFC');
         $this->assertSame($normalizedComposed->unwrap()->toString(), $normalizedDecomposed->unwrap()->toString());
@@ -118,8 +112,6 @@ final class StrTransformationTest extends TestCase
 
     public function testTrimWithUtf8Whitespace(): void
     {
-        // String with non-breaking spaces and other Unicode whitespace
-        // Use actual Unicode characters instead of escape sequences
         $str = Str::from(" \u{00A0} \u{2002} Hello World \u{2003} \u{2009} ");
         $trimmed = $str->trim();
 
@@ -138,10 +130,8 @@ final class StrTransformationTest extends TestCase
     {
         $str = Str::from('Hello');
 
-        // Normalize to composed form (NFC)
         $normalized = $str->normalize('NFC');
 
-        // Test that normalization doesn't change the visual representation
         $this->assertTrue($normalized->unwrap()->isValidUtf8());
     }
 
@@ -194,70 +184,57 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeExtended(): void
     {
-        // 1. Test with decomposed and composed characters (accented letters)
-        $composed = Str::from('café'); // é as a single character
-        $decomposed = Str::from("cafe\u{0301}"); // e + combining accent
+        $composed = Str::from('café');
+        $decomposed = Str::from("cafe\u{0301}");
 
-        // Verify that NFC composes the decomposed characters
         $nfcDecomposed = $decomposed->normalize('NFC')->unwrap();
         $nfcComposed = $composed->normalize('NFC')->unwrap();
         $this->assertSame($nfcComposed->toString(), $nfcDecomposed->toString(),
             'NFC should compose decomposed characters');
 
-        // Verify that NFD decomposes composed characters
         $nfdDecomposed = $decomposed->normalize('NFD')->unwrap();
         $nfdComposed = $composed->normalize('NFD')->unwrap();
         $this->assertSame($nfdDecomposed->toString(), $nfdComposed->toString(),
             'NFD should decompose composed characters');
 
-        // 2. Test with ligatures and their equivalents (NFKC/NFKD)
-        $ligature = Str::from('ﬁ'); // U+FB01: LATIN SMALL LIGATURE FI
-        $separate = Str::from('fi'); // 'f' + 'i' separated
+        $ligature = Str::from('ﬁ'); // U+FB01 LATIN SMALL LIGATURE FI
+        $separate = Str::from('fi');
 
-        // NFKC should convert the ligature to separate characters
         $nfkcLigature = $ligature->normalize('NFKC')->unwrap();
         $this->assertSame($separate->toString(), $nfkcLigature->toString(),
             'NFKC should convert ligatures to separate characters');
 
-        // 3. Test with different symbols that have compatible equivalents
-        $fraction = Str::from('½'); // U+00BD: VULGAR FRACTION ONE HALF
+        $fraction = Str::from('½'); // U+00BD VULGAR FRACTION ONE HALF
         $nfkcFraction = $fraction->normalize('NFKC')->unwrap();
-        // Not exactly equal because implementations may vary, but should be different
         $this->assertNotSame($fraction->toString(), $nfkcFraction->toString(),
             'NFKC should transform fractions to compatible form');
 
-        // 4. Test with special mathematical characters
-        $math = Str::from('ℕ'); // U+2115: DOUBLE-STRUCK CAPITAL N
+        $math = Str::from('ℕ'); // U+2115 DOUBLE-STRUCK CAPITAL N
         $nfkcMath = $math->normalize('NFKC')->unwrap();
         $this->assertSame('N', $nfkcMath->toString(),
             'NFKC should convert mathematical characters to their ASCII equivalents');
 
-        // 5. Test with hangul characters (Korean)
-        $hangulComposed = Str::from('한');  // U+D55C: Korean syllable "han"
+        $hangulComposed = Str::from('한'); // U+D55C HANGUL SYLLABLE HAN
         $hangulNfd = $hangulComposed->normalize('NFD')->unwrap();
         $hangulNfc = $hangulNfd->normalize('NFC')->unwrap();
         $this->assertSame($hangulComposed->toString(), $hangulNfc->toString(),
             'NFC should correctly recompose decomposed hangul characters');
 
-        // 6. Test with emojis
-        $emoji = Str::from('👨‍👩‍👧'); // family emoji
+        $emoji = Str::from('👨‍👩‍👧');
         $emojiNfc = $emoji->normalize('NFC')->unwrap();
         $this->assertTrue($emojiNfc->isValidUtf8(),
             'Normalization of emojis must produce valid UTF-8');
 
-        // 7. Test with empty string
         $empty = Str::new();
         $emptyNfc = $empty->normalize('NFC')->unwrap();
         $this->assertTrue($emptyNfc->isEmpty(),
             'Normalization of an empty string should produce an empty string');
 
-        // 8. Test with pure ASCII string (should be invariant)
         $ascii = Str::from('Hello, world!');
         $asciiNfc = $ascii->normalize('NFC')->unwrap();
         $this->assertSame($ascii->toString(), $asciiNfc->toString(),
             'Normalization of a pure ASCII string should be invariant');
 
-        // 9. Test with mixed multilingual strings
         $mixed = Str::from('Café ñ Київ 东京 مرحبا');
         $mixedNfc = $mixed->normalize('NFC')->unwrap();
         $this->assertTrue($mixedNfc->isValidUtf8(),
@@ -292,21 +269,15 @@ final class StrTransformationTest extends TestCase
         $this->assertEquals($nfc->toString(), $nfcAgain->toString(),
             'Normalizing again to NFC should not change a string already in NFC');
 
-        // Check that normalized strings are visually equivalent
-        // even if they may have different binary representations
-        // With no automatic normalization, NFD and NFC may have different number of code points
-        // but they should be visually equivalent
         $nfcLen = $nfc->chars()->size();
         $nfdLen = $nfd->chars()->size();
 
-        // Instead of expecting same length, compare their visual representation
-        // This approach acknowledges that without automatic normalization,
-        // forms like 'é' (NFC) and 'e + ́' (NFD) will have different code point counts
-        $this->assertEquals(11, $nfcLen, 'NFC string should have 11 code points'); // the 3 "é" in composed form, so it's the same count as visual representation
-        $this->assertEquals(14, $nfdLen, 'NFD string should have 14 code points'); // the 3 "é" in decomposed form (e + combining accent), so you have 3 more characters
+        // NFD splits each of the three é into e and a combining accent.
+        $this->assertEquals(11, $nfcLen, 'NFC string should have 11 code points');
+        $this->assertEquals(14, $nfdLen, 'NFD string should have 14 code points');
 
-        $composedE = Str::from('é'); // precomposed character
-        $decomposedE = Str::from("e\u{0301}"); // e + combining accent
+        $composedE = Str::from('é');
+        $decomposedE = Str::from("e\u{0301}");
 
         $composedNFC = $composedE->normalize('NFC')->unwrap();
         $decomposedNFC = $decomposedE->normalize('NFC')->unwrap();
@@ -316,10 +287,9 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeForComparisons(): void
     {
-        $str1 = Str::from('café'); // with precomposed character
-        $str2 = Str::from("cafe\u{0301}"); // with decomposed character
+        $str1 = Str::from('café');
+        $str2 = Str::from("cafe\u{0301}");
 
-        // Verify they are different at the binary level
         $this->assertNotEquals($str1->bytes()->toArray(), $str2->bytes()->toArray(),
             'Binary representations should be different');
 

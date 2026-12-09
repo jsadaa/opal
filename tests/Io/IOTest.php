@@ -12,12 +12,7 @@ use Opal\Tests\RunsPhpTrait;
 use Opal\Type\Unit;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests for the IO module.
- *
- * Note: fwrite(STDOUT) bypasses PHP's output buffering, so stdout content
- * is verified via a subprocess. Return types and formatting are tested directly.
- */
+/** fwrite(STDOUT) bypasses output buffering: what IO writes is checked in a subprocess. */
 final class IOTest extends TestCase
 {
     use RunsPhpTrait;

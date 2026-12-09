@@ -33,7 +33,6 @@ class MapTest extends TestCase
         $this->assertEquals(1, $map->get('a')->unwrap());
         $this->assertEquals(2, $map->get('b')->unwrap());
 
-        // Test overwrite
         $map = $map->add('a', 3);
         $this->assertEquals(2, $map->size());
         $this->assertEquals(3, $map->get('a')->unwrap());

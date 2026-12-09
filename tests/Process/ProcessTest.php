@@ -348,7 +348,6 @@ class ProcessTest extends TestCase
             \fclose($s);
         }
 
-        // Wait and read output
         $process->wait(Duration::fromSeconds(5));
         $output = $process->readStdout();
         $this->assertTrue($output->isOk());

@@ -122,7 +122,6 @@ final class LinkTest extends TestCase
         $result = Link::sym($sourcePath, $linkPath);
         $this->assertTrue($result->isOk());
 
-        // Try to create the same symlink again
         $result = Link::sym($sourcePath, $linkPath);
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(AlreadyExists::class, $result->unwrapErr());

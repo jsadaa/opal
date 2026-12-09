@@ -11,9 +11,6 @@ use Opal\Json\Json;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests for the Json module.
- */
 final class JsonTest extends TestCase
 {
     public function testEncode(): void
@@ -36,7 +33,6 @@ final class JsonTest extends TestCase
 
     public function testEncodeError(): void
     {
-        // Resources cannot be JSON encoded
         $resource = \fopen('php://memory', 'r');
         $result = Json::encode(['res' => $resource]);
 

@@ -169,28 +169,24 @@ final class FileTest extends TestCase
     {
         $file = File::open($this->tempFile)->unwrap();
 
-        // First line
         $result = $file->readLine();
         $this->assertTrue($result->isOk());
         $line = $result->unwrap();
         $this->assertTrue($line->isSome());
         $this->assertSame("Line 1\n", $line->unwrap()->toString());
 
-        // Second line
         $result = $file->readLine();
         $this->assertTrue($result->isOk());
         $line = $result->unwrap();
         $this->assertTrue($line->isSome());
         $this->assertSame("Line 2\n", $line->unwrap()->toString());
 
-        // Third line
         $result = $file->readLine();
         $this->assertTrue($result->isOk());
         $line = $result->unwrap();
         $this->assertTrue($line->isSome());
         $this->assertSame("Line 3\n", $line->unwrap()->toString());
 
-        // EOF -> None
         $result = $file->readLine();
         $this->assertTrue($result->isOk());
         $this->assertTrue($result->unwrap()->isNone());
@@ -202,12 +198,10 @@ final class FileTest extends TestCase
     {
         $file = File::open($this->tempFile)->unwrap();
 
-        // Read first 6 bytes: "Line 1"
         $result = $file->readChunk(6);
         $this->assertTrue($result->isOk());
         $this->assertSame('Line 1', $result->unwrap()->toString());
 
-        // Read next 1 byte: "\n"
         $result = $file->readChunk(1);
         $this->assertTrue($result->isOk());
         $this->assertSame("\n", $result->unwrap()->toString());
@@ -269,7 +263,6 @@ final class FileTest extends TestCase
         $this->assertIsInt($bytesWritten);
         $this->assertEquals(13, $bytesWritten);
 
-        // Verify content via readAll
         $content = $file->readAll()->unwrap();
         $this->assertSame('Hello, world!', $content->toString());
 
@@ -300,7 +293,6 @@ final class FileTest extends TestCase
         $this->assertIsInt($bytesWritten);
         $this->assertEquals(13, $bytesWritten);
 
-        // Verify content
         $content = $file->readAll()->unwrap();
         $this->assertSame($this->testContent . 'Appended line', $content->toString());
 
@@ -318,7 +310,7 @@ final class FileTest extends TestCase
         $this->assertTrue($result->isOk());
         $this->assertInstanceOf(Unit::class, $result->unwrap());
 
-        // Verify content via readAll (handle has been reopened)
+        // The handle now points to the new file.
         $readContent = $file->readAll()->unwrap();
         $this->assertSame($content, $readContent->toString());
 
@@ -394,11 +386,9 @@ final class FileTest extends TestCase
     {
         $file = File::open($this->tempFile)->unwrap();
 
-        // Seek to offset 7 ("Line 2\n...")
         $result = $file->seek(7);
         $this->assertTrue($result->isOk());
 
-        // Read a chunk from that position
         $chunk = $file->readChunk(6)->unwrap();
         $this->assertSame('Line 2', $chunk->toString());
 
@@ -422,14 +412,11 @@ final class FileTest extends TestCase
     {
         $file = File::open($this->tempFile)->unwrap();
 
-        // Read some data to advance position
         $file->readChunk(10)->unwrap();
 
-        // Rewind
         $result = $file->rewind();
         $this->assertTrue($result->isOk());
 
-        // Read from beginning
         $chunk = $file->readChunk(6)->unwrap();
         $this->assertSame('Line 1', $chunk->toString());
 
@@ -565,7 +552,6 @@ final class FileTest extends TestCase
         $file = File::open($this->tempFile)->unwrap();
         $file->close();
 
-        // Calling close again should not throw
         $file->close();
     }
 
@@ -577,7 +563,6 @@ final class FileTest extends TestCase
         $file = File::open($path)->unwrap();
         unset($file);
 
-        // File should still be accessible (handle was closed, not deleted)
         $this->assertTrue(\file_exists($path));
         $this->assertSame('test', \file_get_contents($path));
     }

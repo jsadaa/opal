@@ -108,7 +108,7 @@ final class IntegerEdgeCaseTest extends TestCase
     {
         $min = Integer::from(\PHP_INT_MIN);
 
-        // abs(INT_MIN) overflows because |INT_MIN| > INT_MAX, so we expect Err
+        // |PHP_INT_MIN| is PHP_INT_MAX + 1.
         $result = $min->abs();
 
         $this->assertTrue($result->isErr(), 'abs(INT_MIN) should return Err(IntegerOverflow)');

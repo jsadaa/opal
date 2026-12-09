@@ -23,14 +23,12 @@ final class DoubleComparisonTest extends TestCase
 
     public function testApproxEq(): void
     {
-        $a = Double::from(0.1 + 0.2);  // This will be 0.30000000000000004 due to floating point precision
+        $a = Double::from(0.1 + 0.2); // 0.30000000000000004
         $b = Double::from(0.3);
 
         $this->assertFalse($a->eq($b), 'Direct equality should fail due to precision');
         $this->assertTrue($a->approxEq($b), 'Approximate equality should succeed with default epsilon');
         $this->assertTrue($a->approxEq(0.3), 'Should work with native float');
-        // With a very small epsilon, we would expect it to fail, but floating-point precision
-        // varies by implementation, so we'll test with a more reasonable value
         $this->assertTrue($a->approxEq($b, 1e-10), 'Should work with small epsilon');
     }
 

@@ -4,7 +4,7 @@ Why the library looks the way it does. The module docs describe the API.
 
 ## Principles
 
-- **Types are checked by Psalm, not at runtime.** PHPDoc generics and Psalm level 1 do the work; the code adds no type checks. A constraint Psalm can express (`int<0, max>`, a set of literals) is part of the type and is not checked again at runtime: outside it, the behavior is undefined. A constrained parameter takes a native type only, since Psalm cannot constrain the value of an `Integer` or a `Str`.
+- **Types are checked by Psalm, not at runtime.** That includes the constraints Psalm can express, such as `int<0, max>` or a set of literals: outside them, the behavior is undefined. A constrained parameter takes a native type only, since Psalm cannot constrain the value of an `Integer` or a `Str`.
 - **Values are immutable.** Every operation returns a new instance, like `DateTimeImmutable`. Only OS resources are mutable (see the last section).
 - **Composition over branching.** `map`, `flatMap`, `filter` and `fold` work the same way on `Option`, `Result` and the collections.
 - **Errors are explicit.** [`Option`](./option.md) replaces `null`, [`Result`](./result.md) replaces `false`, error codes and expected exceptions.
@@ -28,11 +28,11 @@ Resource wrappers (`File`, `Directory`, `Link`, `Process`…) use verbs instead 
 **Programming errors throw.** They should not happen in correct code:
 
 - `unwrap()` on `None` or `Err`: the caller asserted something false;
-- `Fmt::str()` with a placeholder that has no argument, `{}` or `{name}`, or an argument that cannot be written: the template is misused. Extra arguments are ignored.
+- `Fmt::str()` with a placeholder that has no argument, `{}` or `{name}`, or an argument that cannot be written: the template is misused.
 
 The question to ask: can the caller expect this failure and recover at runtime? If yes, `Result`. If it reveals a bug in the calling code, throw.
 
-`Fmt::str()` throws on purpose. Templates are nearly always literals, so a wrong arity is a mistake in the code, not a runtime condition. A `Result` on every call would add ceremony to a path that cannot fail in correct code, and would weigh on `IO::println()`, error messages and every other formatting call. `Fmt::tryStr()` exists for templates that come from outside.
+`Fmt::str()` throws on purpose: templates are nearly always literals, so a wrong one is a bug in the code. A `Result` on every call would weigh on `IO::println()` and every other formatting call for nothing. Use `Fmt::tryStr()` for templates that come from outside.
 
 **Positions out of range neither throw nor return an Err.** They depend on the size, which Psalm does not know. A read gives `None` (`get()`, `getRange()`), a change leaves the value unchanged (`insertAt()`, `removeAt()`, `replaceRange()`, `swap()`), and a length or position past the end stops at the end (`take()`, `truncate()`, `splitAt()`).
 
@@ -105,11 +105,7 @@ $profile = $users
 
 ## Why immutability
 
-Rust makes mutation explicit (`mut`) and controls it with ownership. PHP objects are mutable and shared by handle, so the library makes its types immutable instead:
-
-- **No hidden side effects.** Any code holding an object can change it; with immutable types, every operation returns a new instance.
-- **No language support for controlled mutation.** PHP has no `&mut` or borrow checker. Immutability at the API level gives a comparable guarantee, as `DateTimeImmutable` does.
-- **Cheap enough in PHP.** Rust can mutate in place thanks to ownership; PHP relies on reference counting and a garbage collector, where new immutable objects cost little and the code stays clearer.
+PHP objects are mutable and shared by handle: any code holding one can change it. PHP has no `mut` or borrow checker to control that, so Opal makes its types immutable, like `DateTimeImmutable`.
 
 The API differs from Rust where Rust mutates:
 
@@ -118,13 +114,13 @@ The API differs from Rust where Rust mutates:
 | Add an element      | `vec.push(item)`, in place | `$seq->add($item)`, a new Sequence |
 | Concatenate strings | `s1.push_str(&s2)`         | `$s1->append($s2)`, a new Str      |
 
-The price is memory: more copies. Clarity and safety usually come first in PHP, but keep it in mind for hot paths over large collections.
+The price is extra copies: keep it in mind for hot paths over large collections.
 
 ## The exception: mutable handles for OS resources
 
 Some objects wrap an OS resource that has state of its own: a file descriptor, a running process. Making them immutable would cost:
 
-- **TOCTOU races**: opening and closing the file for each operation leaves a window for race conditions;
+- **races**: reopening the file for each operation leaves a window between check and use (TOCTOU);
 - **no streaming**: without a handle that stays open, the only option is to load whole files in memory;
 - **a leaky abstraction**: an "immutable" object that reopens the same resource on each call hides what really happens.
 
@@ -139,6 +135,6 @@ So the library has two tiers:
 
 `File` has an explicit `close()` and a `__destruct()` as a safety net: `fclose()` does not block, so a forgotten handle is closed when the object is collected.
 
-`Process` has no destructor on purpose: `proc_close()` blocks until the program ends, so a destructor would stall the garbage collector on any long-running child. Prefer `Command::run()`, which handles the whole lifecycle and returns an `Output`, to `Command::spawn()` when you do not need to talk to the program. After `spawn()`, call `Process::close()` yourself, usually in a `finally` after `wait()`.
+`Process` has no destructor on purpose: `proc_close()` blocks until the program ends, so a destructor would stall the garbage collector on any long-running child. When you do not need to talk to the program, use `Command::run()`: it waits, reads and closes for you. After `spawn()`, call `Process::close()` yourself, usually in a `finally` after `wait()`.
 
 Value types (`Str`, `Integer`, `Sequence`, `Metadata`, `Permissions`, `FileTimes`…) are `final readonly class` with `@psalm-immutable`. Resource wrappers (`File`, `Process`) are `final class` without immutability annotations, which matches what they are.

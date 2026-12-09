@@ -30,7 +30,7 @@ composer install
 - `Result<T, E>` for operations that can fail, `Option<T>` instead of a nullable return.
 - PHPDoc on public methods carries the Psalm types the native signature cannot express (`@template`, generics, `int<0, max>`, callable signatures). Add a sentence only for what the signature does not say: behavior at the bounds, cost, side effects, a non-obvious choice. PHP-CS-Fixer removes the tags that repeat the native type.
 - Generic names: `T`, `K`, `V`, `E` at class level; `U`, `R`… at method level.
-- Exceptions live in an `Exception/` folder next to their unit: one per multi-class module (`Filesystem/Exception/`), one per single-type module (`Result/Exception/`, `Type/Str/Exception/`).
+- Exceptions live in an `Exception/` folder next to the code that returns them: per module (`Filesystem/Exception/`, `Result/Exception/`), per type under `Type/` (`Type/Str/Exception/`).
 - Exception messages: a short literal for a programming error (`'Cannot call unwrap() on None'`), the offending value for a validation error (`sprintf('File not found: %s', $path)`).
 - Psalm level 1 and PHP-CS-Fixer pass with no error.
 

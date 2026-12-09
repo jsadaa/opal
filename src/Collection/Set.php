@@ -7,7 +7,7 @@ namespace Opal\Collection;
 use Opal\Option\Option;
 
 /**
- * Collection of unique values, compared like Map keys.
+ * Collection of unique values, compared like Map keys. Iterates in insertion order.
  *
  * @template T
  * @psalm-immutable

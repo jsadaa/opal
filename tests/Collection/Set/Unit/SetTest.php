@@ -216,4 +216,13 @@ class SetTest extends TestCase
         $set = Set::ofArray([]);
         $this->assertTrue($set->isEmpty());
     }
+
+    public function testIteratesInInsertionOrder(): void
+    {
+        $set = Set::of(3, 1, 2)
+            ->add(1)
+            ->add(0);
+
+        $this->assertSame([3, 1, 2, 0], $set->toArray());
+    }
 }

@@ -413,4 +413,17 @@ class MapTest extends TestCase
         $this->assertEquals(20, $result->get($a)->unwrap());
         $this->assertEquals(40, $result->get($b)->unwrap());
     }
+
+    public function testIteratesInInsertionOrder(): void
+    {
+        $map = Map::new()
+            ->add('b', 1)
+            ->add('a', 2)
+            ->add('b', 3)
+            ->append(Map::of('c', 4)->add('a', 5))
+            ->remove('b')
+            ->add('b', 6);
+
+        $this->assertSame([['a', 5], ['c', 4], ['b', 6]], $map->toArray());
+    }
 }

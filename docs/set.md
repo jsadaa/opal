@@ -1,6 +1,6 @@
 # Set
 
-`Set<T>` is an immutable collection of unique values with O(1) membership tests. Every method returns a new Set. It implements `Countable` and `IteratorAggregate`.
+`Set<T>` is an immutable collection of unique values with O(1) membership tests. Every method returns a new Set. It implements `Countable` and `IteratorAggregate`, and iterates in insertion order; adding a value already present does not move it.
 
 Values compare like [`Map`](./map.md) keys: scalars by type and value (`1`, `'1'` and `true` differ), arrays by value, objects by identity. The element type is checked by Psalm only, not at runtime.
 

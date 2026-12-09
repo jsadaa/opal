@@ -10,6 +10,7 @@ use Opal\Option\Option;
 /**
  * Key-value collection with unique keys, types checked by Psalm only.
  * Scalar keys compare by type and value, array keys by value, object keys by identity.
+ * Iterates in insertion order: replacing a value keeps the key's place.
  * The Map keeps a reference to each object key so that its spl_object_id() stays unique.
  *
  * @template K

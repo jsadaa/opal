@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Str` regex methods handle bracket delimiters: `matches('{b}i')` no longer loses its modifiers.
 - `RegexError` carries the PCRE compilation message instead of "Internal error".
+- `Directory::rename()` passes paths starting with `-` to its `mv` fallback as paths, not options.
 
 ## [0.1.0] - 2026-12-08
 

@@ -155,7 +155,7 @@ final readonly class Directory
         $result = @\rename($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
-            $cmd = ['mv', $sourcePath->toString(), $destPath->toString()];
+            $cmd = ['mv', '--', $sourcePath->toString(), $destPath->toString()];
 
             $process = \proc_open(
                 $cmd,

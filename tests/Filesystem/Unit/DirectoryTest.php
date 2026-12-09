@@ -261,6 +261,23 @@ final class DirectoryTest extends TestCase
         $this->assertInstanceOf(RenameFailed::class, $result->unwrapErr());
     }
 
+    public function testRenameFallbackPassesDashPathsAsOperands(): void
+    {
+        \mkdir($this->workspace . '/-src');
+        $cwd = \getcwd();
+        \chdir($this->workspace);
+
+        try {
+            // rename() fails on the missing parent, so the mv fallback runs with "-src" as its first operand.
+            $result = Directory::rename(Path::of('-src'), Path::of('missing/dest'));
+        } finally {
+            \chdir($cwd);
+        }
+
+        $this->assertInstanceOf(RenameFailed::class, $result->unwrapErr());
+        $this->assertStringContainsString('No such file or directory', $result->unwrapErr()->getMessage());
+    }
+
     public function testRead(): void
     {
         $path = Path::of($this->workspace . '/nonEmptyDir');

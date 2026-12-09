@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Filesystem;
 
 /**
- * A symlink is reported as Symlink whatever its target.
+ * A symlink is reported as Symlink whatever its target. Other covers FIFOs, sockets and devices.
  *
  * @psalm-immutable
  */
@@ -14,6 +14,7 @@ enum FileType
     case RegularFile;
     case Directory;
     case Symlink;
+    case Other;
 
     /**
      * @psalm-pure
@@ -41,15 +42,12 @@ enum FileType
      */
     public static function ofMode(int $mode): self
     {
-        if (($mode & 0xF000) === 0x4000) {
-            return self::Directory;
-        }
-
-        if (($mode & 0xF000) === 0xA000) {
-            return self::Symlink;
-        }
-
-        return self::RegularFile;
+        return match ($mode & 0xF000) {
+            0x8000 => self::RegularFile,
+            0x4000 => self::Directory,
+            0xA000 => self::Symlink,
+            default => self::Other,
+        };
     }
 
     public function isFile(): bool

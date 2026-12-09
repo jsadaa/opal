@@ -103,7 +103,7 @@ After `writeAtomic()`, the file keeps the permission bits of the original but be
 
 ## FileType
 
-An enum: `RegularFile`, `Directory`, `Symlink`.
+An enum: `RegularFile`, `Directory`, `Symlink`, and `Other` for FIFOs, sockets and devices.
 
 | Method                               | Returns    | Notes                                                                                                         |
 | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------- |

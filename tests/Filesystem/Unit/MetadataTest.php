@@ -217,10 +217,25 @@ final class MetadataTest extends TestCase
         $this->assertSame(FileType::Symlink, FileType::ofMode(0120777));
     }
 
-    public function testFileTypeOfModeUnknownFallsBackToRegularFile(): void
+    public function testFileTypeOfModeSpecialFilesAreOther(): void
     {
-        // Unknown type (e.g. socket, block device) defaults to RegularFile
-        $this->assertSame(FileType::RegularFile, FileType::ofMode(0140755));
+        // S_IFIFO, S_IFCHR, S_IFBLK, S_IFSOCK
+        foreach ([0010644, 0020666, 0060660, 0140755] as $mode) {
+            $this->assertSame(FileType::Other, FileType::ofMode($mode), \sprintf('%o', $mode));
+        }
+    }
+
+    public function testFifoIsNotAFile(): void
+    {
+        if (!\function_exists('posix_mkfifo')) {
+            $this->markTestSkipped('ext-posix is not loaded');
+        }
+
+        \posix_mkfifo($this->workspace . '/fifo', 0644);
+        $metadata = Metadata::of($this->workspace . '/fifo')->unwrap();
+
+        $this->assertSame(FileType::Other, $metadata->fileType());
+        $this->assertFalse($metadata->isFile());
     }
 
     public function testFileTypeOfModeMatchesRealStat(): void

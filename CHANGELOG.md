@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Str::matches()` and `matchIndices()` return `Result<Sequence<…>, RegexError>`: an invalid pattern gave an empty Sequence and a PHP warning.
 - `Str::forceUtf8()` returns `Err(InvalidSourceCharacters)` when the string is not valid in the source encoding, instead of replacing the invalid characters with `?`.
 - `Path::isFile()` follows symlinks, like `isDir()`: `File::remove()` and `File::rename()` accept a symlink to a file and act on the link.
+- `FileType` has an `Other` case for FIFOs, sockets and devices, which `ofMode()` and `Metadata` reported as `RegularFile`.
 
 ### Fixed
 

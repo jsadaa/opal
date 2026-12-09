@@ -10,6 +10,7 @@ use Opal\Internal\Signal;
 use Opal\Process\Exception\InvalidCommand;
 use Opal\Process\Exception\InvalidWorkingDirectory;
 use Opal\Process\Exception\PipelineSpawnNotAllowed;
+use Opal\Process\Exception\ProcessFailed;
 use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamReadFailed;
@@ -193,25 +194,25 @@ final readonly class Command
     }
 
     /**
-     * stdout. On a non-zero exit code, Err holds stderr; when the program did not run, the error message.
+     * stdout. Err(ProcessFailed) on a non-zero exit code: its message is stderr, its output() the whole Output.
      *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      *
-     * @return Result<Str, Str>
+     * @return Result<Str, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed|ProcessFailed>
      */
     public function output(): Result
     {
         $result = $this->run();
 
         if ($result->isErr()) {
-            return Result::err(Str::of($result->unwrapErr()->getMessage()));
+            return Result::err($result->unwrapErr());
         }
 
         $output = $result->unwrap();
 
         if (!$output->isSuccess()) {
-            return Result::err(Str::of($output->stderr()->toString()));
+            return Result::err(new ProcessFailed($output));
         }
 
         return Result::ok($output->stdout());

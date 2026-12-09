@@ -8,6 +8,7 @@ use Opal\Process\Command;
 use Opal\Process\Exception\InvalidCommand;
 use Opal\Process\Exception\InvalidWorkingDirectory;
 use Opal\Process\Exception\PipelineSpawnNotAllowed;
+use Opal\Process\Exception\ProcessFailed;
 use Opal\Process\Exception\ProcessSpawnFailed;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Exception\StreamWriteFailed;
@@ -387,6 +388,25 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $this->assertEquals("world\n", $result->unwrap()->toString());
+    }
+
+    public function testCommandOutputOnNonZeroExitCode(): void
+    {
+        $error = Command::of('sh')
+            ->withArg('-c')
+            ->withArg('echo partial; echo broken >&2; exit 3')
+            ->output()
+            ->unwrapErr();
+
+        $this->assertInstanceOf(ProcessFailed::class, $error);
+        $this->assertSame("broken\n", $error->getMessage());
+        $this->assertSame(3, $error->getCode());
+        $this->assertSame("partial\n", $error->output()->stdout()->toString());
+    }
+
+    public function testCommandOutputWhenTheProgramCannotStart(): void
+    {
+        $this->assertInstanceOf(ProcessSpawnFailed::class, Command::of('opal-no-such-command')->output()->unwrapErr());
     }
 
     public function testCommandTimeout(): void

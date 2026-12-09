@@ -1,6 +1,6 @@
 {
     "name": "opal/opal-std",
-    "description": "Opal - A type-safe, immutable standard library for PHP. Provides Result, Option, collections (Sequence, Map, Set), Str, filesystem, path, process, IO, and time utilities.",
+    "description": "Option, Result, immutable collections and Result-based wrappers for PHP's filesystem, process and I/O functions.",
     "type": "library",
     "keywords": [
         "types",

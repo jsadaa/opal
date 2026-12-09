@@ -178,10 +178,7 @@ final readonly class Directory
                 return Result::err(new RenameFailed(\sprintf('Failed to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
             }
 
-            // Close stdin first to signal EOF to the child, then fully drain
-            // stdout and stderr before closing them. Closing a pipe before its
-            // buffer is read can deadlock the child if it writes past the
-            // pipe-buffer size.
+            // Drain stdout and stderr before closing them: a child that fills a pipe nobody reads blocks forever.
             \fclose($pipes[0]);
             \stream_get_contents($pipes[1]);
             $stderr = \stream_get_contents($pipes[2]);

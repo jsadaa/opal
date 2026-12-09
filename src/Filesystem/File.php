@@ -68,8 +68,7 @@ final class File
         $handle = @\fopen($pathStr, self::fopenMode($mode));
 
         if ($handle === false) {
-            // stat allowed the access but fopen still failed: ACL, locking,
-            // or TOCTOU race. Fall back on the underlying error message.
+            // The checks above passed but fopen() failed (ACL, lock, race): go by its message.
             $error = \error_get_last();
             $message = $error['message'] ?? '';
 

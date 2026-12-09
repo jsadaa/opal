@@ -12,7 +12,7 @@ use Opal\Type\Str;
 use Opal\Type\Unit;
 
 /**
- * encode() and decode() add JSON_THROW_ON_ERROR to $flags. Every method returns the error as an Err.
+ * encode() and decode() add JSON_THROW_ON_ERROR to $flags.
  *
  * @psalm-immutable
  */
@@ -46,7 +46,7 @@ final readonly class Json
             return Result::err(new JsonEncodingError($e->getMessage(), $e->getCode(), $e));
         }
 
-        // At this point, $encoded is necessarily a string as we pass JSON_THROW_ON_ERROR flag, but psalm does not understand that
+        // JSON_THROW_ON_ERROR rules out false, which Psalm does not know.
         \assert(\is_string($encoded));
 
         return Result::ok(Str::from($encoded));

@@ -524,11 +524,7 @@ final readonly class Integer implements \Stringable
         return (float) $this->value;
     }
 
-    /**
-     * Inverted bounds are a bug in the calling code, which Psalm cannot type: like Rust, refuse them.
-     *
-     * @throws \ValueError if $min > $max
-     */
+    /** @throws \ValueError if $min > $max */
     public function clamp(int | self $min, int | self $max): self
     {
         if ($min instanceof self) {

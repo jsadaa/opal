@@ -339,7 +339,6 @@ final readonly class Str implements \Stringable
 
         $paddingLength = $targetLength - $currentLength;
 
-        // For multibyte characters, calculate how many repetitions is needed
         $padCharLen = \mb_strlen($padString, self::UTF8);
         $repetitions = (int) \ceil($paddingLength / $padCharLen);
         $paddingText = \mb_substr(\str_repeat($padString, $repetitions), 0, $paddingLength, self::UTF8);
@@ -366,7 +365,6 @@ final readonly class Str implements \Stringable
 
         $paddingLength = $targetLength - $currentLength;
 
-        // For multibyte characters, calculate how many repetitions is needed
         $padCharLen = \mb_strlen($padString, self::UTF8);
         $repetitions = (int) \ceil($paddingLength / $padCharLen);
         $paddingText = \mb_substr(\str_repeat($padString, $repetitions), 0, $paddingLength, self::UTF8);
@@ -777,7 +775,6 @@ final readonly class Str implements \Stringable
         /** @psalm-suppress ImpureFunctionCall */
         \error_clear_last();
 
-        // Use preg_match_all with PREG_OFFSET_CAPTURE to get byte offsets
         if (
             @\preg_match_all(
                 $pattern,
@@ -789,12 +786,11 @@ final readonly class Str implements \Stringable
             return Result::err(self::regexError());
         }
 
-        // Convert byte offsets to UTF-8 character offsets
+        // PREG_OFFSET_CAPTURE gives byte offsets: count the code points before each match.
         foreach ($matches[0] as $match) {
             $byteOffset = $match[1];
             $matchText = $match[0];
 
-            // Compute character offset: extract bytes then count UTF-8 characters
             $substring = \substr($this->value, 0, $byteOffset);
             $charOffset = \mb_strlen($substring, self::UTF8);
 
@@ -956,14 +952,13 @@ final readonly class Str implements \Stringable
         return $pos === false ? Option::none() : Option::some($pos);
     }
 
-    /** True for an empty string. */
+    /** True for ''. */
     public function isAscii(): bool
     {
         if ($this->isEmpty()) {
             return true;
         }
 
-        // Native byte scan; Char::isAscii uses mb_ord since it has a single codepoint.
         return !\preg_match('/[\x80-\xFF]/', $this->value);
     }
 
@@ -1173,11 +1168,9 @@ final readonly class Str implements \Stringable
     {
         $closingDelimiter = self::BRACKET_DELIMITERS[$pattern[0]] ?? $pattern[0];
 
-        // Find the closing delimiter (last occurrence)
         $lastDelimiterPos = \strrpos($pattern, $closingDelimiter, 1);
 
         if ($lastDelimiterPos === false) {
-            // No valid PCRE structure -- wrap in delimiters
             return '/' . $pattern . '/u';
         }
 
@@ -1236,7 +1229,6 @@ final readonly class Str implements \Stringable
         for ($i = 0; $i < $count; $i++) {
             $result .= $chars[$i];
 
-            // Add a line break after all $width characters, but not at the end
             if (($i + 1) % $width === 0 && $i < $count - 1) {
                 $result .= $break;
             }
@@ -1265,7 +1257,6 @@ final readonly class Str implements \Stringable
             $sourceEncoding === null &&
             self::isUtf8($value)
         ) {
-            // Already valid UTF-8, strip BOM if present
             if (\strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
                 $value = \substr($value, 3);
             }
@@ -1274,7 +1265,7 @@ final readonly class Str implements \Stringable
         }
 
         if ($sourceEncoding === null) {
-            // Use BOM as encoding hint before stripping it
+            // A UTF-8 BOM settles the encoding.
             $detectedViaBom = false;
 
             if (\strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
@@ -1305,13 +1296,11 @@ final readonly class Str implements \Stringable
                 }
             }
         } else {
-            // Explicit encoding provided, still strip UTF-8 BOM if present
             if (\strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
                 $value = \substr($value, 3);
             }
         }
 
-        // At this point, $sourceEncoding is always set (either explicit or detected)
         \assert(\is_string($sourceEncoding));
 
         // mb_convert_encoding() would turn every invalid sequence into '?' without reporting it.
@@ -1336,7 +1325,6 @@ final readonly class Str implements \Stringable
             );
         }
 
-        // Validate UTF-8 -- if conversion produced invalid sequences, report error
         if (!self::isUtf8($convertedString)) {
             return Result::err(
                 new InvalidUTF8Sequences(

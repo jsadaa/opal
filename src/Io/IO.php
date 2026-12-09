@@ -89,7 +89,7 @@ final readonly class IO
             return Result::err(new ReadFailed());
         }
 
-        // fgets includes trailing newline, readline does not
+        // readline() already drops the line break, fgets() keeps it.
         if (!\function_exists('readline')) {
             $input = \rtrim($input, "\n\r");
         }

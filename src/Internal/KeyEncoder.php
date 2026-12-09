@@ -5,11 +5,8 @@ declare(strict_types = 1);
 namespace Opal\Internal;
 
 /**
- * Encodes any PHP value into a deterministic, type-prefixed string key.
- *
- * Used by collection types (Map, Sequence::unique) to deduplicate values in a
- * type-aware way: `1`, `'1'`, and `true` are encoded distinctly so they never
- * collide when used as dedup keys.
+ * Turns a value into a string key that keeps its type: 1, '1' and true give three keys.
+ * Map and Sequence::unique() use it.
  *
  * @internal
  */

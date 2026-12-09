@@ -250,7 +250,6 @@ final class Process
         $stdoutStream = $stdoutOpt->isSome() ? $stdoutOpt->unwrap() : null;
         $stderrStream = $stderrOpt->isSome() ? $stderrOpt->unwrap() : null;
 
-        // No pipes at all — both streams are redirected. Just wait.
         if ($stdoutStream === null && $stderrStream === null) {
             $waitResult = $this->wait($timeout);
 
@@ -315,11 +314,10 @@ final class Process
                     }
                 }
             } else {
-                \usleep(10000); // 10ms - process still running but streams at EOF
+                \usleep(10000); // 10ms
             }
         }
 
-        // Final read for any remaining data
         if ($stdoutStream !== null) {
             $remaining = \stream_get_contents($stdoutStream);
 

@@ -68,19 +68,14 @@ final class File
 
         $handle = @\fopen($pathStr, self::fopenMode($mode));
 
-        if ($handle === false) {
-            // The checks above passed but fopen() failed (ACL, lock, race): go by its message.
-            $error = \error_get_last();
-            $message = $error['message'] ?? '';
-
-            if (\stripos($message, 'permission denied') !== false) {
-                return Result::err(new PermissionDenied(\sprintf('Permission denied: %s', $pathStr)));
-            }
-
-            return Result::err(new FileNotFound(\sprintf('Failed to open file: %s', $pathStr)));
+        if ($handle !== false) {
+            return Result::ok(new self($handle, $path, $mode));
         }
 
-        return Result::ok(new self($handle, $path, $mode));
+        // The checks above passed but fopen() failed (ACL, lock, race): go by its message.
+        return Result::err(\stripos(\error_get_last()['message'] ?? '', 'permission denied') !== false
+            ? new PermissionDenied(\sprintf('Permission denied: %s', $pathStr))
+            : new FileNotFound(\sprintf('Failed to open file: %s', $pathStr)));
     }
 
     /**
@@ -96,15 +91,13 @@ final class File
         // x+b: exclusive create, read+write, binary
         $handle = @\fopen($pathStr, 'x+b');
 
-        if ($handle === false) {
-            if (\file_exists($pathStr)) {
-                return Result::err(new AlreadyExists(\sprintf('File already exists: %s', $pathStr)));
-            }
-
-            return Result::err(new CreateFailed(\sprintf('Failed to create file: %s', $pathStr)));
+        if ($handle !== false) {
+            return Result::ok(new self($handle, $path, OpenMode::ReadWrite));
         }
 
-        return Result::ok(new self($handle, $path, OpenMode::ReadWrite));
+        return Result::err(\file_exists($pathStr)
+            ? new AlreadyExists(\sprintf('File already exists: %s', $pathStr))
+            : new CreateFailed(\sprintf('Failed to create file: %s', $pathStr)));
     }
 
     /**
@@ -152,17 +145,13 @@ final class File
             return Result::err(new InvalidFileType(\sprintf('Source file is not a file: %s', $sourcePath->toString())));
         }
 
-        $result = @\rename($sourcePath->toString(), $destPath->toString());
-
-        if ($result === false) {
-            if (ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())) {
-                return Result::err(new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
-            }
-
-            return Result::err(new RenameFailed(\sprintf('Failed to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
+        if (@\rename($sourcePath->toString(), $destPath->toString())) {
+            return Result::ok(Unit::new());
         }
 
-        return Result::ok(Unit::new());
+        return Result::err(ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())
+            ? new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourcePath->toString(), $destPath->toString()))
+            : new RenameFailed(\sprintf('Failed to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
     }
 
     /** @return Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
@@ -178,17 +167,13 @@ final class File
             return Result::err(new InvalidFileType(\sprintf('Path is not a file: %s', $path)));
         }
 
-        $result = @\unlink($path->toString());
-
-        if ($result === false) {
-            if (ParentDirectory::deniesWrite($path->toString())) {
-                return Result::err(new PermissionDenied(\sprintf('Permission denied to remove file: %s', $path)));
-            }
-
-            return Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
+        if (@\unlink($path->toString())) {
+            return Result::ok(Unit::new());
         }
 
-        return Result::ok(Unit::new());
+        return Result::err(ParentDirectory::deniesWrite($path->toString())
+            ? new PermissionDenied(\sprintf('Permission denied to remove file: %s', $path))
+            : new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
     }
 
     /** @return Result<Unit, PermissionDenied> */

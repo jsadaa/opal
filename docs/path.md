@@ -4,14 +4,14 @@
 
 ## Build and convert
 
-| Method                              | Returns                        | Notes                                                                                                                        |
-| ----------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Path::from(string\|Str $path)`     | `Path`                         |                                                                                                                              |
-| `join(string\|Path $other)`         | `Path`                         | Appends a relative `$other`; an absolute `$other` replaces the path.                                                         |
-| `canonicalize()`                    | `Result<Path, InvalidPath>`    | Resolves symlinks, `.`, `..` and repeated slashes with `realpath()`. The path must exist.                                    |
-| `stripPrefix(string\|Path $prefix)` | `Result<Path, PrefixNotFound>` | Compares whole components: `/usr/loc` is not a prefix of `/usr/local`. `''` matches any path. The result has no leading `/`. |
-| `toString()`                        | `string`                       |                                                                                                                              |
-| `toStr()`                           | `Str`                          |                                                                                                                              |
+| Method                                | Returns                        | Notes                                                                                                                        |
+| ------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `Path::from(string\|Str\|Path $path)` | `Path`                         | A `Path` comes back as is.                                                                                                   |
+| `join(string\|Path $other)`           | `Path`                         | Appends a relative `$other`; an absolute `$other` replaces the path.                                                         |
+| `canonicalize()`                      | `Result<Path, InvalidPath>`    | Resolves symlinks, `.`, `..` and repeated slashes with `realpath()`. The path must exist.                                    |
+| `stripPrefix(string\|Path $prefix)`   | `Result<Path, PrefixNotFound>` | Compares whole components: `/usr/loc` is not a prefix of `/usr/local`. `''` matches any path. The result has no leading `/`. |
+| `toString()`                          | `string`                       |                                                                                                                              |
+| `toStr()`                             | `Str`                          |                                                                                                                              |
 
 ## Components
 

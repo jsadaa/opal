@@ -68,10 +68,9 @@ final readonly class Str implements \Stringable
     }
 
     /** @psalm-pure */
-    public static function from(
-        string $value,
-    ): self {
-        return new self($value);
+    public static function from(string | self $value): self
+    {
+        return $value instanceof self ? $value : new self($value);
     }
 
     /** @psalm-pure */
@@ -290,7 +289,7 @@ final readonly class Str implements \Stringable
 
         /** @var Sequence<Str> */
         return Sequence::fromArray($parts)->map(
-            static fn(string $part) => Str::from($part),
+            static fn(string $part) => new self($part),
         );
     }
 
@@ -333,7 +332,7 @@ final readonly class Str implements \Stringable
 
         /** @var Sequence<Str> */
         return Sequence::fromArray($parts)->map(
-            static fn(string $part) => Str::from($part),
+            static fn(string $part) => new self($part),
         );
     }
 
@@ -751,7 +750,7 @@ final readonly class Str implements \Stringable
         }
 
         return Result::ok(Sequence::fromArray($matches[0])->map(
-            static fn(string $match) => Str::from($match),
+            static fn(string $match) => new self($match),
         ));
     }
 
@@ -794,7 +793,7 @@ final readonly class Str implements \Stringable
             $substring = \substr($this->value, 0, $byteOffset);
             $charOffset = \mb_strlen($substring, self::UTF8);
 
-            $offsets[] = Pair::of($charOffset, self::from($matchText));
+            $offsets[] = Pair::of($charOffset, new self($matchText));
         }
 
         return Result::ok(Sequence::fromArray($offsets));
@@ -804,7 +803,7 @@ final readonly class Str implements \Stringable
     public function map(callable $mapper): self
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return self::from($mapper($this->value));
+        return new self($mapper($this->value));
     }
 
     /**
@@ -1032,7 +1031,7 @@ final readonly class Str implements \Stringable
 
         /** @var Sequence<Str> */
         return Sequence::fromArray($lines)->map(
-            static fn(string $line) => Str::from($line),
+            static fn(string $line) => new self($line),
         );
     }
 
@@ -1084,7 +1083,7 @@ final readonly class Str implements \Stringable
      */
     public function forceUtf8(?string $sourceEncoding = null): Result
     {
-        return $this->encode($this->value, $sourceEncoding)->map(static fn(string $encoded) => Str::from($encoded));
+        return $this->encode($this->value, $sourceEncoding)->map(static fn(string $encoded) => new self($encoded));
     }
 
     /**

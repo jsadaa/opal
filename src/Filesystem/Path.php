@@ -37,8 +37,12 @@ final readonly class Path
     }
 
     /** @psalm-pure */
-    public static function from(string | Str $path): self
+    public static function from(string | Str | self $path): self
     {
+        if ($path instanceof self) {
+            return $path;
+        }
+
         return new self($path instanceof Str ? $path->toString() : $path);
     }
 

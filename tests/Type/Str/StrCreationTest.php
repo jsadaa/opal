@@ -19,6 +19,13 @@ final class StrCreationTest extends TestCase
         $this->assertSame('', $str->toString());
     }
 
+    public function testCreateStrFromStr(): void
+    {
+        $str = Str::from('abc');
+
+        $this->assertSame($str, Str::from($str));
+    }
+
     public function testCreateStrFromAscii(): void
     {
         $str = Str::from('Hello world');

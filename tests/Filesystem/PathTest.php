@@ -43,6 +43,13 @@ final class PathTest extends TestCase
         $this->assertSame('/usr/local/bin', $path->toString());
     }
 
+    public function testFromPath(): void
+    {
+        $path = Path::from('/usr/local/bin');
+
+        $this->assertSame($path, Path::from($path));
+    }
+
     public function testToString(): void
     {
         $path = Path::from('/tmp/file.txt');

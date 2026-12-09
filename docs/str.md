@@ -8,15 +8,15 @@ Sizes, positions and lengths count code points, not grapheme clusters or bytes: 
 
 ## Create and compare
 
-| Method                 | Returns  | Notes                          |
-| ---------------------- | -------- | ------------------------------ |
-| `Str::from(string $s)` | `Str`    | No validation, no conversion.  |
-| `Str::new()`           | `Str`    | Empty.                         |
-| `toString()`           | `string` |                                |
-| `size()`               | `int`    | Code points.                   |
-| `byteSize()`           | `int`    | Bytes.                         |
-| `isEmpty()`            | `bool`   |                                |
-| `eq(string $other)`    | `bool`   | Compares the bytes with `===`. |
+| Method                      | Returns  | Notes                                                   |
+| --------------------------- | -------- | ------------------------------------------------------- |
+| `Str::from(string\|Str $s)` | `Str`    | No validation, no conversion. A `Str` comes back as is. |
+| `Str::new()`                | `Str`    | Empty.                                                  |
+| `toString()`                | `string` |                                                         |
+| `size()`                    | `int`    | Code points.                                            |
+| `byteSize()`                | `int`    | Bytes.                                                  |
+| `isEmpty()`                 | `bool`   |                                                         |
+| `eq(string $other)`         | `bool`   | Compares the bytes with `===`.                          |
 
 ## Read
 

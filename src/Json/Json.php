@@ -12,7 +12,7 @@ use Opal\Type\Str;
 use Opal\Type\Unit;
 
 /**
- * Adds JSON_THROW_ON_ERROR to $flags and returns the error as an Err.
+ * encode() and decode() add JSON_THROW_ON_ERROR to $flags. Every method returns the error as an Err.
  *
  * @psalm-immutable
  */
@@ -71,8 +71,9 @@ final readonly class Json
     }
 
     /**
-     * Checks without decoding.
+     * Checks without decoding. $flags is 0 or JSON_INVALID_UTF8_IGNORE, the only flag json_validate() accepts.
      *
+     * @param 0|1048576 $flags
      * @param int<1, 2147483647> $depth
      * @return Result<Unit, JsonValidationError>
      */

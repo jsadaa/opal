@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Sequence` no longer checks at runtime that its indexes and counts are not negative: Psalm checks their `int<0, max>`, and a negative value is outside the contract.
 - `Sequence::swap()` returns the sequence unchanged when an index is out of bounds, like `insertAt()` and `removeAt()`, instead of `Err(IndexOutOfBounds)`: it returns a `Sequence`, no longer a `Result`.
 - `Str` position and length parameters take an `int<0, max>` checked by Psalm (`int<1, max>` for `wrap()`), no longer an `Integer`, which Psalm cannot bound, and no longer check at runtime for a negative value or a zero width.
+- `Json::validate()` types `$flags` as `0|1048576` for Psalm, `0` or `JSON_INVALID_UTF8_IGNORE`: `json_validate()` throws a `ValueError` for any other flag.
 
 ### Removed
 

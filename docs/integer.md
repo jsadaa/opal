@@ -1,6 +1,6 @@
 # Integer
 
-`Integer` wraps a native `int` with checked, saturating and wrapping arithmetic. It is an opt-in toolbox: Opal's modules return native `int`. Enter with `Integer::of()`, leave with `toInt()`; [design.md](./design.md#type-strategy--native-types-vs-wrapper-types) explains this choice. `Integer` is immutable and `Stringable`, and every argument accepts `int` or `Integer`.
+`Integer` wraps a native `int` with checked, saturating and wrapping arithmetic. It is an opt-in toolbox: Opal's modules return native `int`. Enter with `Integer::of()`, leave with `toInt()`; [design.md](./design.md#native-types-and-wrapper-types) explains this choice. `Integer` is immutable and `Stringable`, and every argument accepts `int` or `Integer`.
 
 Three families handle overflow:
 

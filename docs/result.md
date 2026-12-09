@@ -1,6 +1,6 @@
 # Result
 
-`Result<T, E>` is either a success, `Ok(value)`, or a failure, `Err(error)`. Opal returns it for every failure the caller is expected to handle; [design.md](./design.md#when-to-throw-vs-when-to-return-result) says what throws instead.
+`Result<T, E>` is either a success, `Ok(value)`, or a failure, `Err(error)`. Opal returns it for every failure the caller is expected to handle; [design.md](./design.md#throw-or-return-a-result) says what throws instead.
 
 `T` and `E` are covariant, and `Result::ok()` returns `Result<T, never>`, `Result::err()` `Result<never, E>`: both fit a declared `Result<T, E>` without a cast.
 

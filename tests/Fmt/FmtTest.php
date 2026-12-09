@@ -178,8 +178,6 @@ final class FmtTest extends TestCase
         $this->assertSame('Hello world', $result->toString());
     }
 
-    // --- tryStr ---
-
     public function testTryStrWithValidArgsReturnsOk(): void
     {
         $result = Fmt::tryStr('Hello, {}!', 'world');

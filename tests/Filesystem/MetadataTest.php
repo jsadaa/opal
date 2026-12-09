@@ -193,8 +193,6 @@ final class MetadataTest extends TestCase
         $this->assertEquals(12, $metadata->size());
     }
 
-    // ── FileType::fromMode ─────────────────────────────────────────
-
     public function testFileTypeFromModeRegularFile(): void
     {
         // S_IFREG = 0100000

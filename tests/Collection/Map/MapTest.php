@@ -186,8 +186,6 @@ class MapTest extends TestCase
         $this->assertTrue($map->get('z')->isNone());
     }
 
-    // -- Object keys --
-
     public function testObjectKeyOf(): void
     {
         $obj = new \stdClass();

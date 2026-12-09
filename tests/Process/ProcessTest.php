@@ -24,8 +24,6 @@ class ProcessTest extends TestCase
 {
     use RunsPhpTrait;
 
-    // ── ProcessBuilder ──────────────────────────────────────────
-
     public function testProcessBuilderSpawn(): void
     {
         $process = ProcessBuilder::from('echo')
@@ -154,8 +152,6 @@ class ProcessTest extends TestCase
         \sort($lines);
         $this->assertEquals(['A=1', 'B=2'], $lines);
     }
-
-    // ── Process ─────────────────────────────────────────────────
 
     public function testProcessStatus(): void
     {
@@ -369,8 +365,6 @@ class ProcessTest extends TestCase
         $process->close();
     }
 
-    // ── Command (high-level API) ────────────────────────────────
-
     public function testCommandRun(): void
     {
         $result = Command::from('echo')
@@ -514,8 +508,6 @@ class ProcessTest extends TestCase
             ->spawn();
     }
 
-    // ── Pipeline ────────────────────────────────────────────────
-
     public function testPipelineTwoCommands(): void
     {
         $result = Command::from('echo')
@@ -590,8 +582,6 @@ class ProcessTest extends TestCase
         $this->assertSame("y\ny\ny\ny\ny\n", $stdout);
     }
 
-    // ── Status and Output ───────────────────────────────────────
-
     public function testStatusSuccess(): void
     {
         $result = Command::from('true')->run();
@@ -620,8 +610,6 @@ class ProcessTest extends TestCase
         $this->assertTrue($result->isOk());
         $this->assertStringContainsString('to_string', $result->unwrap()->toString());
     }
-
-    // ── Command I/O redirection ─────────────────────────────────
 
     public function testCommandQuiet(): void
     {
@@ -702,8 +690,6 @@ class ProcessTest extends TestCase
         $this->assertEquals("builder_test\n", $output->unwrap()->stdout()->toString());
         $result->unwrap()->close();
     }
-
-    // ── Outside the CLI SAPI ────────────────────────────────────
 
     public function testPipelineInheritsStderrOutsideCli(): void
     {

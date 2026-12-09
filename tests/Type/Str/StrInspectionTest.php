@@ -251,8 +251,6 @@ final class StrInspectionTest extends TestCase
         $this->assertTrue($str->eq(Str::from('café')));
     }
 
-    // --- isNumeric ---
-
     public function testIsNumericWithIntegers(): void
     {
         $this->assertTrue(Str::from('42')->isNumeric());
@@ -277,8 +275,6 @@ final class StrInspectionTest extends TestCase
         $this->assertFalse(Str::from(' ')->isNumeric());
         $this->assertFalse(Str::from('1.2.3')->isNumeric());
     }
-
-    // --- ASCII inspection (isAscii*) ---
 
     public function testIsAsciiAlphabetic(): void
     {
@@ -320,8 +316,6 @@ final class StrInspectionTest extends TestCase
         $this->assertFalse(Str::from(' hello ')->isAsciiWhitespace());
         $this->assertFalse(Str::from('')->isAsciiWhitespace());
     }
-
-    // --- Unicode inspection (IntlChar, consistent with Char) ---
 
     public function testIsAlphabetic(): void
     {
@@ -397,8 +391,6 @@ final class StrInspectionTest extends TestCase
         $this->assertFalse(Str::from('0x1F')->isHexadecimal());
         $this->assertFalse(Str::from('')->isHexadecimal());
     }
-
-    // --- Case inspection (Unicode-aware via mb_*) ---
 
     public function testIsLowercase(): void
     {

@@ -574,8 +574,6 @@ final class ResultTest extends TestCase
         $this->assertSame(['success:42', 'error:fail'], $log);
     }
 
-    // --- from ---
-
     public function testFromWithSuccessfulCallableReturnsOk(): void
     {
         $result = Result::from(static fn(): int => 42);

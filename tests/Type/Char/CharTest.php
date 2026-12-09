@@ -10,8 +10,6 @@ use PHPUnit\Framework\TestCase;
 
 class CharTest extends TestCase
 {
-    // -- Factory --
-
     public function testFromAscii(): void
     {
         $char = Char::from('A');
@@ -60,8 +58,6 @@ class CharTest extends TestCase
         Char::from("\xff");
     }
 
-    // -- fromDigit --
-
     public function testTryFrom(): void
     {
         $this->assertSame('é', Char::tryFrom('é')->unwrap()->toString());
@@ -78,8 +74,6 @@ class CharTest extends TestCase
             $this->assertSame((string) $i, $char->toString());
         }
     }
-
-    // -- Classification (Unicode-aware) --
 
     public function testIsAlphabeticAscii(): void
     {
@@ -194,8 +188,6 @@ class CharTest extends TestCase
         $this->assertFalse(Char::from('🎉')->isAscii());
     }
 
-    // -- Conversion --
-
     public function testToUppercase(): void
     {
         $this->assertSame('A', Char::from('a')->toUppercase()->toString());
@@ -216,8 +208,6 @@ class CharTest extends TestCase
         $this->assertSame('ﬁ', Char::from('ﬁ')->toUppercase()->toString());
         $this->assertSame('i', Char::from('İ')->toLowercase()->toString());
     }
-
-    // -- toString / __toString --
 
     public function testToStringMethod(): void
     {

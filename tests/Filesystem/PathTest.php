@@ -28,8 +28,6 @@ final class PathTest extends TestCase
         $this->tearDownWorkspace();
     }
 
-    // --- Creation and string conversion ---
-
     public function testFromString(): void
     {
         $path = Path::from('/usr/local/bin');
@@ -67,8 +65,6 @@ final class PathTest extends TestCase
         $this->assertInstanceOf(Str::class, $str);
         $this->assertSame('/tmp/file.txt', $str->toString());
     }
-
-    // --- Filesystem queries ---
 
     public function testExistsWithExistingFile(): void
     {
@@ -161,8 +157,6 @@ final class PathTest extends TestCase
         $this->assertFalse($path->isSymLink());
     }
 
-    // --- Absolute / Relative ---
-
     public function testIsAbsoluteWithAbsolutePath(): void
     {
         $path = Path::from('/usr/local/bin');
@@ -198,8 +192,6 @@ final class PathTest extends TestCase
         $this->assertTrue($path->isAbsolute());
     }
 
-    // --- Canonicalize ---
-
     public function testCanonicalizeWithExistingPath(): void
     {
         $path = Path::from($this->workspace . '/subdir/../file.txt');
@@ -227,8 +219,6 @@ final class PathTest extends TestCase
         $this->assertTrue($result->isOk());
         $this->assertSame(\realpath($this->workspace . '/file.txt'), $result->unwrap()->toString());
     }
-
-    // --- Path components ---
 
     public function testFileName(): void
     {
@@ -318,8 +308,6 @@ final class PathTest extends TestCase
         $this->assertSame('gitignore', $path->extension()->unwrap()->toString());
     }
 
-    // --- Parent / Ancestors ---
-
     public function testParent(): void
     {
         $path = Path::from('/usr/local/bin');
@@ -391,8 +379,6 @@ final class PathTest extends TestCase
         $this->assertTrue($ancestors->get(0)->unwrap()->isNone());
     }
 
-    // --- Join ---
-
     public function testJoinWithRelativePath(): void
     {
         $base = Path::from('/usr/local');
@@ -426,8 +412,6 @@ final class PathTest extends TestCase
 
         $this->assertSame('/usr/local/bin', $path->toString());
     }
-
-    // --- startsWith / endsWith ---
 
     public function testStartsWithMatching(): void
     {
@@ -492,8 +476,6 @@ final class PathTest extends TestCase
 
         $this->assertFalse($path->endsWith('lib'));
     }
-
-    // --- stripPrefix ---
 
     public function testStripPrefixSuccess(): void
     {
@@ -581,8 +563,6 @@ final class PathTest extends TestCase
         $this->assertTrue($result->isOk());
         $this->assertSame('bin', $result->unwrap()->toString());
     }
-
-    // --- Edge cases ---
 
     public function testPathWithSpecialCharacters(): void
     {

@@ -73,8 +73,6 @@ final class StrConversionTest extends TestCase
         $this->assertInstanceOf(ParseError::class, $result->unwrapErr());
     }
 
-    // -- parseInt (native int bridge) --
-
     public function testParseIntNativeWithValidInput(): void
     {
         $result = Str::from('42')->parseInt();
@@ -141,8 +139,6 @@ final class StrConversionTest extends TestCase
         $this->assertTrue($result->isOk());
         $this->assertSame(42, $result->unwrap());
     }
-
-    // -- parseFloat (native float bridge) --
 
     public function testParseFloatNativeWithValidInput(): void
     {

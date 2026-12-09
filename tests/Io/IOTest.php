@@ -17,8 +17,6 @@ final class IOTest extends TestCase
 {
     use RunsPhpTrait;
 
-    // --- println ---
-
     public function testPrintlnReturnsOkWithUnit(): void
     {
         $this->runInSubprocess(
@@ -108,8 +106,6 @@ final class IOTest extends TestCase
         );
     }
 
-    // --- print ---
-
     public function testPrintWithoutNewline(): void
     {
         $this->runInSubprocess(
@@ -148,8 +144,6 @@ final class IOTest extends TestCase
             },
         );
     }
-
-    // --- eprintln ---
 
     public function testEprintlnOutputsToStderr(): void
     {
@@ -191,8 +185,6 @@ final class IOTest extends TestCase
         );
     }
 
-    // --- eprint ---
-
     public function testEprintOutputsToStderrWithoutNewline(): void
     {
         $this->runInSubprocess(
@@ -233,15 +225,11 @@ final class IOTest extends TestCase
         );
     }
 
-    // --- readLine ---
-
     public function testReadLineAcceptsStringPrompt(): void
     {
         // stdin is closed at once: the end of input gives Err, but the call itself must be accepted.
         $this->runInSubprocess('IO::readLine("Name: ")->unwrapErr();');
     }
-
-    // --- Format errors ---
 
     public function testFormatErrorThrowsBeforeWriting(): void
     {
@@ -261,8 +249,6 @@ final class IOTest extends TestCase
             }
         }
     }
-
-    // --- Error classes ---
 
     public function testWriteFailedIsRuntimeException(): void
     {
@@ -294,8 +280,6 @@ final class IOTest extends TestCase
         $this->assertSame('Custom read error', $error->getMessage());
     }
 
-    // --- Outside the CLI SAPI ---
-
     public function testWritesOutsideCli(): void
     {
         $this->runInSubprocess(
@@ -309,8 +293,6 @@ final class IOTest extends TestCase
             $this->phpCgi(),
         );
     }
-
-    // --- Helper ---
 
     /**
      * Runs an IO expression in a subprocess and asserts on its stdout and stderr.

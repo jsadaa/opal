@@ -51,8 +51,6 @@ final class FileTest extends TestCase
         $this->tearDownWorkspace();
     }
 
-    // --- Factories ---
-
     public function testOpen(): void
     {
         $result = File::open($this->tempFile);
@@ -140,8 +138,6 @@ final class FileTest extends TestCase
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(CreateFailed::class, $result->unwrapErr());
     }
-
-    // --- Reading ---
 
     public function testReadAll(): void
     {
@@ -248,8 +244,6 @@ final class FileTest extends TestCase
 
         $file->close();
     }
-
-    // --- Writing ---
 
     public function testWrite(): void
     {
@@ -380,8 +374,6 @@ final class FileTest extends TestCase
         $file->close();
     }
 
-    // --- Navigation ---
-
     public function testSeek(): void
     {
         $file = File::open($this->tempFile)->unwrap();
@@ -422,8 +414,6 @@ final class FileTest extends TestCase
 
         $file->close();
     }
-
-    // --- Metadata ---
 
     public function testPath(): void
     {
@@ -543,8 +533,6 @@ final class FileTest extends TestCase
         $file->close();
     }
 
-    // --- Lifecycle ---
-
     public function testClose(): void
     {
         $this->expectNotToPerformAssertions();
@@ -566,8 +554,6 @@ final class FileTest extends TestCase
         $this->assertTrue(\file_exists($path));
         $this->assertSame('test', \file_get_contents($path));
     }
-
-    // --- Scoped pattern ---
 
     public function testWithOpen(): void
     {
@@ -618,8 +604,6 @@ final class FileTest extends TestCase
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(AlreadyExists::class, $result->unwrapErr());
     }
-
-    // --- Static file operations ---
 
     public function testCopy(): void
     {
@@ -820,8 +804,6 @@ final class FileTest extends TestCase
 
         $this->assertSame(0644, $permissions->mode() & 0777);
     }
-
-    // --- Integration: create + write + read ---
 
     public function testCreateWriteRead(): void
     {

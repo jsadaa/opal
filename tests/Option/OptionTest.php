@@ -10,8 +10,6 @@ use PHPUnit\Framework\TestCase;
 
 final class OptionTest extends TestCase
 {
-    // --- isSome / isNone ---
-
     public function testIsSomeReturnsTrueForSome(): void
     {
         $option = Option::some(42);
@@ -40,8 +38,6 @@ final class OptionTest extends TestCase
         $this->assertFalse($option->isNone());
     }
 
-    // --- unwrap ---
-
     public function testUnwrapReturnsSomeValue(): void
     {
         $option = Option::some(42);
@@ -59,8 +55,6 @@ final class OptionTest extends TestCase
         $option->unwrap();
     }
 
-    // --- unwrapOr ---
-
     public function testUnwrapOrReturnsValueForSome(): void
     {
         $option = Option::some(42);
@@ -74,8 +68,6 @@ final class OptionTest extends TestCase
 
         $this->assertSame(0, $option->unwrapOr(0));
     }
-
-    // --- unwrapOrElse ---
 
     public function testUnwrapOrElseReturnsValueForSome(): void
     {
@@ -105,8 +97,6 @@ final class OptionTest extends TestCase
         $this->assertFalse($called);
     }
 
-    // --- isSomeAnd ---
-
     public function testIsSomeAndReturnsTrueWhenPredicateMatches(): void
     {
         $option = Option::some(42);
@@ -128,8 +118,6 @@ final class OptionTest extends TestCase
         $this->assertFalse($option->isSomeAnd(static fn(int $v) => true));
     }
 
-    // --- isNoneOr ---
-
     public function testIsNoneOrReturnsTrueForNone(): void
     {
         $option = Option::none();
@@ -150,8 +138,6 @@ final class OptionTest extends TestCase
 
         $this->assertFalse($option->isNoneOr(static fn(int $v) => $v > 10));
     }
-
-    // --- match ---
 
     public function testMatchCallsSomeBranchForSome(): void
     {
@@ -195,8 +181,6 @@ final class OptionTest extends TestCase
         $this->assertSame('empty', $noneResult);
     }
 
-    // --- map ---
-
     public function testMapTransformsSomeValue(): void
     {
         $option = Option::some(5);
@@ -226,8 +210,6 @@ final class OptionTest extends TestCase
         $this->assertSame('num:42', $mapped->unwrap());
     }
 
-    // --- mapOr ---
-
     public function testMapOrTransformsSomeValue(): void
     {
         $option = Option::some(5);
@@ -245,8 +227,6 @@ final class OptionTest extends TestCase
 
         $this->assertSame(0, $result);
     }
-
-    // --- mapOrElse ---
 
     public function testMapOrElseTransformsSomeValue(): void
     {
@@ -289,8 +269,6 @@ final class OptionTest extends TestCase
         $this->assertFalse($called);
     }
 
-    // --- filter ---
-
     public function testFilterRetainsSomeWhenPredicateMatches(): void
     {
         $option = Option::some(42);
@@ -318,8 +296,6 @@ final class OptionTest extends TestCase
 
         $this->assertTrue($filtered->isNone());
     }
-
-    // --- flatten ---
 
     public function testFlattenUnwrapsNestedSome(): void
     {
@@ -371,8 +347,6 @@ final class OptionTest extends TestCase
         $this->assertSame(42, $flattened->unwrap());
     }
 
-    // --- or ---
-
     public function testOrReturnsSelfWhenSome(): void
     {
         $a = Option::some(1);
@@ -404,8 +378,6 @@ final class OptionTest extends TestCase
 
         $this->assertTrue($result->isNone());
     }
-
-    // --- orElse ---
 
     public function testOrElseReturnsSelfWhenSome(): void
     {
@@ -451,8 +423,6 @@ final class OptionTest extends TestCase
         $this->assertTrue($result->isSome());
         $this->assertSame(42, $result->unwrap());
     }
-
-    // --- flatMap ---
 
     public function testFlatMapAppliesCallbackToSome(): void
     {
@@ -508,8 +478,6 @@ final class OptionTest extends TestCase
         $this->assertFalse($thirdCalled);
     }
 
-    // --- inspect ---
-
     public function testInspectCallsCallbackForSome(): void
     {
         $inspected = null;
@@ -546,8 +514,6 @@ final class OptionTest extends TestCase
         $this->assertSame(42, $returned->unwrap());
     }
 
-    // --- toResult ---
-
     public function testToResultReturnsOkResultForSome(): void
     {
         $option = Option::some(42);
@@ -567,8 +533,6 @@ final class OptionTest extends TestCase
         $this->assertTrue($result->isErr());
         $this->assertSame('missing', $result->unwrapErr());
     }
-
-    // --- toResultOrElse ---
 
     public function testToResultOrElseReturnsOkResultForSome(): void
     {
@@ -604,8 +568,6 @@ final class OptionTest extends TestCase
         $this->assertFalse($called);
     }
 
-    // --- Edge cases: Some with null and false values ---
-
     public function testSomeWithNullValue(): void
     {
         $option = Option::some(null);
@@ -638,8 +600,6 @@ final class OptionTest extends TestCase
         $this->assertTrue($option->isSome());
         $this->assertSame('', $option->unwrap());
     }
-
-    // --- Monadic composition scenarios ---
 
     public function testFlatMapWithOrElseCombination(): void
     {
@@ -729,8 +689,6 @@ final class OptionTest extends TestCase
         $this->assertTrue($result->isSome());
         $this->assertSame(42, $result->unwrap());
     }
-
-    // --- from ---
 
     public function testFromWithNonNullValueReturnsSome(): void
     {

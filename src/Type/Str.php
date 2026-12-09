@@ -158,12 +158,13 @@ final readonly class Str implements \Stringable
         /** @var non-empty-string $pattern */
         $pattern = self::ensureUtf8Pattern($pattern);
 
+        /** @psalm-suppress ImpureFunctionCall */
+        \error_clear_last();
         /** @var string|null $newValue */
         $newValue = @\preg_replace($pattern, '', $this->value);
 
         if ($newValue === null) {
-            /** @psalm-suppress ImpureFunctionCall */
-            return Result::err(new RegexError(\preg_last_error_msg()));
+            return Result::err(self::regexError());
         }
 
         return Result::ok(new self($newValue));
@@ -215,12 +216,13 @@ final readonly class Str implements \Stringable
         /** @var non-empty-string $pattern */
         $pattern = self::ensureUtf8Pattern($pattern);
 
+        /** @psalm-suppress ImpureFunctionCall */
+        \error_clear_last();
         /** @var string|null $result */
         $result = @\preg_replace($pattern, $replace, $this->value);
 
         if ($result === null) {
-            /** @psalm-suppress ImpureFunctionCall */
-            return Result::err(new RegexError(\preg_last_error_msg()));
+            return Result::err(self::regexError());
         }
 
         return Result::ok(new self($result));
@@ -1237,6 +1239,26 @@ final readonly class Str implements \Stringable
         }
 
         return $pattern . 'u';
+    }
+
+    /**
+     * preg_last_error_msg() reports a compilation failure as "Internal error": the detail is only in the suppressed warning.
+     *
+     * @psalm-pure
+     * @psalm-suppress ImpureFunctionCall
+     */
+    private static function regexError(): RegexError
+    {
+        $warning = \error_get_last()['message'] ?? null;
+
+        if (\preg_last_error() !== \PREG_INTERNAL_ERROR || $warning === null) {
+            return new RegexError(\preg_last_error_msg());
+        }
+
+        // Drops the "preg_replace(): " prefix.
+        $separator = \strpos($warning, '(): ');
+
+        return new RegexError($separator === false ? $warning : \substr($warning, $separator + 4));
     }
 
     private function wrapLongWord(string $word, int $width, string $break): string

@@ -224,6 +224,7 @@ final class StrManipulationTest extends TestCase
         $result = $str->removeMatches('/invalid[/');
 
         $this->assertTrue($result->isErr(), 'Invalid regex should return an error');
+        $this->assertStringStartsWith('Compilation failed: missing terminating ]', $result->unwrapErr()->getMessage());
     }
 
     public function testTruncate(): void
@@ -341,6 +342,7 @@ final class StrManipulationTest extends TestCase
         $result = $str->replaceRegex('/invalid[/', 'X');
 
         $this->assertTrue($result->isErr());
+        $this->assertStringStartsWith('Compilation failed: missing terminating ]', $result->unwrapErr()->getMessage());
     }
 
     public function testReplaceRegexWithPatternEndingInU(): void

@@ -156,7 +156,10 @@ final class File
 
         if ($result === false) {
             // Renaming needs write access to both parent directories, not to the file itself.
-            if (!\is_writable(\dirname($sourcePath->toString())) || !\is_writable(\dirname($destPath->toString()))) {
+            // A missing parent is not writable either, but that is no permission problem.
+            $deniedParent = static fn(Path $path): bool => \is_dir(\dirname($path->toString())) && !\is_writable(\dirname($path->toString()));
+
+            if ($deniedParent($sourcePath) || $deniedParent($destPath)) {
                 return Result::err(new PermissionDenied(\sprintf('Permission denied to rename file: %s to %s', $sourcePath->toString(), $destPath->toString())));
             }
 

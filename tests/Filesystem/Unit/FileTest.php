@@ -10,6 +10,7 @@ use Opal\Filesystem\Exception\CreateFailed;
 use Opal\Filesystem\Exception\FileNotFound;
 use Opal\Filesystem\Exception\InvalidFileType;
 use Opal\Filesystem\Exception\PermissionDenied;
+use Opal\Filesystem\Exception\RenameFailed;
 use Opal\Filesystem\Exception\WriteFailed;
 use Opal\Filesystem\File;
 use Opal\Filesystem\FileTimes;
@@ -787,6 +788,13 @@ final class FileTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $this->assertFileExists($this->workspace . '/renamed.txt');
+    }
+
+    public function testRenameToMissingParentIsRenameFailed(): void
+    {
+        $result = File::rename($this->tempFile, $this->workspace . '/missing/renamed.txt');
+
+        $this->assertInstanceOf(RenameFailed::class, $result->unwrapErr());
     }
 
     public function testChmod(): void

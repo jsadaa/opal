@@ -118,7 +118,7 @@ $users->size(); // unchanged
 | Fmt        | Rust-style `{}` formatting                                     | [fmt.md](./docs/fmt.md)                                          |
 | IO         | stdin, stdout, stderr                                          | [io.md](./docs/io.md)                                            |
 | Json       | Encoding, decoding, validation                                 | [json.md](./docs/json.md)                                        |
-| Time       | `SystemTime`, with PHP's native `Time\Duration`                | [time.md](./docs/time.md)                                        |
+| Time       | `SystemTime`, `Instant`, with PHP's native `Time\Duration`     | [time.md](./docs/time.md)                                        |
 
 ## Design
 

@@ -243,16 +243,38 @@ final readonly class Map implements \Countable, \IteratorAggregate
      */
     public function flatMap(callable $mapper): self
     {
-        return $this->fold(
-            /**
-             * @param self<K, U> $accumulated
-             * @param K $key
-             * @param V $value
-             * @return self<K, U>
-             */
-            static fn(self $accumulated, $key, $value) => $accumulated->append($mapper($key, $value)),
-            self::new(),
-        );
+        /** @var list<self<K, U>> $results */
+        $results = [];
+
+        foreach ($this->scalars as $pair) {
+            /** @psalm-suppress ImpureFunctionCall */
+            $results[] = $mapper($pair[0], $pair[1]);
+        }
+
+        foreach ($this->objects as $pair) {
+            /** @var K $key */
+            $key = $pair[0];
+
+            /** @psalm-suppress ImpureFunctionCall */
+            $results[] = $mapper($key, $pair[1]);
+        }
+
+        /** @var array<string, array{K, U}> $newScalars */
+        $newScalars = [];
+        /** @var array<int, array{object, U}> $newObjects */
+        $newObjects = [];
+
+        foreach ($results as $result) {
+            foreach ($result->scalars as $hash => $pair) {
+                $newScalars[$hash] = $pair;
+            }
+
+            foreach ($result->objects as $id => $pair) {
+                $newObjects[$id] = $pair;
+            }
+        }
+
+        return new self($newScalars, $newObjects);
     }
 
     /** @param callable(K, V): void $callback */

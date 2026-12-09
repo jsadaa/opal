@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `RegexError` carries the PCRE compilation message instead of "Internal error".
 - `Directory::rename()` passes paths starting with `-` to its `mv` fallback as paths, not options.
 - `ProcessBuilder::spawn()` of an unknown command returns `Err(ProcessSpawnFailed)` without a PHP warning.
+- `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
 
 ## [0.1.0] - 2026-12-08
 

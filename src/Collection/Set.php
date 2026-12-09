@@ -184,15 +184,8 @@ final readonly class Set implements \Countable, \IteratorAggregate
      */
     public function map(callable $mapper): self
     {
-        /** @var self<U> $empty */
-        $empty = new self(Map::new());
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $this->fold(
-            /** @param T $val */
-            static fn(self $acc, mixed $val) => $acc->add($mapper($val)),
-            $empty,
-        );
+        return self::ofArray(\array_map($mapper, $this->toArray()));
     }
 
     /**
@@ -202,25 +195,19 @@ final readonly class Set implements \Countable, \IteratorAggregate
      */
     public function flatMap(callable $mapper): self
     {
-        /** @var self<U> $empty */
-        $empty = new self(Map::new());
+        $values = [];
 
-        /** @psalm-suppress ImpureFunctionCall */
-        return $this->fold(
+        foreach ($this->toArray() as $value) {
             /**
-             * @param self<U> $acc
-             * @param T $val
-             * @return self<U>
+             * @psalm-suppress ImpureFunctionCall
+             * @psalm-suppress ImpureMethodCall
              */
-            static function(self $acc, mixed $val) use ($mapper): self {
-                foreach ($mapper($val) as $item) {
-                    $acc = $acc->add($item);
-                }
+            foreach ($mapper($value) as $item) {
+                $values[] = $item;
+            }
+        }
 
-                return $acc;
-            },
-            $empty,
-        );
+        return self::ofArray($values);
     }
 
     /**
@@ -269,23 +256,18 @@ final readonly class Set implements \Countable, \IteratorAggregate
      */
     public function filterMap(callable $mapper): self
     {
-        /** @var self<U> $empty */
-        $empty = new self(Map::new());
+        $values = [];
 
-        /** @psalm-suppress ImpureFunctionCall */
-        return $this->fold(
-            /**
-             * @param self<U> $acc
-             * @param T $val
-             * @return self<U>
-             */
-            static function(self $acc, mixed $val) use ($mapper): self {
-                $opt = $mapper($val);
+        foreach ($this->toArray() as $value) {
+            /** @psalm-suppress ImpureFunctionCall */
+            $option = $mapper($value);
 
-                return $opt->isSome() ? $acc->add($opt->unwrap()) : $acc;
-            },
-            $empty,
-        );
+            if ($option->isSome()) {
+                $values[] = $option->unwrap();
+            }
+        }
+
+        return self::ofArray($values);
     }
 
     /**
@@ -334,23 +316,19 @@ final readonly class Set implements \Countable, \IteratorAggregate
         );
     }
 
-    /** @return array<T> */
+    /**
+     * @return list<T>
+     * @psalm-suppress ImpureMethodCall
+     */
     public function toArray(): array
     {
-        /** @psalm-suppress ImpureFunctionCall */
-        return $this->map->fold(
-            /**
-             * @param array<T> $acc
-             * @param T $key
-             * @return array<T>
-             */
-            static function(array $acc, mixed $key, bool $_): array {
-                $acc[] = $key;
+        $values = [];
 
-                return $acc;
-            },
-            [],
-        );
+        foreach ($this->map as [$value]) {
+            $values[] = $value;
+        }
+
+        return $values;
     }
 
     /** @return Sequence<T> */

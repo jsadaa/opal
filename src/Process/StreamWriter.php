@@ -91,7 +91,7 @@ final class StreamWriter
      * @param Sequence<Str>|array<string> $lines
      * @return Result<int, StreamWriteFailed>
      */
-    public function writeLines($lines): Result
+    public function writeLines(array | Sequence $lines): Result
     {
         $sequence = $lines instanceof Sequence
             ? $lines

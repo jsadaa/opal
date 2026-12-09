@@ -78,7 +78,7 @@ final readonly class ProcessBuilder
     }
 
     /** @param array<string>|Sequence<Str> $args */
-    public function withArgs($args): self
+    public function withArgs(array | Sequence $args): self
     {
         /** @psalm-suppress ImpureFunctionCall */
         $sequence = $args instanceof Sequence

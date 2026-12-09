@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `ProcessBuilder::withArgs()` and `StreamWriter::writeLines()` declare their `array|Sequence` parameter type natively.
+
 ### Fixed
 
 - `Str` regex methods handle bracket delimiters: `matches('{b}i')` no longer loses its modifiers.

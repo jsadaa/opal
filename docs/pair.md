@@ -1,6 +1,6 @@
 # Pair
 
-`Pair<A, B>` holds two values, possibly of different types. `Sequence::zip()`, `Sequence::partition()` and `Map::find()` return Pairs; `Map::ofPairs()` takes them.
+`Pair<A, B>` holds two values, possibly of different types. `Sequence::zip()`, `Sequence::partition()` and `Map::find()` return Pairs; `Map::fromPairs()` takes them.
 
 | Method                          | Returns      |
 | ------------------------------- | ------------ |
@@ -22,6 +22,6 @@ Sequence::of('Alice', 'Bob')
 // Alice: 95
 // Bob: 78
 
-$coords = Map::ofPairs(Pair::of('x', 1), Pair::of('y', 2));
+$coords = Map::fromPairs(Pair::of('x', 1), Pair::of('y', 2));
 $coords->find(fn(string $axis, int $value) => $value === 2); // Some(Pair('y', 2))
 ```

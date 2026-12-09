@@ -36,20 +36,20 @@ final class ResultFunctionalTest extends TestCase
                 );
         };
 
-        $ok = $pipeline(Str::of('{"amount": 42.50, "currency": "EUR"}'));
+        $ok = $pipeline(Str::from('{"amount": 42.50, "currency": "EUR"}'));
         $this->assertTrue($ok->isOk());
         $this->assertSame(42.50, $ok->unwrap()['amount']);
         $this->assertSame('EUR', $ok->unwrap()['currency']);
 
-        $badJson = $pipeline(Str::of('not json'));
+        $badJson = $pipeline(Str::from('not json'));
         $this->assertTrue($badJson->isErr());
         $this->assertSame('JSON decode failed', $badJson->unwrapErr());
 
-        $missingField = $pipeline(Str::of('{"name": "test"}'));
+        $missingField = $pipeline(Str::from('{"name": "test"}'));
         $this->assertTrue($missingField->isErr());
         $this->assertStringContainsString('Missing required field', $missingField->unwrapErr());
 
-        $badAmount = $pipeline(Str::of('{"amount": -5}'));
+        $badAmount = $pipeline(Str::from('{"amount": -5}'));
         $this->assertTrue($badAmount->isErr());
         $this->assertStringContainsString('Invalid amount', $badAmount->unwrapErr());
     }
@@ -88,7 +88,7 @@ final class ResultFunctionalTest extends TestCase
 
     public function testValidationPipeline(): void
     {
-        $validateName = static fn(string $name): Result => Str::of($name)->size() >= 2
+        $validateName = static fn(string $name): Result => Str::from($name)->size() >= 2
             ? Result::ok($name)
             : Result::err('Name must be at least 2 characters');
 

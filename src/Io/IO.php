@@ -94,7 +94,7 @@ final readonly class IO
             $input = \rtrim($input, "\n\r");
         }
 
-        return Result::ok(Str::of($input));
+        return Result::ok(Str::from($input));
     }
 
     /**

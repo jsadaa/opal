@@ -16,8 +16,8 @@ final class SystemTimeErrorTest extends TestCase
 {
     public function testDurationSinceTimeReversal(): void
     {
-        $laterTime = SystemTime::ofTimestamp(1640995260);
-        $earlierTime = SystemTime::ofTimestamp(1640995200);
+        $laterTime = SystemTime::fromTimestamp(1640995260);
+        $earlierTime = SystemTime::fromTimestamp(1640995200);
 
         $result = $earlierTime->durationSince($laterTime);
 
@@ -28,8 +28,8 @@ final class SystemTimeErrorTest extends TestCase
 
     public function testDurationSinceWithNanosecondsReversal(): void
     {
-        $time1 = SystemTime::ofTimestamp(1640995200);
-        $time2 = SystemTime::ofTimestamp(1640995201); // 1 second later
+        $time1 = SystemTime::fromTimestamp(1640995200);
+        $time2 = SystemTime::fromTimestamp(1640995201); // 1 second later
 
         // time1 is earlier than time2, so time1->durationSince(time2) should fail
         $result = $time1->durationSince($time2);
@@ -74,7 +74,7 @@ final class SystemTimeErrorTest extends TestCase
 
     public function testSubNanosecondUnderflow(): void
     {
-        $nearEpoch = SystemTime::ofTimestamp(0); // Unix epoch
+        $nearEpoch = SystemTime::fromTimestamp(0); // Unix epoch
         $largeDuration = Duration::fromSeconds(1);
 
         $result = $nearEpoch->sub($largeDuration);
@@ -87,7 +87,7 @@ final class SystemTimeErrorTest extends TestCase
     {
         $beforeEpoch = new \DateTimeImmutable('1969-12-31 23:59:59 UTC');
 
-        $result = SystemTime::ofDateTimeImmutable($beforeEpoch);
+        $result = SystemTime::fromDateTimeImmutable($beforeEpoch);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(TimeBeforeUnixEpoch::class, $result->unwrapErr());
@@ -98,7 +98,7 @@ final class SystemTimeErrorTest extends TestCase
     {
         $wayBeforeEpoch = new \DateTimeImmutable('1900-01-01 00:00:00 UTC');
 
-        $result = SystemTime::ofDateTimeImmutable($wayBeforeEpoch);
+        $result = SystemTime::fromDateTimeImmutable($wayBeforeEpoch);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(TimeBeforeUnixEpoch::class, $result->unwrapErr());
@@ -113,7 +113,7 @@ final class SystemTimeErrorTest extends TestCase
 
     public function testElapsedWithFutureTime(): void
     {
-        $futureTime = SystemTime::ofTimestamp(\time() + 3600);
+        $futureTime = SystemTime::fromTimestamp(\time() + 3600);
 
         $result = $futureTime->elapsed();
 
@@ -139,7 +139,7 @@ final class SystemTimeErrorTest extends TestCase
 
     public function testTimeReversalWithMixedUnits(): void
     {
-        $baseTime = SystemTime::ofTimestamp(1640995200);
+        $baseTime = SystemTime::fromTimestamp(1640995200);
         $futureTime = $baseTime->add(Duration::fromMinutes(30))->unwrap();
 
         $reversalTests = [
@@ -190,7 +190,7 @@ final class SystemTimeErrorTest extends TestCase
 
     public function testErrorRecovery(): void
     {
-        $originalTime = SystemTime::ofTimestamp(1640995200);
+        $originalTime = SystemTime::fromTimestamp(1640995200);
         $originalTimestamp = $originalTime->seconds();
 
         $result = $originalTime->sub(Duration::fromSeconds(2000000000));

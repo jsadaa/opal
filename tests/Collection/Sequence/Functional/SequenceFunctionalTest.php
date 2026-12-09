@@ -27,11 +27,11 @@ final class SequenceFunctionalTest extends TestCase
     public function testTextProcessing(): void
     {
         $sentences = Sequence::of(
-            Str::of('Hello world'),
-            Str::of('PHP is great'),
-            Str::of('Simple collections'),
-            Str::of('Sequence implementation'),
-            Str::of('Functional programming'),
+            Str::from('Hello world'),
+            Str::from('PHP is great'),
+            Str::from('Simple collections'),
+            Str::from('Sequence implementation'),
+            Str::from('Functional programming'),
         );
 
         $result = $sentences
@@ -73,13 +73,13 @@ final class SequenceFunctionalTest extends TestCase
     public function testDataTransformationPipeline(): void
     {
         $transactions = Sequence::of(
-            [1, 100.0, Str::of('completed')],
-            [2, 150.0, Str::of('pending')],
-            [1, 200.0, Str::of('completed')],
-            [3, 50.0, Str::of('failed')],
-            [2, 75.0, Str::of('completed')],
-            [1, 125.0, Str::of('pending')],
-            [3, 100.0, Str::of('completed')],
+            [1, 100.0, Str::from('completed')],
+            [2, 150.0, Str::from('pending')],
+            [1, 200.0, Str::from('completed')],
+            [3, 50.0, Str::from('failed')],
+            [2, 75.0, Str::from('completed')],
+            [1, 125.0, Str::from('pending')],
+            [3, 100.0, Str::from('completed')],
         );
 
         $completedTransactions = $transactions
@@ -245,7 +245,7 @@ final class SequenceFunctionalTest extends TestCase
 
         $this->assertCount(3, $highPaidCountByDept);
 
-        $highPaidCountSeq = Sequence::ofArray($highPaidCountByDept);
+        $highPaidCountSeq = Sequence::fromArray($highPaidCountByDept);
 
         $topDepts = $highPaidCountSeq->filter(static fn($dept) => $dept['highPaidCount'] > 0);
         $this->assertSame(2, $topDepts->size());

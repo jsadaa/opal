@@ -36,7 +36,7 @@ final readonly class SystemTime
      * @param int<0, max> $timestamp
      * @psalm-pure
      */
-    public static function ofTimestamp(int $timestamp): self
+    public static function fromTimestamp(int $timestamp): self
     {
         return new self($timestamp, 0);
     }
@@ -66,7 +66,7 @@ final readonly class SystemTime
     }
 
     /** @return Result<SystemTime, TimeBeforeUnixEpoch> */
-    public static function ofDateTimeImmutable(\DateTimeImmutable $datetime): Result
+    public static function fromDateTimeImmutable(\DateTimeImmutable $datetime): Result
     {
         $timestamp = (int) $datetime->format('U');
 

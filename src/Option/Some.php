@@ -26,7 +26,7 @@ final readonly class Some
      * @return self<U>
      * @psalm-pure
      */
-    public static function of(mixed $value): self
+    public static function from(mixed $value): self
     {
         return new self($value);
     }

@@ -12,8 +12,8 @@ final class IntegerEdgeCaseTest extends TestCase
 {
     public function testEdgeCaseAddZero(): void
     {
-        $a = Integer::of(42);
-        $zero = Integer::of(0);
+        $a = Integer::from(42);
+        $zero = Integer::from(0);
 
         $result = $a->add($zero);
 
@@ -23,7 +23,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseSubtractSelf(): void
     {
-        $a = Integer::of(42);
+        $a = Integer::from(42);
 
         $result = $a->sub($a);
 
@@ -32,8 +32,8 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseMultiplyByZero(): void
     {
-        $a = Integer::of(42);
-        $zero = Integer::of(0);
+        $a = Integer::from(42);
+        $zero = Integer::from(0);
 
         $result = $a->mul($zero);
 
@@ -42,8 +42,8 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseMultiplyByOne(): void
     {
-        $a = Integer::of(42);
-        $one = Integer::of(1);
+        $a = Integer::from(42);
+        $one = Integer::from(1);
 
         $result = $a->mul($one);
 
@@ -53,7 +53,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseDivideBySelf(): void
     {
-        $a = Integer::of(42);
+        $a = Integer::from(42);
 
         $result = $a->div($a);
 
@@ -63,8 +63,8 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseDivideZeroByNumber(): void
     {
-        $zero = Integer::of(0);
-        $a = Integer::of(42);
+        $zero = Integer::from(0);
+        $a = Integer::from(42);
 
         $result = $zero->div($a);
 
@@ -74,8 +74,8 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseDivideAtIntegerBoundary(): void
     {
-        $min = Integer::of(\PHP_INT_MIN);
-        $negOne = Integer::of(-1);
+        $min = Integer::from(\PHP_INT_MIN);
+        $negOne = Integer::from(-1);
 
         $result = $min->div($negOne);
 
@@ -84,29 +84,29 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testDivKeepsPrecisionOnLargeValues(): void
     {
-        $this->assertSame(4_611_686_018_427_387_903, Integer::of(\PHP_INT_MAX)->div(2)->unwrap()->toInt());
-        $this->assertSame(-3, Integer::of(-7)->div(2)->unwrap()->toInt());
+        $this->assertSame(4_611_686_018_427_387_903, Integer::from(\PHP_INT_MAX)->div(2)->unwrap()->toInt());
+        $this->assertSame(-3, Integer::from(-7)->div(2)->unwrap()->toInt());
     }
 
     public function testDivFloorKeepsPrecisionOnLargeValues(): void
     {
-        $this->assertSame(4_611_686_018_427_387_903, Integer::of(\PHP_INT_MAX)->divFloor(2)->unwrap()->toInt());
-        $this->assertSame(-4, Integer::of(-7)->divFloor(2)->unwrap()->toInt());
-        $this->assertSame(-4, Integer::of(7)->divFloor(-2)->unwrap()->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MIN)->divFloor(-1)->unwrap()->toInt());
+        $this->assertSame(4_611_686_018_427_387_903, Integer::from(\PHP_INT_MAX)->divFloor(2)->unwrap()->toInt());
+        $this->assertSame(-4, Integer::from(-7)->divFloor(2)->unwrap()->toInt());
+        $this->assertSame(-4, Integer::from(7)->divFloor(-2)->unwrap()->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MIN)->divFloor(-1)->unwrap()->toInt());
     }
 
     public function testDivCeilKeepsPrecisionOnLargeValues(): void
     {
-        $this->assertSame(4_611_686_018_427_387_903, Integer::of(\PHP_INT_MAX - 1)->divCeil(2)->unwrap()->toInt());
-        $this->assertSame(4_611_686_018_427_387_904, Integer::of(\PHP_INT_MAX)->divCeil(2)->unwrap()->toInt());
-        $this->assertSame(-3, Integer::of(-7)->divCeil(2)->unwrap()->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MIN)->divCeil(-1)->unwrap()->toInt());
+        $this->assertSame(4_611_686_018_427_387_903, Integer::from(\PHP_INT_MAX - 1)->divCeil(2)->unwrap()->toInt());
+        $this->assertSame(4_611_686_018_427_387_904, Integer::from(\PHP_INT_MAX)->divCeil(2)->unwrap()->toInt());
+        $this->assertSame(-3, Integer::from(-7)->divCeil(2)->unwrap()->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MIN)->divCeil(-1)->unwrap()->toInt());
     }
 
     public function testEdgeCaseAbsOfMinInt(): void
     {
-        $min = Integer::of(\PHP_INT_MIN);
+        $min = Integer::from(\PHP_INT_MIN);
 
         // abs(INT_MIN) overflows because |INT_MIN| > INT_MAX, so we expect Err
         $result = $min->abs();
@@ -116,7 +116,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCasePowWithNegativeBase(): void
     {
-        $negative = Integer::of(-2);
+        $negative = Integer::from(-2);
 
         $pow2 = $negative->pow(2)->unwrap();
         $pow3 = $negative->pow(3)->unwrap();
@@ -127,7 +127,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCasePowWithZeroBase(): void
     {
-        $zero = Integer::of(0);
+        $zero = Integer::from(0);
 
         $pow0 = $zero->pow(0)->unwrap();
         $pow1 = $zero->pow(1)->unwrap();
@@ -140,7 +140,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseSqrtOfPerfectSquare(): void
     {
-        $a = Integer::of(144);
+        $a = Integer::from(144);
 
         $result = $a->sqrt()->unwrap();
 
@@ -149,7 +149,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseSqrtOfOne(): void
     {
-        $one = Integer::of(1);
+        $one = Integer::from(1);
 
         $result = $one->sqrt()->unwrap();
 
@@ -158,7 +158,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseSqrtOfZero(): void
     {
-        $zero = Integer::of(0);
+        $zero = Integer::from(0);
 
         $result = $zero->sqrt()->unwrap();
 
@@ -167,15 +167,15 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseCheckedAddNearBoundary(): void
     {
-        $nearMax = Integer::of(\PHP_INT_MAX - 10);
-        $small = Integer::of(5);
+        $nearMax = Integer::from(\PHP_INT_MAX - 10);
+        $small = Integer::from(5);
 
         $result = $nearMax->checkedAdd($small);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(\PHP_INT_MAX - 5, $result->unwrap()->toInt());
 
-        $large = Integer::of(15);
+        $large = Integer::from(15);
         $overflow = $nearMax->checkedAdd($large);
 
         $this->assertTrue($overflow->isErr());
@@ -184,9 +184,9 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseSaturatingAddNearBoundary(): void
     {
-        $nearMax = Integer::of(\PHP_INT_MAX - 10);
-        $small = Integer::of(5);
-        $large = Integer::of(15);
+        $nearMax = Integer::from(\PHP_INT_MAX - 10);
+        $small = Integer::from(5);
+        $large = Integer::from(15);
 
         $result1 = $nearMax->saturatingAdd($small);
         $this->assertSame(\PHP_INT_MAX - 5, $result1->toInt());
@@ -197,15 +197,15 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseCheckedSubNearBoundary(): void
     {
-        $nearMin = Integer::of(\PHP_INT_MIN + 10);
-        $small = Integer::of(5);
+        $nearMin = Integer::from(\PHP_INT_MIN + 10);
+        $small = Integer::from(5);
 
         $result = $nearMin->checkedSub($small);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(\PHP_INT_MIN + 5, $result->unwrap()->toInt());
 
-        $large = Integer::of(15);
+        $large = Integer::from(15);
         $overflow = $nearMin->checkedSub($large);
 
         $this->assertTrue($overflow->isErr());
@@ -214,9 +214,9 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseSaturatingSubNearBoundary(): void
     {
-        $nearMin = Integer::of(\PHP_INT_MIN + 10);
-        $small = Integer::of(5);
-        $large = Integer::of(15);
+        $nearMin = Integer::from(\PHP_INT_MIN + 10);
+        $small = Integer::from(5);
+        $large = Integer::from(15);
 
         $result1 = $nearMin->saturatingSub($small);
         $this->assertSame(\PHP_INT_MIN + 5, $result1->toInt());
@@ -229,12 +229,12 @@ final class IntegerEdgeCaseTest extends TestCase
     {
         $this->expectException(\ValueError::class);
 
-        Integer::of(15)->clamp(20, 10);
+        Integer::from(15)->clamp(20, 10);
     }
 
     public function testEdgeCaseMapReturnsMaxInt(): void
     {
-        $a = Integer::of(5);
+        $a = Integer::from(5);
 
         $result = $a->map(static fn() => \PHP_INT_MAX);
 
@@ -243,7 +243,7 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseMapReturnsMinInt(): void
     {
-        $a = Integer::of(5);
+        $a = Integer::from(5);
 
         $result = $a->map(static fn() => \PHP_INT_MIN);
 
@@ -252,24 +252,24 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testLogIsExactForIntegerBases(): void
     {
-        $this->assertSame(5, Integer::of(243)->log(3)->unwrap()->toInt());
-        $this->assertSame(18, Integer::of(1_000_000_000_000_000_000)->log(10)->unwrap()->toInt());
-        $this->assertSame(0, Integer::of(\PHP_INT_MAX)->log(1e19)->unwrap()->toInt());
+        $this->assertSame(5, Integer::from(243)->log(3)->unwrap()->toInt());
+        $this->assertSame(18, Integer::from(1_000_000_000_000_000_000)->log(10)->unwrap()->toInt());
+        $this->assertSame(0, Integer::from(\PHP_INT_MAX)->log(1e19)->unwrap()->toInt());
     }
 
     public function testLog2AndLog10AreExactOnLargeValues(): void
     {
-        $this->assertSame(59, Integer::of((1 << 60) - 1)->log2()->unwrap()->toInt());
-        $this->assertSame(60, Integer::of(1 << 60)->log2()->unwrap()->toInt());
-        $this->assertSame(2, Integer::of(999)->log10()->unwrap()->toInt());
-        $this->assertSame(17, Integer::of(999_999_999_999_999_999)->log10()->unwrap()->toInt());
+        $this->assertSame(59, Integer::from((1 << 60) - 1)->log2()->unwrap()->toInt());
+        $this->assertSame(60, Integer::from(1 << 60)->log2()->unwrap()->toInt());
+        $this->assertSame(2, Integer::from(999)->log10()->unwrap()->toInt());
+        $this->assertSame(17, Integer::from(999_999_999_999_999_999)->log10()->unwrap()->toInt());
     }
 
     public function testSqrtIsExactOnLargeValues(): void
     {
-        $this->assertSame(2_147_483_647, Integer::of((1 << 62) - 1)->sqrt()->unwrap()->toInt());
-        $this->assertSame(3_037_000_499, Integer::of(\PHP_INT_MAX)->sqrt()->unwrap()->toInt());
-        $this->assertSame(0, Integer::of(0)->sqrt()->unwrap()->toInt());
-        $this->assertSame(1, Integer::of(3)->sqrt()->unwrap()->toInt());
+        $this->assertSame(2_147_483_647, Integer::from((1 << 62) - 1)->sqrt()->unwrap()->toInt());
+        $this->assertSame(3_037_000_499, Integer::from(\PHP_INT_MAX)->sqrt()->unwrap()->toInt());
+        $this->assertSame(0, Integer::from(0)->sqrt()->unwrap()->toInt());
+        $this->assertSame(1, Integer::from(3)->sqrt()->unwrap()->toInt());
     }
 }

@@ -11,7 +11,7 @@ class StatusTest extends TestCase
 {
     public function testStatusFromArray(): void
     {
-        $status = Status::ofArray([
+        $status = Status::fromArray([
             'command' => 'echo hello',
             'pid' => 1234,
             'running' => false,
@@ -34,7 +34,7 @@ class StatusTest extends TestCase
 
     public function testStatusFailure(): void
     {
-        $status = Status::ofArray([
+        $status = Status::fromArray([
             'command' => 'false',
             'pid' => 5678,
             'running' => false,
@@ -52,7 +52,7 @@ class StatusTest extends TestCase
 
     public function testStatusRunning(): void
     {
-        $status = Status::ofArray([
+        $status = Status::fromArray([
             'command' => 'sleep 60',
             'pid' => 9999,
             'running' => true,
@@ -68,7 +68,7 @@ class StatusTest extends TestCase
 
     public function testStatusSignaled(): void
     {
-        $status = Status::ofArray([
+        $status = Status::fromArray([
             'command' => 'killed',
             'pid' => 111,
             'running' => false,
@@ -85,7 +85,7 @@ class StatusTest extends TestCase
 
     public function testStatusStopped(): void
     {
-        $status = Status::ofArray([
+        $status = Status::fromArray([
             'command' => 'stopped',
             'pid' => 222,
             'running' => false,
@@ -108,7 +108,7 @@ class StatusTest extends TestCase
 
         \usleep(100000); // 100ms
 
-        $status = Status::of($handle);
+        $status = Status::from($handle);
         // With bypass_shell=true, proc_get_status returns only the command name
         $this->assertStringContainsString('echo', $status->command()->toString());
 

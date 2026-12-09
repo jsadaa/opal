@@ -21,7 +21,7 @@ enum FileType
      *
      * @psalm-pure
      */
-    public static function ofMode(int $mode): self
+    public static function fromMode(int $mode): self
     {
         return match ($mode & 0xF000) {
             0x8000 => self::RegularFile,

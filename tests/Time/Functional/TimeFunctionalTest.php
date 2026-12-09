@@ -132,7 +132,7 @@ final class TimeFunctionalTest extends TestCase
         $benchmark = static function(callable $algorithm) use ($testData): Duration {
             $iterations = 10;
 
-            $totalDuration = Sequence::ofArray(\range(1, $iterations))
+            $totalDuration = Sequence::fromArray(\range(1, $iterations))
                 ->map(
                     static function() use ($algorithm, $testData) {
                         $start = SystemTime::now();
@@ -169,9 +169,9 @@ final class TimeFunctionalTest extends TestCase
         $parisTime = new \DateTimeImmutable('2023-06-15 14:00:00 Europe/Paris'); // Same moment, different timezone
         $tokyoTime = new \DateTimeImmutable('2023-06-15 21:00:00 Asia/Tokyo'); // Same moment, different timezone
 
-        $systemUtc = SystemTime::ofDateTimeImmutable($utcTime)->unwrap();
-        $systemParis = SystemTime::ofDateTimeImmutable($parisTime)->unwrap();
-        $systemTokyo = SystemTime::ofDateTimeImmutable($tokyoTime)->unwrap();
+        $systemUtc = SystemTime::fromDateTimeImmutable($utcTime)->unwrap();
+        $systemParis = SystemTime::fromDateTimeImmutable($parisTime)->unwrap();
+        $systemTokyo = SystemTime::fromDateTimeImmutable($tokyoTime)->unwrap();
 
         $this->assertTrue($systemUtc->eq($systemParis));
         $this->assertTrue($systemUtc->eq($systemTokyo));
@@ -185,7 +185,7 @@ final class TimeFunctionalTest extends TestCase
 
     public function testDurationCalculationsWorkflow(): void
     {
-        $workDayStart = SystemTime::ofTimestamp(\mktime(9, 0, 0, 6, 15, 2023)); // 9 AM
+        $workDayStart = SystemTime::fromTimestamp(\mktime(9, 0, 0, 6, 15, 2023)); // 9 AM
 
         $breakDurations = Sequence::of(
             Duration::fromMinutes(15),
@@ -220,8 +220,8 @@ final class TimeFunctionalTest extends TestCase
         $birthDate = new \DateTimeImmutable('1990-06-15 10:30:00 UTC');
         $currentDate = new \DateTimeImmutable('2023-06-15 15:45:30 UTC');
 
-        $birthTime = SystemTime::ofDateTimeImmutable($birthDate)->unwrap();
-        $currentTime = SystemTime::ofDateTimeImmutable($currentDate)->unwrap();
+        $birthTime = SystemTime::fromDateTimeImmutable($birthDate)->unwrap();
+        $currentTime = SystemTime::fromDateTimeImmutable($currentDate)->unwrap();
 
         $age = $currentTime->durationSince($birthTime)->unwrap();
 
@@ -343,7 +343,7 @@ final class TimeFunctionalTest extends TestCase
 
         foreach ($testTimes as $test) {
             $dateTime = new \DateTimeImmutable(\sprintf('2023-06-15 %02d:00:00 UTC', $test['hour']));
-            $systemTime = SystemTime::ofDateTimeImmutable($dateTime)->unwrap();
+            $systemTime = SystemTime::fromDateTimeImmutable($dateTime)->unwrap();
 
             $backToDateTime = $systemTime->toDateTimeImmutable()->unwrap();
             $hour = (int) $backToDateTime->format('H');

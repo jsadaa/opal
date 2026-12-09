@@ -54,7 +54,7 @@ use Opal\Io\IO;
 use Opal\Result\Result;
 use Opal\Type\Str;
 
-Str::of($input)
+Str::from($input)
     ->parseInt() // Result<int, ParseError>
     ->flatMap(fn(int $n) => $n >= 1 && $n <= 65535
         ? Result::ok($n)

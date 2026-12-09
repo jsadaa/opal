@@ -120,7 +120,7 @@ final readonly class Fmt
             return Result::err(new FormatError('Internal regex error while parsing format template'));
         }
 
-        return Result::ok(Str::of($result));
+        return Result::ok(Str::from($result));
     }
 
     /** @psalm-pure */

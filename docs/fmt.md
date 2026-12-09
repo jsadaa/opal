@@ -40,10 +40,10 @@ use Opal\Filesystem\Path;
 Fmt::str('Hello, {}!', 'Alice');                                // Str('Hello, Alice!')
 Fmt::str('{host}:{port}/{db}', host: 'localhost', port: 5432, db: 'app'); // Str('localhost:5432/app')
 Fmt::str('{} at {place}', 'Meeting', place: 'Paris');           // Str('Meeting at Paris')
-Fmt::str('Config: {}', Path::of('/etc/app.conf'));             // Str('Config: /etc/app.conf')
+Fmt::str('Config: {}', Path::from('/etc/app.conf'));             // Str('Config: /etc/app.conf')
 Fmt::str('Use {{}} as a placeholder');                          // Str('Use {} as a placeholder')
 
 Fmt::str('{} and {}', 'only one');       // throws FormatError
 Fmt::tryStr('{} and {}', 'only one');    // Err(FormatError)
-Fmt::tryStr($userTemplate, ...$values)->unwrapOr(Str::of('Invalid template'));
+Fmt::tryStr($userTemplate, ...$values)->unwrapOr(Str::from('Invalid template'));
 ```

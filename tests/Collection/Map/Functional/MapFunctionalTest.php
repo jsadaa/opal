@@ -148,11 +148,11 @@ final class MapFunctionalTest extends TestCase
     public function testMapTransformationPipeline(): void
     {
         $rawHeaders = Map::new()
-            ->add(Str::of('Content-Type'), 'application/json; charset=utf-8')
-            ->add(Str::of('X-Request-Id'), 'abc-123')
-            ->add(Str::of('X-Rate-Limit-Remaining'), '42')
-            ->add(Str::of('Cache-Control'), 'no-cache')
-            ->add(Str::of('X-Internal-Debug'), 'verbose');
+            ->add(Str::from('Content-Type'), 'application/json; charset=utf-8')
+            ->add(Str::from('X-Request-Id'), 'abc-123')
+            ->add(Str::from('X-Rate-Limit-Remaining'), '42')
+            ->add(Str::from('Cache-Control'), 'no-cache')
+            ->add(Str::from('X-Internal-Debug'), 'verbose');
 
         $publicHeaders = $rawHeaders
             ->filter(static fn(Str $key, string $_) => !$key->startsWith('X-Internal-'));

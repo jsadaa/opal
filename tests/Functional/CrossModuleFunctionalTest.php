@@ -38,7 +38,7 @@ final class CrossModuleFunctionalTest extends TestCase
 
     public function testJsonConfigPipeline(): void
     {
-        $configPath = Path::of($this->tempDir . '/config.json');
+        $configPath = Path::from($this->tempDir . '/config.json');
         $configData = [
             'app_name' => 'MyService',
             'port' => 8080,
@@ -55,7 +55,7 @@ final class CrossModuleFunctionalTest extends TestCase
             ->map(static fn(Str $content) => $content->toString())
             ->flatMap(static fn(string $json) => Json::decode($json))
             ->flatMap(static function(array $config) use ($requiredKeys) {
-                $presentKeys = Set::ofArray(\array_keys($config));
+                $presentKeys = Set::fromArray(\array_keys($config));
 
                 $missingKeys = $requiredKeys->difference($presentKeys);
 
@@ -82,14 +82,14 @@ final class CrossModuleFunctionalTest extends TestCase
         $this->assertSame('MyService', $configMap->get('app_name')->unwrap());
         $this->assertSame(8080, $configMap->get('port')->unwrap());
 
-        $badConfigPath = Path::of($this->tempDir . '/bad-config.json');
+        $badConfigPath = Path::from($this->tempDir . '/bad-config.json');
         File::withCreate($badConfigPath, static fn(File $f): Result => $f->write('{"app_name": "X"}'))->unwrap();
 
         $badResult = File::withOpen($badConfigPath, static fn(File $f): Result => $f->readAll())
             ->map(static fn(Str $content) => $content->toString())
             ->flatMap(static fn(string $json) => Json::decode($json))
             ->flatMap(static function(array $config) use ($requiredKeys) {
-                $presentKeys = Set::ofArray(\array_keys($config));
+                $presentKeys = Set::fromArray(\array_keys($config));
                 $missingKeys = $requiredKeys->difference($presentKeys);
 
                 return $missingKeys->isEmpty()
@@ -102,8 +102,8 @@ final class CrossModuleFunctionalTest extends TestCase
 
     public function testCsvProcessingPipeline(): void
     {
-        $inputPath = Path::of($this->tempDir . '/users.csv');
-        $outputPath = Path::of($this->tempDir . '/active-users.csv');
+        $inputPath = Path::from($this->tempDir . '/users.csv');
+        $outputPath = Path::from($this->tempDir . '/active-users.csv');
 
         $csvContent = "id,name,email,active\n1,Alice,alice@example.com,true\n2,Bob,bob@example.com,false\n3,Charlie,charlie@example.com,true\n4,Diana,diana@example.com,true";
 
@@ -162,16 +162,16 @@ final class CrossModuleFunctionalTest extends TestCase
      */
     public function testTimedFileOperation(): void
     {
-        $dataPath = Path::of($this->tempDir . '/benchmark-data.txt');
+        $dataPath = Path::from($this->tempDir . '/benchmark-data.txt');
 
         $start = SystemTime::now();
 
-        $content = Sequence::ofArray(\range(1, 100))
-            ->map(static fn(int $i) => Fmt::str('Line {}: data payload {}', $i, Str::of('x')->repeat(100)))
+        $content = Sequence::fromArray(\range(1, 100))
+            ->map(static fn(int $i) => Fmt::str('Line {}: data payload {}', $i, Str::from('x')->repeat(100)))
             ->fold(
                 static fn(Str $acc, Str $line) => $acc->size() === 0
                     ? $line
-                    : $acc->append(Str::of("\n"))->append($line),
+                    : $acc->append(Str::from("\n"))->append($line),
                 Str::new(),
             );
 
@@ -210,7 +210,7 @@ final class CrossModuleFunctionalTest extends TestCase
                 return Result::err(Fmt::str('Invalid email: {}', $entry['email'])->toString());
             }
 
-            $age = Str::of($entry['age'])->parseInt();
+            $age = Str::from($entry['age'])->parseInt();
 
             return $age
                 ->map(

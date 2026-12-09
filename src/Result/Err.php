@@ -26,7 +26,7 @@ final readonly class Err
      * @return Err<U>
      * @psalm-pure
      */
-    public static function of(mixed $error): self
+    public static function from(mixed $error): self
     {
         return new self($error);
     }

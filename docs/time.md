@@ -4,21 +4,21 @@
 
 ## SystemTime
 
-| Method                                                   | Returns                                                | Notes                                                                                                   |
-| -------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `SystemTime::now()`                                      | `SystemTime`                                           | Read with `gettimeofday()`: whole microseconds, so the last three digits of `nanos()` are 0.            |
-| `SystemTime::ofTimestamp(int $seconds)`                  | `SystemTime`                                           |                                                                                                         |
-| `SystemTime::unixEpoch()`                                | `SystemTime`                                           | Timestamp 0.                                                                                            |
-| `SystemTime::max()`                                      | `SystemTime`                                           | The latest representable time.                                                                          |
-| `SystemTime::ofDateTimeImmutable(\DateTimeImmutable $d)` | `Result<SystemTime, TimeBeforeUnixEpoch>`              | Keeps the microseconds.                                                                                 |
-| `seconds()`                                              | `int`                                                  | Since the epoch.                                                                                        |
-| `nanos()`                                                | `int`                                                  | Within the second, below 1 000 000 000.                                                                 |
-| `add(Duration $d)`                                       | `Result<SystemTime, TimeOverflow\|TimeUnderflow>`      | A negative duration moves back.                                                                         |
-| `sub(Duration $d)`                                       | `Result<SystemTime, TimeOverflow\|TimeUnderflow>`      | `Err(TimeUnderflow)` before the epoch.                                                                  |
-| `durationSince(SystemTime $earlier)`                     | `Result<Duration, TimeReversal\|TimeOverflow>`         | `TimeReversal` if `$earlier` is later; `TimeOverflow` beyond the range of `Duration`, about 292 years.  |
-| `elapsed()`                                              | `Result<Duration, TimeReversal\|TimeOverflow>`         | `SystemTime::now()->durationSince($this)`. Follows changes to the system clock: measure with `Instant`. |
-| `eq()`, `lt()`, `le()`, `gt()`, `ge()`                   | `bool`                                                 |                                                                                                         |
-| `toDateTimeImmutable()`                                  | `Result<\DateTimeImmutable, DateTimeConversionFailed>` |                                                                                                         |
+| Method                                                     | Returns                                                | Notes                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `SystemTime::now()`                                        | `SystemTime`                                           | Read with `gettimeofday()`: whole microseconds, so the last three digits of `nanos()` are 0.            |
+| `SystemTime::fromTimestamp(int $seconds)`                  | `SystemTime`                                           |                                                                                                         |
+| `SystemTime::unixEpoch()`                                  | `SystemTime`                                           | Timestamp 0.                                                                                            |
+| `SystemTime::max()`                                        | `SystemTime`                                           | The latest representable time.                                                                          |
+| `SystemTime::fromDateTimeImmutable(\DateTimeImmutable $d)` | `Result<SystemTime, TimeBeforeUnixEpoch>`              | Keeps the microseconds.                                                                                 |
+| `seconds()`                                                | `int`                                                  | Since the epoch.                                                                                        |
+| `nanos()`                                                  | `int`                                                  | Within the second, below 1 000 000 000.                                                                 |
+| `add(Duration $d)`                                         | `Result<SystemTime, TimeOverflow\|TimeUnderflow>`      | A negative duration moves back.                                                                         |
+| `sub(Duration $d)`                                         | `Result<SystemTime, TimeOverflow\|TimeUnderflow>`      | `Err(TimeUnderflow)` before the epoch.                                                                  |
+| `durationSince(SystemTime $earlier)`                       | `Result<Duration, TimeReversal\|TimeOverflow>`         | `TimeReversal` if `$earlier` is later; `TimeOverflow` beyond the range of `Duration`, about 292 years.  |
+| `elapsed()`                                                | `Result<Duration, TimeReversal\|TimeOverflow>`         | `SystemTime::now()->durationSince($this)`. Follows changes to the system clock: measure with `Instant`. |
+| `eq()`, `lt()`, `le()`, `gt()`, `ge()`                     | `bool`                                                 |                                                                                                         |
+| `toDateTimeImmutable()`                                    | `Result<\DateTimeImmutable, DateTimeConversionFailed>` |                                                                                                         |
 
 ## Instant
 
@@ -57,12 +57,12 @@ $took = $start->elapsed(); // Duration
 
 $expiry = SystemTime::now()->add(Duration::fromHours(24)); // Ok(SystemTime)
 
-SystemTime::ofTimestamp(1_700_000_000)
+SystemTime::fromTimestamp(1_700_000_000)
     ->toDateTimeImmutable()
     ->map(fn(\DateTimeImmutable $d) => $d->format('Y-m-d H:i:s')); // Ok('2023-11-14 22:13:20')
 
 SystemTime::unixEpoch()->sub(Duration::fromSeconds(1)); // Err(TimeUnderflow)
-SystemTime::ofTimestamp(1_000)->durationSince(SystemTime::ofTimestamp(2_000)); // Err(TimeReversal)
+SystemTime::fromTimestamp(1_000)->durationSince(SystemTime::fromTimestamp(2_000)); // Err(TimeReversal)
 ```
 
 Skip files that did not change for a day:
@@ -73,5 +73,5 @@ use Opal\Filesystem\Metadata;
 $cutoff = SystemTime::now()
     ->sub(Duration::fromHours(24))
     ->unwrap();
-$recent = Metadata::of($path)->isOkAnd(fn(Metadata $m) => $m->modified()->gt($cutoff));
+$recent = Metadata::read($path)->isOkAnd(fn(Metadata $m) => $m->modified()->gt($cutoff));
 ```

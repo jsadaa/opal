@@ -46,8 +46,8 @@ final class MetadataTest extends TestCase
 
     public function testMetadataFromNonExistentPath(): void
     {
-        $path = Path::of($this->workspace . '/nonExistent.txt');
-        $result = Metadata::of($path);
+        $path = Path::from($this->workspace . '/nonExistent.txt');
+        $result = Metadata::read($path);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(FileNotFound::class, $result->unwrapErr());
@@ -55,8 +55,8 @@ final class MetadataTest extends TestCase
 
     public function testGetPath(): void
     {
-        $path = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($path)->unwrap();
+        $path = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($path)->unwrap();
 
         $returnedPath = $metadata->path();
         $this->assertEquals($path->toString(), $returnedPath->toString());
@@ -64,19 +64,19 @@ final class MetadataTest extends TestCase
 
     public function testIsSymLink(): void
     {
-        $filePath = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($filePath)->unwrap();
+        $filePath = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($filePath)->unwrap();
         $this->assertFalse($metadata->isSymLink());
 
-        $linkPath = Path::of($this->workspace . '/testLink');
-        $metadata = Metadata::of($linkPath)->unwrap();
+        $linkPath = Path::from($this->workspace . '/testLink');
+        $metadata = Metadata::read($linkPath)->unwrap();
         $this->assertTrue($metadata->isSymLink());
     }
 
     public function testGetModified(): void
     {
-        $path = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($path)->unwrap();
+        $path = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($path)->unwrap();
 
         $modifiedTime = $metadata->modified();
         $this->assertInstanceOf(SystemTime::class, $modifiedTime);
@@ -88,8 +88,8 @@ final class MetadataTest extends TestCase
 
     public function testGetAccessed(): void
     {
-        $path = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($path)->unwrap();
+        $path = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($path)->unwrap();
 
         $accessedTime = $metadata->accessed();
         $this->assertInstanceOf(SystemTime::class, $accessedTime);
@@ -101,8 +101,8 @@ final class MetadataTest extends TestCase
 
     public function testGetCreated(): void
     {
-        $path = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($path)->unwrap();
+        $path = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($path)->unwrap();
 
         $createdTime = $metadata->created();
         $this->assertInstanceOf(SystemTime::class, $createdTime);
@@ -114,20 +114,20 @@ final class MetadataTest extends TestCase
 
     public function testFileType(): void
     {
-        $filePath = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($filePath)->unwrap();
+        $filePath = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($filePath)->unwrap();
         $this->assertSame(FileType::RegularFile, $metadata->fileType());
         $this->assertTrue($metadata->isFile());
         $this->assertFalse($metadata->isDir());
 
-        $dirPath = Path::of($this->workspace . '/emptyDir');
-        $metadata = Metadata::of($dirPath)->unwrap();
+        $dirPath = Path::from($this->workspace . '/emptyDir');
+        $metadata = Metadata::read($dirPath)->unwrap();
         $this->assertSame(FileType::Directory, $metadata->fileType());
         $this->assertTrue($metadata->isDir());
         $this->assertFalse($metadata->isFile());
 
-        $linkPath = Path::of($this->workspace . '/testLink');
-        $metadata = Metadata::of($linkPath)->unwrap();
+        $linkPath = Path::from($this->workspace . '/testLink');
+        $metadata = Metadata::read($linkPath)->unwrap();
         $this->assertSame(FileType::Symlink, $metadata->fileType());
         $this->assertTrue($metadata->isSymLink());
         $this->assertFalse($metadata->isFile());
@@ -135,8 +135,8 @@ final class MetadataTest extends TestCase
 
     public function testGetPermissions(): void
     {
-        $path = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($path)->unwrap();
+        $path = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($path)->unwrap();
 
         $permissions = $metadata->permissions();
         $this->assertInstanceOf(Permissions::class, $permissions);
@@ -149,15 +149,15 @@ final class MetadataTest extends TestCase
     {
         \chmod($this->workspace . '/testFile.txt', 0640);
 
-        $permissions = Metadata::of($this->workspace . '/testFile.txt')->unwrap()->permissions();
+        $permissions = Metadata::read($this->workspace . '/testFile.txt')->unwrap()->permissions();
 
         $this->assertSame(0640, $permissions->mode());
     }
 
     public function testTimestampsConsistency(): void
     {
-        $path = Path::of($this->workspace . '/testFile.txt');
-        $metadata = Metadata::of($path)->unwrap();
+        $path = Path::from($this->workspace . '/testFile.txt');
+        $metadata = Metadata::read($path)->unwrap();
 
         $created = $metadata->created()->seconds();
         $modified = $metadata->modified()->seconds();
@@ -178,7 +178,7 @@ final class MetadataTest extends TestCase
     public function testMetadataFromStringPath(): void
     {
         $pathString = $this->workspace . '/testFile.txt';
-        $result = Metadata::of($pathString);
+        $result = Metadata::read($pathString);
 
         $this->assertTrue($result->isOk());
         $metadata = $result->unwrap();
@@ -188,8 +188,8 @@ final class MetadataTest extends TestCase
 
     public function testMetadataFromPathObject(): void
     {
-        $pathObject = Path::of($this->workspace . '/testFile.txt');
-        $result = Metadata::of($pathObject);
+        $pathObject = Path::from($this->workspace . '/testFile.txt');
+        $result = Metadata::read($pathObject);
 
         $this->assertTrue($result->isOk());
         $metadata = $result->unwrap();
@@ -197,31 +197,31 @@ final class MetadataTest extends TestCase
         $this->assertEquals(12, $metadata->size());
     }
 
-    // ── FileType::ofMode ─────────────────────────────────────────
+    // ── FileType::fromMode ─────────────────────────────────────────
 
-    public function testFileTypeOfModeRegularFile(): void
+    public function testFileTypeFromModeRegularFile(): void
     {
         // S_IFREG = 0100000
-        $this->assertSame(FileType::RegularFile, FileType::ofMode(0100644));
+        $this->assertSame(FileType::RegularFile, FileType::fromMode(0100644));
     }
 
-    public function testFileTypeOfModeDirectory(): void
+    public function testFileTypeFromModeDirectory(): void
     {
         // S_IFDIR = 0040000
-        $this->assertSame(FileType::Directory, FileType::ofMode(0040755));
+        $this->assertSame(FileType::Directory, FileType::fromMode(0040755));
     }
 
-    public function testFileTypeOfModeSymlink(): void
+    public function testFileTypeFromModeSymlink(): void
     {
         // S_IFLNK = 0120000
-        $this->assertSame(FileType::Symlink, FileType::ofMode(0120777));
+        $this->assertSame(FileType::Symlink, FileType::fromMode(0120777));
     }
 
-    public function testFileTypeOfModeSpecialFilesAreOther(): void
+    public function testFileTypeFromModeSpecialFilesAreOther(): void
     {
         // S_IFIFO, S_IFCHR, S_IFBLK, S_IFSOCK
         foreach ([0010644, 0020666, 0060660, 0140755] as $mode) {
-            $this->assertSame(FileType::Other, FileType::ofMode($mode), \sprintf('%o', $mode));
+            $this->assertSame(FileType::Other, FileType::fromMode($mode), \sprintf('%o', $mode));
         }
     }
 
@@ -232,24 +232,24 @@ final class MetadataTest extends TestCase
         }
 
         \posix_mkfifo($this->workspace . '/fifo', 0644);
-        $metadata = Metadata::of($this->workspace . '/fifo')->unwrap();
+        $metadata = Metadata::read($this->workspace . '/fifo')->unwrap();
 
         $this->assertSame(FileType::Other, $metadata->fileType());
         $this->assertFalse($metadata->isFile());
     }
 
-    public function testFileTypeOfModeMatchesRealStat(): void
+    public function testFileTypeFromModeMatchesRealStat(): void
     {
         $filePath = $this->workspace . '/testFile.txt';
         $stat = \lstat($filePath);
-        $this->assertSame(FileType::RegularFile, FileType::ofMode($stat['mode']));
+        $this->assertSame(FileType::RegularFile, FileType::fromMode($stat['mode']));
 
         $dirPath = $this->workspace . '/emptyDir';
         $stat = \lstat($dirPath);
-        $this->assertSame(FileType::Directory, FileType::ofMode($stat['mode']));
+        $this->assertSame(FileType::Directory, FileType::fromMode($stat['mode']));
 
         $linkPath = $this->workspace . '/testLink';
         $stat = \lstat($linkPath);
-        $this->assertSame(FileType::Symlink, FileType::ofMode($stat['mode']));
+        $this->assertSame(FileType::Symlink, FileType::fromMode($stat['mode']));
     }
 }

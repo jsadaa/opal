@@ -49,7 +49,7 @@ final readonly class Json
         // At this point, $encoded is necessarily a string as we pass JSON_THROW_ON_ERROR flag, but psalm does not understand that
         \assert(\is_string($encoded));
 
-        return Result::ok(Str::of($encoded));
+        return Result::ok(Str::from($encoded));
     }
 
     /**

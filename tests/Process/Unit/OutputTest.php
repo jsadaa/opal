@@ -14,8 +14,8 @@ class OutputTest extends TestCase
     public function testSuccessOutput(): void
     {
         $output = Output::of(
-            Str::of('hello'),
-            Str::of(''),
+            Str::from('hello'),
+            Str::from(''),
             $this->makeStatus(0),
         );
 
@@ -29,8 +29,8 @@ class OutputTest extends TestCase
     public function testFailureOutput(): void
     {
         $output = Output::of(
-            Str::of(''),
-            Str::of('error message'),
+            Str::from(''),
+            Str::from('error message'),
             $this->makeStatus(1),
         );
 
@@ -42,8 +42,8 @@ class OutputTest extends TestCase
     public function testToStringSuccess(): void
     {
         $output = Output::of(
-            Str::of('stdout content'),
-            Str::of('stderr content'),
+            Str::from('stdout content'),
+            Str::from('stderr content'),
             $this->makeStatus(0),
         );
 
@@ -53,8 +53,8 @@ class OutputTest extends TestCase
     public function testToStringFailure(): void
     {
         $output = Output::of(
-            Str::of('stdout content'),
-            Str::of('stderr content'),
+            Str::from('stdout content'),
+            Str::from('stderr content'),
             $this->makeStatus(1),
         );
 
@@ -62,7 +62,7 @@ class OutputTest extends TestCase
     }
     private function makeStatus(int $exitCode): Status
     {
-        return Status::ofArray([
+        return Status::fromArray([
             'command' => 'test',
             'pid' => 1,
             'running' => false,

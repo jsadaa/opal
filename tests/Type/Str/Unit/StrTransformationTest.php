@@ -11,7 +11,7 @@ final class StrTransformationTest extends TestCase
 {
     public function testToLowercase(): void
     {
-        $str = Str::of('Hello WORLD');
+        $str = Str::from('Hello WORLD');
         $lower = $str->toLowercase();
 
         $this->assertSame('Hello WORLD', $str->toString(), 'Original string should remain unchanged');
@@ -28,7 +28,7 @@ final class StrTransformationTest extends TestCase
 
     public function testToUppercase(): void
     {
-        $str = Str::of('Hello world');
+        $str = Str::from('Hello world');
         $upper = $str->toUppercase();
 
         $this->assertSame('Hello world', $str->toString(), 'Original string should remain unchanged');
@@ -37,19 +37,19 @@ final class StrTransformationTest extends TestCase
 
     public function testToLowercaseWithVariousUtf8(): void
     {
-        $str = Str::of('HÉLLÖ WÖRLD');
+        $str = Str::from('HÉLLÖ WÖRLD');
         $lower = $str->toLowercase();
         $this->assertSame('héllö wörld', $lower->toString());
 
-        $str2 = Str::of('РУССКИЙ ЯЗЫК'); // RUSSKIY YAZYK
+        $str2 = Str::from('РУССКИЙ ЯЗЫК'); // RUSSKIY YAZYK
         $lower2 = $str2->toLowercase();
         $this->assertSame('русский язык', $lower2->toString());
 
-        $str3 = Str::of('ΕΛΛΗΝΙΚΆ');
+        $str3 = Str::from('ΕΛΛΗΝΙΚΆ');
         $lower3 = $str3->toLowercase();
         $this->assertSame('ελληνικά', $lower3->toString());
 
-        $strTurkish = Str::of('İSTANBUL');
+        $strTurkish = Str::from('İSTANBUL');
         $lowerTurkish = $strTurkish->toLowercase();
         $expectedLower = \mb_strtolower($strTurkish->toString(), 'UTF-8');
         $this->assertSame($expectedLower, $lowerTurkish->toString());
@@ -57,15 +57,15 @@ final class StrTransformationTest extends TestCase
 
     public function testToUppercaseWithVariousUtf8(): void
     {
-        $str = Str::of('héllö wörld');
+        $str = Str::from('héllö wörld');
         $upper = $str->toUppercase();
         $this->assertSame('HÉLLÖ WÖRLD', $upper->toString());
 
-        $str2 = Str::of('русский язык'); // russkiy yazyk
+        $str2 = Str::from('русский язык'); // russkiy yazyk
         $upper2 = $str2->toUppercase();
         $this->assertSame('РУССКИЙ ЯЗЫК', $upper2->toString());
 
-        $str3 = Str::of('ελληνικά');
+        $str3 = Str::from('ελληνικά');
         $upper3 = $str3->toUppercase();
         $this->assertSame('ΕΛΛΗΝΙΚΆ', $upper3->toString());
     }
@@ -74,8 +74,8 @@ final class StrTransformationTest extends TestCase
     {
         // Test with composed vs precomposed characters
         // é can be represented as a single character (U+00E9) or as e + accent (U+0065 U+0301)
-        $composed = Str::of('Café'); // with precomposed é
-        $decomposed = Str::of("Cafe\xCC\x81"); // with e + combining accent
+        $composed = Str::from('Café'); // with precomposed é
+        $decomposed = Str::from("Cafe\xCC\x81"); // with e + combining accent
 
         // The two strings may be different internally depending on the implementation
         // but they should be visually equivalent
@@ -93,7 +93,7 @@ final class StrTransformationTest extends TestCase
 
     public function testTrim(): void
     {
-        $str = Str::of('  Hello World  ');
+        $str = Str::from('  Hello World  ');
         $trimmed = $str->trim();
 
         $this->assertSame('  Hello World  ', $str->toString(), 'Original string should remain unchanged');
@@ -102,7 +102,7 @@ final class StrTransformationTest extends TestCase
 
     public function testTrimStart(): void
     {
-        $str = Str::of('  Hello World  ');
+        $str = Str::from('  Hello World  ');
         $trimmed = $str->trimStart();
 
         $this->assertSame('Hello World  ', $trimmed->toString());
@@ -110,7 +110,7 @@ final class StrTransformationTest extends TestCase
 
     public function testTrimEnd(): void
     {
-        $str = Str::of('  Hello World  ');
+        $str = Str::from('  Hello World  ');
         $trimmed = $str->trimEnd();
 
         $this->assertSame('  Hello World', $trimmed->toString());
@@ -120,7 +120,7 @@ final class StrTransformationTest extends TestCase
     {
         // String with non-breaking spaces and other Unicode whitespace
         // Use actual Unicode characters instead of escape sequences
-        $str = Str::of(" \u{00A0} \u{2002} Hello World \u{2003} \u{2009} ");
+        $str = Str::from(" \u{00A0} \u{2002} Hello World \u{2003} \u{2009} ");
         $trimmed = $str->trim();
 
         $this->assertEquals('Hello World', $trimmed->toString());
@@ -136,7 +136,7 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalize(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
 
         // Normalize to composed form (NFC)
         $normalized = $str->normalize('NFC');
@@ -147,7 +147,7 @@ final class StrTransformationTest extends TestCase
 
     public function testEscapeUnicode(): void
     {
-        $str = Str::of('Hello é');
+        $str = Str::from('Hello é');
         $escaped = $str->escapeUnicode();
 
         // escapeUnicode escapes ALL characters to \u{XXXX}
@@ -161,7 +161,7 @@ final class StrTransformationTest extends TestCase
 
     public function testEscapeUnicodeWithEmoji(): void
     {
-        $str = Str::of('A😀');
+        $str = Str::from('A😀');
         $escaped = $str->escapeUnicode();
 
         $this->assertSame('\\u{41}\\u{1f600}', $escaped->toString());
@@ -169,7 +169,7 @@ final class StrTransformationTest extends TestCase
 
     public function testEscapeDebug(): void
     {
-        $str = Str::of('Hello é');
+        $str = Str::from('Hello é');
         $escaped = $str->escapeDebug();
 
         // escapeDebug keeps ASCII printable, escapes the rest
@@ -178,7 +178,7 @@ final class StrTransformationTest extends TestCase
 
     public function testEscapeDebugWithControlChars(): void
     {
-        $str = Str::of("Hello\tWorld\n");
+        $str = Str::from("Hello\tWorld\n");
         $escaped = $str->escapeDebug();
 
         $this->assertSame('Hello\\u{9}World\\u{a}', $escaped->toString());
@@ -186,7 +186,7 @@ final class StrTransformationTest extends TestCase
 
     public function testEscapeDebugWithEmoji(): void
     {
-        $str = Str::of('Café 😀');
+        $str = Str::from('Café 😀');
         $escaped = $str->escapeDebug();
 
         $this->assertSame('Caf\\u{e9} \\u{1f600}', $escaped->toString());
@@ -195,8 +195,8 @@ final class StrTransformationTest extends TestCase
     public function testNormalizeExtended(): void
     {
         // 1. Test with decomposed and composed characters (accented letters)
-        $composed = Str::of('café'); // é as a single character
-        $decomposed = Str::of("cafe\u{0301}"); // e + combining accent
+        $composed = Str::from('café'); // é as a single character
+        $decomposed = Str::from("cafe\u{0301}"); // e + combining accent
 
         // Verify that NFC composes the decomposed characters
         $nfcDecomposed = $decomposed->normalize('NFC')->unwrap();
@@ -211,8 +211,8 @@ final class StrTransformationTest extends TestCase
             'NFD should decompose composed characters');
 
         // 2. Test with ligatures and their equivalents (NFKC/NFKD)
-        $ligature = Str::of('ﬁ'); // U+FB01: LATIN SMALL LIGATURE FI
-        $separate = Str::of('fi'); // 'f' + 'i' separated
+        $ligature = Str::from('ﬁ'); // U+FB01: LATIN SMALL LIGATURE FI
+        $separate = Str::from('fi'); // 'f' + 'i' separated
 
         // NFKC should convert the ligature to separate characters
         $nfkcLigature = $ligature->normalize('NFKC')->unwrap();
@@ -220,27 +220,27 @@ final class StrTransformationTest extends TestCase
             'NFKC should convert ligatures to separate characters');
 
         // 3. Test with different symbols that have compatible equivalents
-        $fraction = Str::of('½'); // U+00BD: VULGAR FRACTION ONE HALF
+        $fraction = Str::from('½'); // U+00BD: VULGAR FRACTION ONE HALF
         $nfkcFraction = $fraction->normalize('NFKC')->unwrap();
         // Not exactly equal because implementations may vary, but should be different
         $this->assertNotSame($fraction->toString(), $nfkcFraction->toString(),
             'NFKC should transform fractions to compatible form');
 
         // 4. Test with special mathematical characters
-        $math = Str::of('ℕ'); // U+2115: DOUBLE-STRUCK CAPITAL N
+        $math = Str::from('ℕ'); // U+2115: DOUBLE-STRUCK CAPITAL N
         $nfkcMath = $math->normalize('NFKC')->unwrap();
         $this->assertSame('N', $nfkcMath->toString(),
             'NFKC should convert mathematical characters to their ASCII equivalents');
 
         // 5. Test with hangul characters (Korean)
-        $hangulComposed = Str::of('한');  // U+D55C: Korean syllable "han"
+        $hangulComposed = Str::from('한');  // U+D55C: Korean syllable "han"
         $hangulNfd = $hangulComposed->normalize('NFD')->unwrap();
         $hangulNfc = $hangulNfd->normalize('NFC')->unwrap();
         $this->assertSame($hangulComposed->toString(), $hangulNfc->toString(),
             'NFC should correctly recompose decomposed hangul characters');
 
         // 6. Test with emojis
-        $emoji = Str::of('👨‍👩‍👧'); // family emoji
+        $emoji = Str::from('👨‍👩‍👧'); // family emoji
         $emojiNfc = $emoji->normalize('NFC')->unwrap();
         $this->assertTrue($emojiNfc->isValidUtf8(),
             'Normalization of emojis must produce valid UTF-8');
@@ -252,13 +252,13 @@ final class StrTransformationTest extends TestCase
             'Normalization of an empty string should produce an empty string');
 
         // 8. Test with pure ASCII string (should be invariant)
-        $ascii = Str::of('Hello, world!');
+        $ascii = Str::from('Hello, world!');
         $asciiNfc = $ascii->normalize('NFC')->unwrap();
         $this->assertSame($ascii->toString(), $asciiNfc->toString(),
             'Normalization of a pure ASCII string should be invariant');
 
         // 9. Test with mixed multilingual strings
-        $mixed = Str::of('Café ñ Київ 东京 مرحبا');
+        $mixed = Str::from('Café ñ Київ 东京 مرحبا');
         $mixedNfc = $mixed->normalize('NFC')->unwrap();
         $this->assertTrue($mixedNfc->isValidUtf8(),
             'Normalization of a mixed multilingual string should produce valid UTF-8');
@@ -276,7 +276,7 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeComparison(): void
     {
-        $str = Str::of('café résumé');
+        $str = Str::from('café résumé');
 
         $nfc = $str->normalize('NFC')->unwrap();
         $nfd = $str->normalize('NFD')->unwrap();
@@ -305,8 +305,8 @@ final class StrTransformationTest extends TestCase
         $this->assertEquals(11, $nfcLen, 'NFC string should have 11 code points'); // the 3 "é" in composed form, so it's the same count as visual representation
         $this->assertEquals(14, $nfdLen, 'NFD string should have 14 code points'); // the 3 "é" in decomposed form (e + combining accent), so you have 3 more characters
 
-        $composedE = Str::of('é'); // precomposed character
-        $decomposedE = Str::of("e\u{0301}"); // e + combining accent
+        $composedE = Str::from('é'); // precomposed character
+        $decomposedE = Str::from("e\u{0301}"); // e + combining accent
 
         $composedNFC = $composedE->normalize('NFC')->unwrap();
         $decomposedNFC = $decomposedE->normalize('NFC')->unwrap();
@@ -316,8 +316,8 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeForComparisons(): void
     {
-        $str1 = Str::of('café'); // with precomposed character
-        $str2 = Str::of("cafe\u{0301}"); // with decomposed character
+        $str1 = Str::from('café'); // with precomposed character
+        $str2 = Str::from("cafe\u{0301}"); // with decomposed character
 
         // Verify they are different at the binary level
         $this->assertNotEquals($str1->bytes()->toArray(), $str2->bytes()->toArray(),
@@ -336,7 +336,7 @@ final class StrTransformationTest extends TestCase
 
     public function testPadStart(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $padded = $str->padStart(10, '-');
 
         $this->assertSame('Hello', $str->toString(), 'Original string should remain unchanged');
@@ -345,7 +345,7 @@ final class StrTransformationTest extends TestCase
 
     public function testPadStartWithSmallerTarget(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $padded = $str->padStart(3, '-');
 
         $this->assertSame('Hello', $padded->toString());
@@ -353,7 +353,7 @@ final class StrTransformationTest extends TestCase
 
     public function testPadStartWithMultiCharPad(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $padded = $str->padStart(10, 'ab');
 
         $this->assertSame('ababaHello', $padded->toString());
@@ -361,7 +361,7 @@ final class StrTransformationTest extends TestCase
 
     public function testPadStartWithUtf8(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $padded = $str->padStart(10, '😀');
 
         $this->assertStringStartsWith('😀', $padded->toString());
@@ -372,7 +372,7 @@ final class StrTransformationTest extends TestCase
 
     public function testPadEnd(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $padded = $str->padEnd(10, '-');
 
         $this->assertSame('Hello', $str->toString(), 'Original string should remain unchanged');
@@ -381,7 +381,7 @@ final class StrTransformationTest extends TestCase
 
     public function testPadEndWithSmallerTarget(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $padded = $str->padEnd(3, '-');
 
         $this->assertSame('Hello', $padded->toString());
@@ -389,7 +389,7 @@ final class StrTransformationTest extends TestCase
 
     public function testPadEndWithMultiCharPad(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $padded = $str->padEnd(10, 'ab');
 
         $this->assertSame('Helloababa', $padded->toString());
@@ -397,7 +397,7 @@ final class StrTransformationTest extends TestCase
 
     public function testRepeat(): void
     {
-        $str = Str::of('abc');
+        $str = Str::from('abc');
         $repeated = $str->repeat(3);
 
         $this->assertSame('abc', $str->toString(), 'Original string should remain unchanged');
@@ -406,7 +406,7 @@ final class StrTransformationTest extends TestCase
 
     public function testRepeatWithZeroCount(): void
     {
-        $str = Str::of('abc');
+        $str = Str::from('abc');
         $repeated = $str->repeat(0);
 
         $this->assertTrue($repeated->isEmpty());
@@ -414,7 +414,7 @@ final class StrTransformationTest extends TestCase
 
     public function testWrap(): void
     {
-        $str = Str::of('The quick brown fox jumps over the lazy dog');
+        $str = Str::from('The quick brown fox jumps over the lazy dog');
         $wrapped = $str->wrap(10);
 
         $lines = \preg_split('/\r?\n/', $wrapped->toString());
@@ -428,16 +428,16 @@ final class StrTransformationTest extends TestCase
 
     public function testWrapWithCustomBreak(): void
     {
-        $str = Str::of('The quick brown fox jumps over the lazy dog');
+        $str = Str::from('The quick brown fox jumps over the lazy dog');
         $wrapped = $str->wrap(10, '<br>');
 
         $this->assertSame('The quick<br>brown fox<br>jumps over<br>the lazy<br>dog', $wrapped->toString());
-        $this->assertSame('The quick|brown', Str::of('The quick brown')->wrap(10, Str::of('|'))->toString());
+        $this->assertSame('The quick|brown', Str::from('The quick brown')->wrap(10, Str::from('|'))->toString());
     }
 
     public function testStripPrefixWithMatch(): void
     {
-        $str = Str::of('HelloWorld');
+        $str = Str::from('HelloWorld');
         $stripped = $str->stripPrefix('Hello');
 
         $this->assertSame('HelloWorld', $str->toString(), 'Original string should remain unchanged');
@@ -446,7 +446,7 @@ final class StrTransformationTest extends TestCase
 
     public function testStripPrefixWithoutMatch(): void
     {
-        $str = Str::of('HelloWorld');
+        $str = Str::from('HelloWorld');
         $stripped = $str->stripPrefix('Hi');
 
         $this->assertSame('HelloWorld', $stripped->toString());
@@ -454,7 +454,7 @@ final class StrTransformationTest extends TestCase
 
     public function testStripPrefixWithUtf8(): void
     {
-        $str = Str::of('😀étudiant');
+        $str = Str::from('😀étudiant');
         $stripped = $str->stripPrefix('😀');
 
         $this->assertSame('étudiant', $stripped->toString());
@@ -462,7 +462,7 @@ final class StrTransformationTest extends TestCase
 
     public function testStripSuffixWithMatch(): void
     {
-        $str = Str::of('HelloWorld');
+        $str = Str::from('HelloWorld');
         $stripped = $str->stripSuffix('World');
 
         $this->assertSame('HelloWorld', $str->toString(), 'Original string should remain unchanged');
@@ -471,7 +471,7 @@ final class StrTransformationTest extends TestCase
 
     public function testStripSuffixWithoutMatch(): void
     {
-        $str = Str::of('HelloWorld');
+        $str = Str::from('HelloWorld');
         $stripped = $str->stripSuffix('Universe');
 
         $this->assertSame('HelloWorld', $stripped->toString());
@@ -479,7 +479,7 @@ final class StrTransformationTest extends TestCase
 
     public function testStripSuffixWithUtf8(): void
     {
-        $str = Str::of('maison😀');
+        $str = Str::from('maison😀');
         $stripped = $str->stripSuffix('😀');
 
         $this->assertSame('maison', $stripped->toString());

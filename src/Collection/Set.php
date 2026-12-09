@@ -47,7 +47,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
      */
     public static function of(mixed ...$values): self
     {
-        return new self(Map::ofKeys($values, true));
+        return new self(Map::fromKeys($values, true));
     }
 
     /**
@@ -185,7 +185,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
     public function map(callable $mapper): self
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return self::ofArray(\array_map($mapper, $this->toArray()));
+        return self::fromArray(\array_map($mapper, $this->toArray()));
     }
 
     /**
@@ -207,7 +207,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
             }
         }
 
-        return self::ofArray($values);
+        return self::fromArray($values);
     }
 
     /**
@@ -267,7 +267,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
             }
         }
 
-        return self::ofArray($values);
+        return self::fromArray($values);
     }
 
     /**
@@ -334,7 +334,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
     /** @return Sequence<T> */
     public function toSequence(): Sequence
     {
-        return Sequence::ofArray($this->toArray());
+        return Sequence::fromArray($this->toArray());
     }
 
     /**
@@ -343,8 +343,8 @@ final readonly class Set implements \Countable, \IteratorAggregate
      * @psalm-pure
      * @return Set<A>
      */
-    public static function ofArray(array $array): self
+    public static function fromArray(array $array): self
     {
-        return new self(Map::ofKeys($array, true));
+        return new self(Map::fromKeys($array, true));
     }
 }

@@ -50,7 +50,7 @@ final class File
      */
     public static function open(string | Path $path, OpenMode $mode = OpenMode::Read): Result
     {
-        $path = $path instanceof Path ? $path : Path::of($path);
+        $path = $path instanceof Path ? $path : Path::from($path);
         $pathStr = $path->toString();
 
         if (!\file_exists($pathStr)) {
@@ -90,7 +90,7 @@ final class File
      */
     public static function create(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::of($path);
+        $path = $path instanceof Path ? $path : Path::from($path);
         $pathStr = $path->toString();
 
         // x+b: exclusive create, read+write, binary
@@ -114,8 +114,8 @@ final class File
      */
     public static function copy(string | Path $source, string | Path $destination): Result
     {
-        $sourcePath = $source instanceof Path ? $source : Path::of($source);
-        $destPath = $destination instanceof Path ? $destination : Path::of($destination);
+        $sourcePath = $source instanceof Path ? $source : Path::from($source);
+        $destPath = $destination instanceof Path ? $destination : Path::from($destination);
         $sourceStr = $sourcePath->toString();
         $destStr = $destPath->toString();
 
@@ -141,8 +141,8 @@ final class File
      */
     public static function rename(string | Path $source, string | Path $dest): Result
     {
-        $sourcePath = $source instanceof Path ? $source : Path::of($source);
-        $destPath = $dest instanceof Path ? $dest : Path::of($dest);
+        $sourcePath = $source instanceof Path ? $source : Path::from($source);
+        $destPath = $dest instanceof Path ? $dest : Path::from($dest);
 
         if (!$sourcePath->exists()) {
             return Result::err(new FileNotFound(\sprintf('Source file does not exist: %s', $sourcePath->toString())));
@@ -172,7 +172,7 @@ final class File
     /** @return Result<Unit, RemoveFailed|PermissionDenied|InvalidFileType|FileNotFound> */
     public static function remove(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::of($path);
+        $path = $path instanceof Path ? $path : Path::from($path);
 
         if (!$path->exists()) {
             return Result::err(new FileNotFound(\sprintf('File does not exist: %s', $path)));
@@ -233,7 +233,7 @@ final class File
             return Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $pathStr)));
         }
 
-        return Result::ok(Str::of($content));
+        return Result::ok(Str::from($content));
     }
 
     /**
@@ -288,7 +288,7 @@ final class File
             return Result::err(new ReadFailed(\sprintf('Failed to read file: %s', $this->path->toString())));
         }
 
-        return Result::ok(Str::of($content));
+        return Result::ok(Str::from($content));
     }
 
     /**
@@ -312,7 +312,7 @@ final class File
             return Result::err(new ReadFailed(\sprintf('Failed to read line from: %s', $this->path->toString())));
         }
 
-        return Result::ok(Option::some(Str::of($line)));
+        return Result::ok(Option::some(Str::from($line)));
     }
 
     /**
@@ -328,7 +328,7 @@ final class File
             return Result::err(new ReadFailed(\sprintf('Failed to read chunk from: %s', $this->path->toString())));
         }
 
-        return Result::ok(Str::of($data));
+        return Result::ok(Str::from($data));
     }
 
     /**
@@ -360,7 +360,7 @@ final class File
             return Result::err(new ReadFailed(\sprintf('Failed to unpack bytes from: %s', $this->path->toString())));
         }
 
-        return Result::ok(Sequence::ofArray($bytes));
+        return Result::ok(Sequence::fromArray($bytes));
     }
 
     /**
@@ -457,7 +457,7 @@ final class File
     /** @return Result<Metadata, FileNotFound|InvalidMetadata> */
     public function metadata(): Result
     {
-        return Metadata::of($this->path);
+        return Metadata::read($this->path);
     }
 
     /**

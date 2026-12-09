@@ -48,7 +48,7 @@ use Opal\Io\IO;
 use Opal\Result\Result;
 use Opal\Type\Str;
 
-Str::of($input)
+Str::from($input)
     ->parseInt() // Result<int, ParseError>
     ->flatMap(fn(int $n) => $n > 0 && $n <= 65535
         ? Result::ok($n)
@@ -69,7 +69,7 @@ use Opal\Io\IO;
 use Opal\Type\Str;
 
 Sequence::of('redis://cache', 'pgsql://db', 'smtp://mail')
-    ->map(Str::of(...))
+    ->map(Str::from(...))
     ->find(fn(Str $dsn) => $dsn->startsWith('pgsql://'))            // Option<Str>
     ->map(fn(Str $dsn) => new DatabaseConnection($dsn->toString())) // Option<DatabaseConnection>
     ->match(
@@ -83,7 +83,7 @@ Collections are immutable: every operation returns a new one.
 ```php
 use Opal\Collection\Sequence;
 
-$users = Sequence::ofArray($allUsers);
+$users = Sequence::fromArray($allUsers);
 $emails = $users
     ->filter(fn(User $u) => $u->isActive())
     ->map(fn(User $u) => $u->email())

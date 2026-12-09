@@ -37,7 +37,7 @@ final class IOTest extends TestCase
     public function testPrintlnWithStrMessage(): void
     {
         $this->runInSubprocess(
-            'IO::println(Str::of("Hello Str"));',
+            'IO::println(Str::from("Hello Str"));',
             function(string $stdout): void {
                 $this->assertSame('Hello Str' . \PHP_EOL, $stdout);
             },

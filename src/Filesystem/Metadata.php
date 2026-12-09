@@ -30,9 +30,9 @@ final readonly class Metadata
      * @return Result<self, FileNotFound|InvalidMetadata>
      * @psalm-suppress ImpureFunctionCall
      */
-    public static function of(string | Path $path): Result
+    public static function read(string | Path $path): Result
     {
-        $path = $path instanceof Path ? $path : Path::of($path);
+        $path = $path instanceof Path ? $path : Path::from($path);
         $pathStr = $path->toString();
 
         $stat = @\lstat($pathStr);
@@ -48,12 +48,12 @@ final readonly class Metadata
         /** @psalm-suppress ArgumentTypeCoercion lstat() timestamps are always >= 0 */
         return Result::ok(new self(
             $path,
-            FileType::ofMode($stat['mode']),
-            Permissions::of($stat['mode'] & 07777),
+            FileType::fromMode($stat['mode']),
+            Permissions::from($stat['mode'] & 07777),
             $stat['size'],
-            SystemTime::ofTimestamp($stat['mtime']),
-            SystemTime::ofTimestamp($stat['atime']),
-            SystemTime::ofTimestamp($stat['ctime']),
+            SystemTime::fromTimestamp($stat['mtime']),
+            SystemTime::fromTimestamp($stat['atime']),
+            SystemTime::fromTimestamp($stat['ctime']),
         ));
     }
 

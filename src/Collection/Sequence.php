@@ -181,7 +181,7 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      * @return self<U>
      * @psalm-pure
      */
-    public static function ofArray(array $elements): self
+    public static function fromArray(array $elements): self
     {
         /** @var self<U> */
         return new self($elements);
@@ -697,6 +697,6 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /** @return Set<T> */
     public function toSet(): Set
     {
-        return Set::ofArray($this->collection);
+        return Set::fromArray($this->collection);
     }
 }

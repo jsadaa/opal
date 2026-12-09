@@ -31,8 +31,8 @@ final class LinkTest extends TestCase
 
     public function testHard(): void
     {
-        $sourcePath = Path::of($this->workspace . '/sourceFile.txt');
-        $linkPath = Path::of($this->workspace . '/hardlink.txt');
+        $sourcePath = Path::from($this->workspace . '/sourceFile.txt');
+        $linkPath = Path::from($this->workspace . '/hardlink.txt');
 
         $result = Link::hard($sourcePath, $linkPath);
 
@@ -46,8 +46,8 @@ final class LinkTest extends TestCase
 
     public function testHardToNonExistentFile(): void
     {
-        $sourcePath = Path::of($this->workspace . '/nonExistentFile.txt');
-        $linkPath = Path::of($this->workspace . '/hardlink.txt');
+        $sourcePath = Path::from($this->workspace . '/nonExistentFile.txt');
+        $linkPath = Path::from($this->workspace . '/hardlink.txt');
 
         $result = Link::hard($sourcePath, $linkPath);
 
@@ -57,8 +57,8 @@ final class LinkTest extends TestCase
 
     public function testSym(): void
     {
-        $sourcePath = Path::of($this->workspace . '/sourceFile.txt');
-        $linkPath = Path::of($this->workspace . '/softlink.txt');
+        $sourcePath = Path::from($this->workspace . '/sourceFile.txt');
+        $linkPath = Path::from($this->workspace . '/softlink.txt');
 
         $result = Link::sym($sourcePath, $linkPath);
 
@@ -117,8 +117,8 @@ final class LinkTest extends TestCase
 
     public function testSymWithExistingTarget(): void
     {
-        $sourcePath = Path::of($this->workspace . '/sourceFile.txt');
-        $linkPath = Path::of($this->workspace . '/targetDir/softlink.txt');
+        $sourcePath = Path::from($this->workspace . '/sourceFile.txt');
+        $linkPath = Path::from($this->workspace . '/targetDir/softlink.txt');
 
         $result = Link::sym($sourcePath, $linkPath);
         $this->assertTrue($result->isOk());
@@ -131,8 +131,8 @@ final class LinkTest extends TestCase
 
     public function testRead(): void
     {
-        $sourcePath = Path::of($this->workspace . '/sourceFile.txt');
-        $linkPath = Path::of($this->workspace . '/symlink.txt');
+        $sourcePath = Path::from($this->workspace . '/sourceFile.txt');
+        $linkPath = Path::from($this->workspace . '/symlink.txt');
 
         Link::sym($sourcePath, $linkPath);
 
@@ -144,7 +144,7 @@ final class LinkTest extends TestCase
 
     public function testReadForNonSymlink(): void
     {
-        $path = Path::of($this->workspace . '/sourceFile.txt');
+        $path = Path::from($this->workspace . '/sourceFile.txt');
         $result = Link::read($path);
 
         $this->assertTrue($result->isErr());

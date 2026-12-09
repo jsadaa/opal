@@ -202,18 +202,18 @@ class SetTest extends TestCase
         $this->assertEquals(3, $seq->size());
     }
 
-    public function testOfArray(): void
+    public function testFromArray(): void
     {
-        $set = Set::ofArray([1, 2, 2, 3]);
+        $set = Set::fromArray([1, 2, 2, 3]);
         $this->assertEquals(3, $set->size());
         $this->assertTrue($set->contains(1));
         $this->assertTrue($set->contains(2));
         $this->assertTrue($set->contains(3));
     }
 
-    public function testOfArrayEmpty(): void
+    public function testFromArrayEmpty(): void
     {
-        $set = Set::ofArray([]);
+        $set = Set::fromArray([]);
         $this->assertTrue($set->isEmpty());
     }
 

@@ -17,7 +17,7 @@ use Opal\Type\Str\Exception\UnknownEncoding;
 
 /**
  * Immutable UTF-8 string. Sizes and positions count code points, not grapheme clusters.
- * Str::of() neither validates nor converts: check with isValidUtf8(), convert with forceUtf8().
+ * Str::from() neither validates nor converts: check with isValidUtf8(), convert with forceUtf8().
  * Regex methods take a PCRE pattern with delimiters and add the u modifier when missing.
  * The is*() checks are false on an empty string, except isAscii().
  *
@@ -53,7 +53,7 @@ final readonly class Str implements \Stringable
     }
 
     /** @psalm-pure */
-    public static function of(
+    public static function from(
         string $value,
     ): self {
         return new self($value);
@@ -244,7 +244,7 @@ final readonly class Str implements \Stringable
         }
 
         /** @var Sequence<int> */
-        return Sequence::ofArray(\array_values($unpacked));
+        return Sequence::fromArray(\array_values($unpacked));
     }
 
     /**
@@ -262,7 +262,7 @@ final readonly class Str implements \Stringable
         $chars = \mb_str_split($this->value, 1, self::UTF8);
 
         /** @var Sequence<Char> */
-        return Sequence::ofArray($chars)->map(static fn(string $char) => Char::of($char));
+        return Sequence::fromArray($chars)->map(static fn(string $char) => Char::from($char));
     }
 
     /**
@@ -286,8 +286,8 @@ final readonly class Str implements \Stringable
         }
 
         /** @var Sequence<Str> */
-        return Sequence::ofArray($parts)->map(
-            static fn(string $part) => Str::of($part),
+        return Sequence::fromArray($parts)->map(
+            static fn(string $part) => Str::from($part),
         );
     }
 
@@ -323,15 +323,15 @@ final readonly class Str implements \Stringable
         $pattern = '/' . self::UNICODE_WHITESPACE . '+/u';
         $parts = \preg_split($pattern, $this->value, -1, \PREG_SPLIT_NO_EMPTY);
 
-        // preg_split() returns false on invalid UTF-8, which Str::of() lets through: same fallback as lines().
+        // preg_split() returns false on invalid UTF-8, which Str::from() lets through: same fallback as lines().
         if (!\is_array($parts)) {
             /** @var Sequence<Str> */
             return Sequence::new();
         }
 
         /** @var Sequence<Str> */
-        return Sequence::ofArray($parts)->map(
-            static fn(string $part) => Str::of($part),
+        return Sequence::fromArray($parts)->map(
+            static fn(string $part) => Str::from($part),
         );
     }
 
@@ -778,8 +778,8 @@ final readonly class Str implements \Stringable
             return Result::err(self::regexError());
         }
 
-        return Result::ok(Sequence::ofArray($matches[0])->map(
-            static fn(string $match) => Str::of($match),
+        return Result::ok(Sequence::fromArray($matches[0])->map(
+            static fn(string $match) => Str::from($match),
         ));
     }
 
@@ -825,17 +825,17 @@ final readonly class Str implements \Stringable
             $substring = \substr($this->value, 0, $byteOffset);
             $charOffset = \mb_strlen($substring, self::UTF8);
 
-            $offsets[] = Pair::of($charOffset, self::of($matchText));
+            $offsets[] = Pair::of($charOffset, self::from($matchText));
         }
 
-        return Result::ok(Sequence::ofArray($offsets));
+        return Result::ok(Sequence::fromArray($offsets));
     }
 
     /** @param callable(string): string $mapper */
     public function map(callable $mapper): self
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return self::of($mapper($this->value));
+        return self::from($mapper($this->value));
     }
 
     /**
@@ -965,7 +965,7 @@ final readonly class Str implements \Stringable
         }
 
         return Option::some(
-            Char::of(\mb_substr($this->value, $index, 1, self::UTF8)),
+            Char::from(\mb_substr($this->value, $index, 1, self::UTF8)),
         );
     }
 
@@ -1097,8 +1097,8 @@ final readonly class Str implements \Stringable
         }
 
         /** @var Sequence<Str> */
-        return Sequence::ofArray($lines)->map(
-            static fn(string $line) => Str::of($line),
+        return Sequence::fromArray($lines)->map(
+            static fn(string $line) => Str::from($line),
         );
     }
 
@@ -1162,7 +1162,7 @@ final readonly class Str implements \Stringable
      */
     public function forceUtf8(?string $sourceEncoding = null): Result
     {
-        return $this->encode($this->value, $sourceEncoding)->map(static fn(string $encoded) => Str::of($encoded));
+        return $this->encode($this->value, $sourceEncoding)->map(static fn(string $encoded) => Str::from($encoded));
     }
 
     /**

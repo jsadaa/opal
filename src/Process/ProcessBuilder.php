@@ -50,12 +50,12 @@ final readonly class ProcessBuilder
      *
      * @psalm-suppress ImpureFunctionCall
      */
-    public static function of(string | Str $command): self
+    public static function from(string | Str $command): self
     {
         return new self(
-            $command instanceof Str ? $command : Str::of($command),
+            $command instanceof Str ? $command : Str::from($command),
             Sequence::new(),
-            Path::of(\getcwd() ?: '/'),
+            Path::from(\getcwd() ?: '/'),
             Map::new(),
             ProcessStreams::defaults(),
             true,
@@ -66,7 +66,7 @@ final readonly class ProcessBuilder
     {
         return new self(
             $this->command,
-            $this->args->add($arg instanceof Str ? $arg : Str::of($arg)),
+            $this->args->add($arg instanceof Str ? $arg : Str::from($arg)),
             $this->workingDirectory,
             $this->environment,
             $this->streams,
@@ -80,7 +80,7 @@ final readonly class ProcessBuilder
         /** @psalm-suppress ImpureFunctionCall */
         $sequence = $args instanceof Sequence
             ? $args
-            : Sequence::of(...\array_map(static fn($a) => Str::of($a), $args));
+            : Sequence::of(...\array_map(static fn($a) => Str::from($a), $args));
 
         return new self(
             $this->command,
@@ -97,7 +97,7 @@ final readonly class ProcessBuilder
         return new self(
             $this->command,
             $this->args,
-            $path instanceof Path ? $path : Path::of($path),
+            $path instanceof Path ? $path : Path::from($path),
             $this->environment,
             $this->streams,
             $this->inheritEnv,
@@ -112,8 +112,8 @@ final readonly class ProcessBuilder
             $this->args,
             $this->workingDirectory,
             $this->environment->add(
-                $key instanceof Str ? $key : Str::of($key),
-                $value instanceof Str ? $value : Str::of($value),
+                $key instanceof Str ? $key : Str::from($key),
+                $value instanceof Str ? $value : Str::from($value),
             ),
             $this->streams,
             $this->inheritEnv,
@@ -249,7 +249,7 @@ final readonly class ProcessBuilder
         /** @var array<int, resource> $typedPipes */
         $typedPipes = $pipes;
 
-        return Result::ok(Process::ofHandle($handle, $typedPipes));
+        return Result::ok(Process::fromHandle($handle, $typedPipes));
     }
 
     /** @return array<int, string> */

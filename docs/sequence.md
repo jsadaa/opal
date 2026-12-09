@@ -9,7 +9,7 @@ The element type is checked by Psalm only, not at runtime: keep a Sequence to on
 | Method | Returns | Notes |
 | --- | --- | --- |
 | `Sequence::of(T ...$items)` | `Sequence<T>` | |
-| `Sequence::ofArray(array<T> $items)` | `Sequence<T>` | Drops the keys. Faster than `of(...$items)` on large arrays. |
+| `Sequence::fromArray(array<T> $items)` | `Sequence<T>` | Drops the keys. Faster than `of(...$items)` on large arrays. |
 | `Sequence::new()` | `Sequence<T>` | Empty. |
 
 ## Read
@@ -78,7 +78,7 @@ Filter, transform and deduplicate:
 ```php
 use Opal\Collection\Sequence;
 
-$emails = Sequence::ofArray($users)
+$emails = Sequence::fromArray($users)
     ->filter(fn(User $u) => $u->isActive())
     ->map(fn(User $u) => $u->email())
     ->unique()
@@ -88,7 +88,7 @@ $emails = Sequence::ofArray($users)
 Turn a missing element into an error:
 
 ```php
-$admin = Sequence::ofArray($users)
+$admin = Sequence::fromArray($users)
     ->find(fn(User $u) => $u->isAdmin())                 // Option<User>
     ->toResult(new \RuntimeException('No admin found')); // Result<User, RuntimeException>
 ```
@@ -96,7 +96,7 @@ $admin = Sequence::ofArray($users)
 Insert rows by batches of 500:
 
 ```php
-Sequence::ofArray($rows)
+Sequence::fromArray($rows)
     ->chunk(500)
     ->forEach(fn(Sequence $batch) => $db->insertMany($batch->toArray()));
 ```

@@ -31,7 +31,7 @@ Ask for a value and check it:
 use Opal\Result\Result;
 use Opal\Type\Str;
 
-$port = IO::readLine(Str::of('Port: '))
+$port = IO::readLine(Str::from('Port: '))
     ->flatMap(fn(Str $input) => $input->trim()->parseInt())
     ->flatMap(fn(int $n) => $n >= 1 && $n <= 65535
         ? Result::ok($n)
@@ -51,5 +51,5 @@ use Opal\Filesystem\File;
 
 $config = File::readString('/etc/app/config.json')
     ->inspectErr(fn(\Throwable $e) => IO::eprintln('Using defaults: {}', $e->getMessage()))
-    ->unwrapOr(Str::of('{}'));
+    ->unwrapOr(Str::from('{}'));
 ```

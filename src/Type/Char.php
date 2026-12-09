@@ -35,12 +35,12 @@ final readonly class Char
     }
 
     /**
-     * For a literal: throws unless $value is exactly one character. For input, use tryOf().
+     * For a literal: throws unless $value is exactly one character. For input, use tryFrom().
      *
      * @psalm-pure
      * @throws InvalidCharacter
      */
-    public static function of(string $value): self
+    public static function from(string $value): self
     {
         if (!self::isOneCharacter($value)) {
             throw new InvalidCharacter('Char must be a single character');
@@ -53,7 +53,7 @@ final readonly class Char
      * @return Result<Char, InvalidCharacter>
      * @psalm-pure
      */
-    public static function tryOf(string $value): Result
+    public static function tryFrom(string $value): Result
     {
         if (!self::isOneCharacter($value)) {
             return Result::err(new InvalidCharacter('Char must be a single character'));
@@ -66,7 +66,7 @@ final readonly class Char
      * @param int<0, 9> $digit
      * @psalm-pure
      */
-    public static function ofDigit(int $digit): self
+    public static function fromDigit(int $digit): self
     {
         return new self(\chr($digit + 48));
     }

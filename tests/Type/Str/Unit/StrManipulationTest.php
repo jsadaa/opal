@@ -11,8 +11,8 @@ final class StrManipulationTest extends TestCase
 {
     public function testInsertWithValidIndices(): void
     {
-        $str = Str::of('Hello');
-        $newStr = $str->insertAt(5, Str::of(' world'));
+        $str = Str::from('Hello');
+        $newStr = $str->insertAt(5, Str::from(' world'));
 
         $this->assertSame(
             'Hello',
@@ -31,7 +31,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTake(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $taken = $str->take(5);
 
         $this->assertSame(
@@ -44,7 +44,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTakeWithZeroLength(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $taken = $str->take(0);
 
         $this->assertTrue($taken->isEmpty());
@@ -52,7 +52,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTakeWithNegativeLengthReturnsUnchanged(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $taken = $str->take(-5);
 
         $this->assertSame('Hello World', $taken->toString());
@@ -60,7 +60,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTakeWithLengthGreaterThanString(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $taken = $str->take(10);
 
         $this->assertSame('Hello', $taken->toString());
@@ -68,7 +68,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTakeWithUtf8(): void
     {
-        $str = Str::of('H😀llo World');
+        $str = Str::from('H😀llo World');
         $taken = $str->take(3);
 
         $this->assertSame('H😀l', $taken->toString());
@@ -76,7 +76,7 @@ final class StrManipulationTest extends TestCase
 
     public function testDrop(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $dropped = $str->skip(6);
 
         $this->assertSame(
@@ -89,7 +89,7 @@ final class StrManipulationTest extends TestCase
 
     public function testDropWithZeroLength(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $dropped = $str->skip(0);
 
         $this->assertSame('Hello World', $dropped->toString());
@@ -97,7 +97,7 @@ final class StrManipulationTest extends TestCase
 
     public function testDropWithNegativeLength(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $dropped = $str->skip(-5);
 
         $this->assertSame('Hello World', $dropped->toString());
@@ -105,7 +105,7 @@ final class StrManipulationTest extends TestCase
 
     public function testDropWithLengthGreaterThanString(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $dropped = $str->skip(10);
 
         $this->assertTrue($dropped->isEmpty());
@@ -113,7 +113,7 @@ final class StrManipulationTest extends TestCase
 
     public function testDropWithUtf8(): void
     {
-        $str = Str::of('H😀llo World');
+        $str = Str::from('H😀llo World');
         $dropped = $str->skip(3);
 
         $this->assertSame('lo World', $dropped->toString());
@@ -121,8 +121,8 @@ final class StrManipulationTest extends TestCase
 
     public function testInsertWithUtf8(): void
     {
-        $str = Str::of('H😄llo');
-        $newStr = $str->insertAt(2, Str::of('X'));
+        $str = Str::from('H😄llo');
+        $newStr = $str->insertAt(2, Str::from('X'));
 
         $this->assertEquals(
             'H😄Xllo',
@@ -135,37 +135,37 @@ final class StrManipulationTest extends TestCase
 
     public function testInsertAtBeginning(): void
     {
-        $str = Str::of('World');
-        $newStr = $str->insertAt(0, Str::of('Hello '));
+        $str = Str::from('World');
+        $newStr = $str->insertAt(0, Str::from('Hello '));
 
         $this->assertSame('Hello World', $newStr->toString());
     }
 
     public function testInsertAtEnd(): void
     {
-        $str = Str::of('Hello');
-        $newStr = $str->insertAt(5, Str::of(' World'));
+        $str = Str::from('Hello');
+        $newStr = $str->insertAt(5, Str::from(' World'));
 
         $this->assertSame('Hello World', $newStr->toString());
     }
 
     public function testPush(): void
     {
-        $str = Str::of('Hello')->append(Str::of(' World'));
+        $str = Str::from('Hello')->append(Str::from(' World'));
 
         $this->assertSame('Hello World', $str->toString());
     }
 
     public function testPushWithUtf8(): void
     {
-        $str = Str::of('Hello')->append(Str::of(' W😄rld'));
+        $str = Str::from('Hello')->append(Str::from(' W😄rld'));
 
         $this->assertSame('Hello W😄rld', $str->toString());
     }
 
     public function testRemoveWithValidIndex(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $modifiedStr = $str->removeAt(1);
 
         $this->assertSame('Hllo', $modifiedStr->toString());
@@ -173,7 +173,7 @@ final class StrManipulationTest extends TestCase
 
     public function testRemoveWithUtf8(): void
     {
-        $str = Str::of('Héllo😄');
+        $str = Str::from('Héllo😄');
         $modifiedStr = $str->removeAt(1);
 
         $this->assertSame('Hllo😄', $modifiedStr->toString());
@@ -181,7 +181,7 @@ final class StrManipulationTest extends TestCase
 
     public function testRemoveMatches(): void
     {
-        $str = Str::of('Hello123World456');
+        $str = Str::from('Hello123World456');
         $newStr = $str->removeMatches("/\d+/")->unwrap();
 
         $this->assertSame(
@@ -194,7 +194,7 @@ final class StrManipulationTest extends TestCase
 
     public function testRemoveMatchesWithUtf8(): void
     {
-        $str = Str::of('Hello123World456😄');
+        $str = Str::from('Hello123World456😄');
         $newStr = $str->removeMatches("/\d+/")->unwrap();
 
         $this->assertSame('HelloWorld😄', $newStr->toString());
@@ -202,7 +202,7 @@ final class StrManipulationTest extends TestCase
 
     public function testRemoveMatchesWithNoMatches(): void
     {
-        $str = Str::of('HelloWorld');
+        $str = Str::from('HelloWorld');
         $newStr = $str->removeMatches("/\d+/")->unwrap();
 
         $this->assertSame('HelloWorld', $newStr->toString());
@@ -210,7 +210,7 @@ final class StrManipulationTest extends TestCase
 
     public function testRemoveMatchesWithNonMatchingPattern(): void
     {
-        $str = Str::of('HelloWorld');
+        $str = Str::from('HelloWorld');
 
         $newStr = $str->removeMatches('/zzzz/')->unwrap();
 
@@ -219,7 +219,7 @@ final class StrManipulationTest extends TestCase
 
     public function testRemoveMatchesWithInvalidPattern(): void
     {
-        $str = Str::of('HelloWorld');
+        $str = Str::from('HelloWorld');
 
         $result = $str->removeMatches('/invalid[/');
 
@@ -229,7 +229,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTruncate(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $truncated = $str->truncate(5);
 
         $this->assertSame(
@@ -242,7 +242,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTruncateWithEqualLength(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $truncated = $str->truncate(5);
 
         $this->assertSame('Hello', $truncated->toString());
@@ -250,7 +250,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTruncateWithGreaterLength(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $truncated = $str->truncate(10);
 
         $this->assertSame('Hello', $truncated->toString());
@@ -258,7 +258,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTruncateWithZeroLength(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $truncated = $str->truncate(0);
 
         $this->assertSame('', $truncated->toString());
@@ -266,7 +266,7 @@ final class StrManipulationTest extends TestCase
 
     public function testTruncateWithNegativeLengthReturnsUnchanged(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $truncated = $str->truncate(-1);
 
         $this->assertSame('Hello', $truncated->toString());
@@ -274,8 +274,8 @@ final class StrManipulationTest extends TestCase
 
     public function testReplace(): void
     {
-        $str = Str::of('Hello World');
-        $replaced = $str->replace(Str::of('World'), Str::of('PHP'));
+        $str = Str::from('Hello World');
+        $replaced = $str->replace(Str::from('World'), Str::from('PHP'));
 
         $this->assertSame(
             'Hello World',
@@ -287,31 +287,31 @@ final class StrManipulationTest extends TestCase
 
     public function testReplaceWithMultipleOccurrences(): void
     {
-        $str = Str::of('Hello World Hello');
-        $replaced = $str->replace(Str::of('Hello'), Str::of('Hi'));
+        $str = Str::from('Hello World Hello');
+        $replaced = $str->replace(Str::from('Hello'), Str::from('Hi'));
 
         $this->assertSame('Hi World Hi', $replaced->toString());
     }
 
     public function testReplaceWithUtf8(): void
     {
-        $str = Str::of('H😀llo W😀rld');
-        $replaced = $str->replace(Str::of('😀'), Str::of('e'));
+        $str = Str::from('H😀llo W😀rld');
+        $replaced = $str->replace(Str::from('😀'), Str::from('e'));
 
         $this->assertSame('Hello Werld', $replaced->toString());
     }
 
     public function testReplaceWithNonExistentSearch(): void
     {
-        $str = Str::of('Hello World');
-        $replaced = $str->replace(Str::of('Goodbye'), Str::of('Hi'));
+        $str = Str::from('Hello World');
+        $replaced = $str->replace(Str::from('Goodbye'), Str::from('Hi'));
 
         $this->assertSame('Hello World', $replaced->toString());
     }
 
     public function testReplaceRegex(): void
     {
-        $str = Str::of('Hello 123 World 456');
+        $str = Str::from('Hello 123 World 456');
         $result = $str->replaceRegex('/\d+/', 'X');
 
         $this->assertTrue($result->isOk());
@@ -320,7 +320,7 @@ final class StrManipulationTest extends TestCase
 
     public function testReplaceRegexWithUtf8(): void
     {
-        $str = Str::of('été 2024 automne 2025');
+        $str = Str::from('été 2024 automne 2025');
         $result = $str->replaceRegex('/\d+/', 'XXXX');
 
         $this->assertTrue($result->isOk());
@@ -329,7 +329,7 @@ final class StrManipulationTest extends TestCase
 
     public function testReplaceRegexWithUtf8ModifierAlreadyPresent(): void
     {
-        $str = Str::of('Hello World');
+        $str = Str::from('Hello World');
         $result = $str->replaceRegex('/World/u', 'PHP');
 
         $this->assertTrue($result->isOk());
@@ -338,7 +338,7 @@ final class StrManipulationTest extends TestCase
 
     public function testReplaceRegexWithInvalidPattern(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $result = $str->replaceRegex('/invalid[/', 'X');
 
         $this->assertTrue($result->isErr());
@@ -348,7 +348,7 @@ final class StrManipulationTest extends TestCase
     public function testReplaceRegexWithPatternEndingInU(): void
     {
         // Pattern content ending in 'u' should not prevent modifier addition
-        $str = Str::of('colour flavor');
+        $str = Str::from('colour flavor');
         $result = $str->replaceRegex('/colou/', 'colo');
 
         $this->assertTrue($result->isOk());
@@ -357,8 +357,8 @@ final class StrManipulationTest extends TestCase
 
     public function testReplaceRange(): void
     {
-        $str = Str::of('Hello World');
-        $replaced = $str->replaceRange(6, 5, Str::of('PHP'));
+        $str = Str::from('Hello World');
+        $replaced = $str->replaceRange(6, 5, Str::from('PHP'));
 
         $this->assertSame(
             'Hello World',
@@ -370,8 +370,8 @@ final class StrManipulationTest extends TestCase
 
     public function testReplaceRangeWithUtf8(): void
     {
-        $str = Str::of('H😀llo W😀rld');
-        $replaced = $str->replaceRange(1, 2, Str::of('i'));
+        $str = Str::from('H😀llo W😀rld');
+        $replaced = $str->replaceRange(1, 2, Str::from('i'));
 
         $this->assertStringStartsWith('Hi', $replaced->toString());
         $this->assertSame('Hilo W😀rld', $replaced->toString());
@@ -380,7 +380,7 @@ final class StrManipulationTest extends TestCase
 
     public function testClear(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $cleared = $str->clear();
 
         $this->assertSame(
@@ -402,8 +402,8 @@ final class StrManipulationTest extends TestCase
 
     public function testAppend(): void
     {
-        $str = Str::of('Hello');
-        $appended = $str->append(Str::of(' World'));
+        $str = Str::from('Hello');
+        $appended = $str->append(Str::from(' World'));
 
         $this->assertSame(
             'Hello',
@@ -411,21 +411,21 @@ final class StrManipulationTest extends TestCase
             'Original string should remain unchanged',
         );
         $this->assertSame('Hello World', $appended->toString());
-        $this->assertSame($str->chars()->size() + Str::of(' World')->chars()->size(), $appended->chars()->size());
+        $this->assertSame($str->chars()->size() + Str::from(' World')->chars()->size(), $appended->chars()->size());
     }
 
     public function testAppendWithUtf8(): void
     {
-        $str = Str::of('Hello');
-        $appended = $str->append(Str::of(' W😄rld'));
+        $str = Str::from('Hello');
+        $appended = $str->append(Str::from(' W😄rld'));
 
         $this->assertSame('Hello W😄rld', $appended->toString());
-        $this->assertSame($str->chars()->size() + Str::of(' W😄rld')->chars()->size(), $appended->chars()->size());
+        $this->assertSame($str->chars()->size() + Str::from(' W😄rld')->chars()->size(), $appended->chars()->size());
     }
 
     public function testAppendEmptyString(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $appended = $str->append(Str::new());
 
         $this->assertSame('Hello', $appended->toString());
@@ -435,16 +435,16 @@ final class StrManipulationTest extends TestCase
     public function testAppendToEmptyString(): void
     {
         $str = Str::new();
-        $appended = $str->append(Str::of('Hello'));
+        $appended = $str->append(Str::from('Hello'));
 
         $this->assertSame('Hello', $appended->toString());
-        $this->assertSame(Str::of('Hello')->chars()->size(), $appended->chars()->size());
+        $this->assertSame(Str::from('Hello')->chars()->size(), $appended->chars()->size());
     }
 
     public function testPrepend(): void
     {
-        $str = Str::of('World');
-        $prepended = $str->prepend(Str::of('Hello '));
+        $str = Str::from('World');
+        $prepended = $str->prepend(Str::from('Hello '));
 
         $this->assertSame(
             'World',
@@ -452,21 +452,21 @@ final class StrManipulationTest extends TestCase
             'Original string should remain unchanged',
         );
         $this->assertSame('Hello World', $prepended->toString());
-        $this->assertSame($str->chars()->size() + Str::of('Hello ')->chars()->size(), $prepended->chars()->size());
+        $this->assertSame($str->chars()->size() + Str::from('Hello ')->chars()->size(), $prepended->chars()->size());
     }
 
     public function testPrependWithUtf8(): void
     {
-        $str = Str::of('World');
-        $prepended = $str->prepend(Str::of('H😄llo '));
+        $str = Str::from('World');
+        $prepended = $str->prepend(Str::from('H😄llo '));
 
         $this->assertSame('H😄llo World', $prepended->toString());
-        $this->assertSame($str->chars()->size() + Str::of('H😄llo ')->chars()->size(), $prepended->chars()->size());
+        $this->assertSame($str->chars()->size() + Str::from('H😄llo ')->chars()->size(), $prepended->chars()->size());
     }
 
     public function testPrependEmptyString(): void
     {
-        $str = Str::of('World');
+        $str = Str::from('World');
         $prepended = $str->prepend(Str::new());
 
         $this->assertSame('World', $prepended->toString());
@@ -476,9 +476,9 @@ final class StrManipulationTest extends TestCase
     public function testPrependToEmptyString(): void
     {
         $str = Str::new();
-        $prepended = $str->prepend(Str::of('Hello'));
+        $prepended = $str->prepend(Str::from('Hello'));
 
         $this->assertSame('Hello', $prepended->toString());
-        $this->assertSame(Str::of('Hello')->chars()->size(), $prepended->chars()->size());
+        $this->assertSame(Str::from('Hello')->chars()->size(), $prepended->chars()->size());
     }
 }

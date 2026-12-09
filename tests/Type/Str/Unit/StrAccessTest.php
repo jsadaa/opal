@@ -13,7 +13,7 @@ final class StrAccessTest extends TestCase
 {
     public function testGetValidIndices(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $substr = $str->getRange(0, 2);
 
         $this->assertTrue($substr->isSome());
@@ -24,7 +24,7 @@ final class StrAccessTest extends TestCase
 
     public function testGetUtf8String(): void
     {
-        $str = Str::of('Héllö');
+        $str = Str::from('Héllö');
         $substr = $str->getRange(0, 3);
 
         $this->assertTrue($substr->isSome());
@@ -34,7 +34,7 @@ final class StrAccessTest extends TestCase
 
     public function testGetComplexUtf8(): void
     {
-        $str = Str::of('Hello 🌍 你好 مرحبا');
+        $str = Str::from('Hello 🌍 你好 مرحبا');
         $substr = $str->getRange(6, 1);
 
         $this->assertTrue($substr->isSome());
@@ -49,7 +49,7 @@ final class StrAccessTest extends TestCase
 
     public function testGetOutOfBoundsIndices(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
 
         $substr1 = $str->getRange(10, 2);
         $this->assertTrue(
@@ -59,7 +59,7 @@ final class StrAccessTest extends TestCase
 
         $substr2 = $str->getRange(3, 10);
         $this->assertTrue($substr2->isSome());
-        $this->assertEquals(Str::of('lo'), $substr2->unwrapOr(Str::of('')));
+        $this->assertEquals(Str::from('lo'), $substr2->unwrapOr(Str::from('')));
 
         $substr3 = $str->getRange(-1, 2);
         $this->assertTrue(
@@ -76,7 +76,7 @@ final class StrAccessTest extends TestCase
 
     public function testGetEdgeCase(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $substr = $str->getRange(2, 3);
 
         $this->assertTrue($substr->isSome());
@@ -94,7 +94,7 @@ final class StrAccessTest extends TestCase
 
     public function testFindAsciiSubstring(): void
     {
-        $str = Str::of('Hello world');
+        $str = Str::from('Hello world');
         $position = $str->find('world');
 
         $this->assertTrue($position->isSome());
@@ -103,7 +103,7 @@ final class StrAccessTest extends TestCase
 
     public function testFindUtf8Substring(): void
     {
-        $str = Str::of('Héllö wörld');
+        $str = Str::from('Héllö wörld');
 
         $position = $str->find('ö');
 
@@ -113,7 +113,7 @@ final class StrAccessTest extends TestCase
 
     public function testFindNonExistentSubstring(): void
     {
-        $str = Str::of('Hello world');
+        $str = Str::from('Hello world');
         $position = $str->find('goodbye');
 
         $this->assertTrue($position->isNone());
@@ -121,7 +121,7 @@ final class StrAccessTest extends TestCase
 
     public function testFindEmptySubstring(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $position = $str->find('');
 
         $this->assertTrue($position->isSome());
@@ -138,7 +138,7 @@ final class StrAccessTest extends TestCase
 
     public function testChars(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $chars = $str->chars();
 
         $this->assertSame(5, $chars->size());
@@ -147,7 +147,7 @@ final class StrAccessTest extends TestCase
 
     public function testCharsWithUtf8(): void
     {
-        $str = Str::of('Héllö');
+        $str = Str::from('Héllö');
         $chars = $str->chars();
 
         $this->assertSame(5, $chars->size());
@@ -156,7 +156,7 @@ final class StrAccessTest extends TestCase
 
     public function testCharsWithEmoji(): void
     {
-        $str = Str::of('Hello😀');
+        $str = Str::from('Hello😀');
         $chars = $str->chars();
 
         $this->assertSame(6, $chars->size());
@@ -173,7 +173,7 @@ final class StrAccessTest extends TestCase
 
     public function testBytes(): void
     {
-        $str = Str::of('AB');
+        $str = Str::from('AB');
         $bytes = $str->bytes();
 
         $this->assertSame(2, $bytes->size());
@@ -182,7 +182,7 @@ final class StrAccessTest extends TestCase
 
     public function testBytesWithUtf8(): void
     {
-        $str = Str::of('é');
+        $str = Str::from('é');
         $bytes = $str->bytes();
 
         // UTF-8 representation of é is 2 bytes (195, 169)
@@ -200,7 +200,7 @@ final class StrAccessTest extends TestCase
 
     public function testLines(): void
     {
-        $str = Str::of("Line 1\nLine 2\nLine 3");
+        $str = Str::from("Line 1\nLine 2\nLine 3");
         $lines = $str->lines();
 
         $this->assertSame(3, $lines->size());
@@ -220,7 +220,7 @@ final class StrAccessTest extends TestCase
 
     public function testMatches(): void
     {
-        $str = Str::of('apple banana cherry apple');
+        $str = Str::from('apple banana cherry apple');
         $matches = $str->matches("/a\w+/u")->unwrap();
 
         $this->assertEquals(3, $matches->size());
@@ -229,7 +229,7 @@ final class StrAccessTest extends TestCase
 
     public function testMatchesWithBracketDelimitersKeepsModifiers(): void
     {
-        $str = Str::of('ABC');
+        $str = Str::from('ABC');
 
         foreach (['{b}i', '(b)i', '[b]i', '<b>i'] as $pattern) {
             $this->assertSame(['B'], $str->matches($pattern)->unwrap()->map(static fn(Str $match) => $match->toString())->toArray(), $pattern);
@@ -238,7 +238,7 @@ final class StrAccessTest extends TestCase
 
     public function testMatchesNoMatches(): void
     {
-        $str = Str::of('apple banana cherry');
+        $str = Str::from('apple banana cherry');
         $matches = $str->matches("/z\w+/u")->unwrap();
 
         $this->assertTrue($matches->isEmpty());
@@ -247,7 +247,7 @@ final class StrAccessTest extends TestCase
     public function testMatchesWithInvalidPatternReturnsRegexError(): void
     {
         foreach (['apple', ''] as $subject) {
-            $result = Str::of($subject)->matches('/invalid[/');
+            $result = Str::from($subject)->matches('/invalid[/');
 
             $this->assertInstanceOf(RegexError::class, $result->unwrapErr(), "subject '$subject'");
             $this->assertStringStartsWith('Compilation failed: missing terminating ]', $result->unwrapErr()->getMessage());
@@ -256,13 +256,13 @@ final class StrAccessTest extends TestCase
 
     public function testMatchesWithRealUtf8(): void
     {
-        $str = Str::of('été automne hiver été');
+        $str = Str::from('été automne hiver été');
         $matches = $str->matches("/é\w+/u")->unwrap();
 
         $this->assertSame(2, $matches->size());
         $this->assertSame(['été', 'été'], $matches->map(static fn(Str $match) => $match->toString())->toArray());
 
-        $str2 = Str::of('😄 hello 😁 world 😀');
+        $str2 = Str::from('😄 hello 😁 world 😀');
         $matches2 = $str2->matches('/😄|😁|😀/u')->unwrap()->map(static fn(Str $match) => $match->toString());
 
         $this->assertSame(3, $matches2->size());
@@ -270,7 +270,7 @@ final class StrAccessTest extends TestCase
         $this->assertContains('😁', $matches2->toArray());
         $this->assertContains('😀', $matches2->toArray());
 
-        $str3 = Str::of('Hello مرحبا world');
+        $str3 = Str::from('Hello مرحبا world');
         $matches3 = $str3->matches("/م\w+/u")->unwrap()->map(static fn(Str $match) => $match->toString());
 
         $this->assertSame(1, $matches3->size());
@@ -279,7 +279,7 @@ final class StrAccessTest extends TestCase
 
     public function testMatchIndices(): void
     {
-        $str = Str::of('apple orange banana apple');
+        $str = Str::from('apple orange banana apple');
         $indices = $str->matchIndices("/a\w+e/")->unwrap();
 
         $this->assertGreaterThan(0, $indices->size());
@@ -292,7 +292,7 @@ final class StrAccessTest extends TestCase
     public function testMatchIndicesWithInvalidPatternReturnsRegexError(): void
     {
         foreach (['apple', ''] as $subject) {
-            $result = Str::of($subject)->matchIndices('/invalid[/');
+            $result = Str::from($subject)->matchIndices('/invalid[/');
 
             $this->assertInstanceOf(RegexError::class, $result->unwrapErr(), "subject '$subject'");
             $this->assertStringStartsWith('Compilation failed: missing terminating ]', $result->unwrapErr()->getMessage());
@@ -301,7 +301,7 @@ final class StrAccessTest extends TestCase
 
     public function testMatchIndicesWithComplexUtf8(): void
     {
-        $str = Str::of('Hello 😄 world 😁 test 😀');
+        $str = Str::from('Hello 😄 world 😁 test 😀');
         $indices = $str->matchIndices('/😄|😁|😀/u')->unwrap();
 
         $this->assertSame(3, $indices->size());
@@ -314,7 +314,7 @@ final class StrAccessTest extends TestCase
             $indices->get(2)->unwrap()->first(),
         );
 
-        $str2 = Str::of('en English, zh 中文, ar العربية, ru Русский');
+        $str2 = Str::from('en English, zh 中文, ar العربية, ru Русский');
         $indices2 = $str2->matchIndices("/[\p{Han}\p{Arabic}\p{Cyrillic}]+/u")->unwrap();
 
         $this->assertSame(3, $indices2->size());

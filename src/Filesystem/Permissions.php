@@ -16,7 +16,7 @@ final readonly class Permissions
     ) {}
 
     /** @psalm-pure */
-    public static function of(int $mode = 0644): self
+    public static function from(int $mode = 0644): self
     {
         return new self($mode);
     }

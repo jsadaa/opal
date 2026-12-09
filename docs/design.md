@@ -13,11 +13,13 @@ Why the library looks the way it does. The module docs describe the API.
 
 Value types (`Str`, `Integer`, `Sequence`, `Map`, `Set`, `Pair`…):
 
-- `of(...)` is the main constructor;
-- `new()` builds an empty instance (`Sequence::new()`, `Map::new()`, `Set::new()`);
-- `ofArray(...)` builds a collection from an existing array, faster than `of(...$array)` on large arrays.
+- `of(...)` takes the elements or components: `Sequence::of(1, 2, 3)`, `Map::of($key, $value)`, `Pair::of($first, $second)`;
+- `from(...)` converts one source: `Str::from('abc')`, `Integer::from(42)`, `Path::from('/tmp')`; `from*()` names the source: `Sequence::fromArray()`, `Char::fromDigit()`, `SystemTime::fromTimestamp()`;
+- `new()` builds an empty instance (`Sequence::new()`, `Map::new()`, `Set::new()`).
 
-Resource wrappers (`File`, `Directory`, `Link`, `Process`, `Command`…) use verbs instead (`File::open()`, `File::create()`, `File::withOpen()`, `Directory::create()`…), because creating them does I/O and can fail.
+`Sequence::of($array)` gives a Sequence of one element, the array. `Sequence::fromArray($array)` converts it, faster than `of(...$array)` on large arrays.
+
+Resource wrappers (`File`, `Directory`, `Link`, `Process`, `Command`…) use verbs instead (`File::open()`, `File::create()`, `File::withOpen()`, `Directory::create()`…), because creating them does I/O and can fail. So does `Metadata::read()`, which calls `lstat()`.
 
 ## Throw or return a Result
 
@@ -37,21 +39,21 @@ The question to ask: can the caller expect this failure and recover at runtime? 
 - [`Str`](./str.md) is the main wrapper: Opal uses it for all the text it returns, for UTF-8 safety and chainable operations. Its `size()` and `byteSize()` return a native `int`.
 - [`Integer`](./integer.md) and [`Double`](./double.md) are opt-in math toolboxes for checked arithmetic, logarithms, trigonometry or bit operations. No module forces them on you.
 - Module APIs ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) return a native `int` or `float` for sizes, counts, timestamps and PIDs.
-- To cross over: `Integer::of($n)` in, `toInt()` out. `Str::parseInt()` and `Str::parseFloat()` return native values; map them with `Integer::of(...)` or `Double::of(...)` when you need the toolbox.
+- To cross over: `Integer::from($n)` in, `toInt()` out. `Str::parseInt()` and `Str::parseFloat()` return native values; map them with `Integer::from(...)` or `Double::from(...)` when you need the toolbox.
 
 ```php
 $seq->size();      // int
 $time->seconds();  // int
 $metadata->size(); // int
 
-Integer::of(100)
+Integer::from(100)
     ->div(3)                                 // Ok(Integer(33))
     ->flatMap(fn(Integer $n) => $n->div(2)); // Ok(Integer(16))
 
-Str::of('42')->parseInt(); // Ok(42)
-Str::of('42')
+Str::from('42')->parseInt(); // Ok(42)
+Str::from('42')
     ->parseInt()
-    ->map(Integer::of(...)); // Ok(Integer(42))
+    ->map(Integer::from(...)); // Ok(Integer(42))
 ```
 
 ## Composing Option and Result
@@ -90,7 +92,7 @@ $settings = File::readString('/app/config.json') // Result<Str, FileNotFound|…
         ? Result::ok($c)
         : Result::err(new ConfigError('Missing port')),
     )
-    ->map(fn(array $c) => AppConfig::of($c))
+    ->map(fn(array $c) => AppConfig::from($c))
     ->inspectErr(fn(\Throwable $e) => IO::eprintln($e->getMessage()));
 
 $profile = $users

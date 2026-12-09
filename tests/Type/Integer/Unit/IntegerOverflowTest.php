@@ -13,8 +13,8 @@ final class IntegerOverflowTest extends TestCase
 {
     public function testCheckedAdd(): void
     {
-        $a = Integer::of(5);
-        $b = Integer::of(3);
+        $a = Integer::from(5);
+        $b = Integer::from(3);
 
         $result = $a->checkedAdd($b);
 
@@ -24,8 +24,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testCheckedAddWithMaxInt(): void
     {
-        $max = Integer::of(\PHP_INT_MAX);
-        $one = Integer::of(1);
+        $max = Integer::from(\PHP_INT_MAX);
+        $one = Integer::from(1);
 
         $result = $max->checkedAdd($one);
 
@@ -35,8 +35,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testCheckedSub(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(7);
+        $a = Integer::from(10);
+        $b = Integer::from(7);
 
         $result = $a->checkedSub($b);
 
@@ -46,8 +46,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testCheckedSubWithMinInt(): void
     {
-        $min = Integer::of(\PHP_INT_MIN);
-        $one = Integer::of(1);
+        $min = Integer::from(\PHP_INT_MIN);
+        $one = Integer::from(1);
 
         $result = $min->checkedSub($one);
 
@@ -57,8 +57,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testCheckedMul(): void
     {
-        $a = Integer::of(5);
-        $b = Integer::of(4);
+        $a = Integer::from(5);
+        $b = Integer::from(4);
 
         $result = $a->checkedMul($b);
 
@@ -69,7 +69,7 @@ final class IntegerOverflowTest extends TestCase
     public function testCheckedMulWithLargeValues(): void
     {
         // A value close to sqrt(PHP_INT_MAX)
-        $largeValue = Integer::of((int) \sqrt(\PHP_INT_MAX) + 1);
+        $largeValue = Integer::from((int) \sqrt(\PHP_INT_MAX) + 1);
 
         $result = $largeValue->checkedMul($largeValue);
 
@@ -79,8 +79,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testCheckedDiv(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(2);
+        $a = Integer::from(10);
+        $b = Integer::from(2);
 
         $result = $a->checkedDiv($b);
 
@@ -90,8 +90,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testCheckedDivByZero(): void
     {
-        $a = Integer::of(10);
-        $zero = Integer::of(0);
+        $a = Integer::from(10);
+        $zero = Integer::from(0);
 
         $result = $a->checkedDiv($zero);
 
@@ -102,8 +102,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingAdd(): void
     {
-        $a = Integer::of(5);
-        $b = Integer::of(3);
+        $a = Integer::from(5);
+        $b = Integer::from(3);
 
         $result = $a->saturatingAdd($b);
 
@@ -112,8 +112,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingAddWithMaxInt(): void
     {
-        $max = Integer::of(\PHP_INT_MAX);
-        $one = Integer::of(1);
+        $max = Integer::from(\PHP_INT_MAX);
+        $one = Integer::from(1);
 
         $result = $max->saturatingAdd($one);
 
@@ -122,8 +122,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingSub(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(7);
+        $a = Integer::from(10);
+        $b = Integer::from(7);
 
         $result = $a->saturatingSub($b);
 
@@ -132,8 +132,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingSubWithMinInt(): void
     {
-        $min = Integer::of(\PHP_INT_MIN);
-        $one = Integer::of(1);
+        $min = Integer::from(\PHP_INT_MIN);
+        $one = Integer::from(1);
 
         $result = $min->saturatingSub($one);
 
@@ -142,8 +142,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingMul(): void
     {
-        $a = Integer::of(5);
-        $b = Integer::of(4);
+        $a = Integer::from(5);
+        $b = Integer::from(4);
 
         $result = $a->saturatingMul($b);
 
@@ -153,7 +153,7 @@ final class IntegerOverflowTest extends TestCase
     public function testSaturatingMulWithLargeValues(): void
     {
         // A value close to sqrt(PHP_INT_MAX)
-        $largeValue = Integer::of((int) \sqrt(\PHP_INT_MAX) + 1);
+        $largeValue = Integer::from((int) \sqrt(\PHP_INT_MAX) + 1);
 
         $result = $largeValue->saturatingMul($largeValue);
 
@@ -162,8 +162,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingDiv(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(2);
+        $a = Integer::from(10);
+        $b = Integer::from(2);
 
         $result = $a->saturatingDiv($b);
 
@@ -173,8 +173,8 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingDivByZero(): void
     {
-        $a = Integer::of(10);
-        $zero = Integer::of(0);
+        $a = Integer::from(10);
+        $zero = Integer::from(0);
 
         $result = $a->saturatingDiv($zero);
 
@@ -185,7 +185,7 @@ final class IntegerOverflowTest extends TestCase
 
     public function testCheckedDivMinByMinusOne(): void
     {
-        $result = Integer::of(\PHP_INT_MIN)->checkedDiv(-1);
+        $result = Integer::from(\PHP_INT_MIN)->checkedDiv(-1);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
@@ -193,36 +193,36 @@ final class IntegerOverflowTest extends TestCase
 
     public function testSaturatingDivMinByMinusOne(): void
     {
-        $result = Integer::of(\PHP_INT_MIN)->saturatingDiv(-1);
+        $result = Integer::from(\PHP_INT_MIN)->saturatingDiv(-1);
 
         $this->assertSame(\PHP_INT_MAX, $result->unwrap()->toInt());
     }
 
     public function testPowOverflow(): void
     {
-        $result = Integer::of(10)->pow(30);
+        $result = Integer::from(10)->pow(30);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
-        $this->assertTrue(Integer::of(2)->pow(63)->isErr());
+        $this->assertTrue(Integer::from(2)->pow(63)->isErr());
     }
 
     public function testPowAtIntegerBounds(): void
     {
-        $this->assertSame(1 << 62, Integer::of(2)->pow(62)->unwrap()->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::of(-2)->pow(63)->unwrap()->toInt());
+        $this->assertSame(1 << 62, Integer::from(2)->pow(62)->unwrap()->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::from(-2)->pow(63)->unwrap()->toInt());
     }
 
     public function testAddSubMulWrapInTwosComplement(): void
     {
-        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MAX)->add(1)->toInt());
-        $this->assertSame(-2, Integer::of(\PHP_INT_MAX)->add(\PHP_INT_MAX)->toInt());
-        $this->assertSame(0, Integer::of(\PHP_INT_MIN)->add(\PHP_INT_MIN)->toInt());
-        $this->assertSame(\PHP_INT_MAX, Integer::of(\PHP_INT_MIN)->sub(1)->toInt());
-        $this->assertSame(-1, Integer::of(\PHP_INT_MAX)->sub(\PHP_INT_MIN)->toInt());
-        $this->assertSame(\PHP_INT_MAX - 2, Integer::of(\PHP_INT_MAX)->mul(3)->toInt());
-        $this->assertSame(1, Integer::of(\PHP_INT_MAX)->mul(\PHP_INT_MAX)->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::of(\PHP_INT_MIN)->mul(-1)->toInt());
-        $this->assertSame(-6, Integer::of(2)->mul(-3)->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MAX)->add(1)->toInt());
+        $this->assertSame(-2, Integer::from(\PHP_INT_MAX)->add(\PHP_INT_MAX)->toInt());
+        $this->assertSame(0, Integer::from(\PHP_INT_MIN)->add(\PHP_INT_MIN)->toInt());
+        $this->assertSame(\PHP_INT_MAX, Integer::from(\PHP_INT_MIN)->sub(1)->toInt());
+        $this->assertSame(-1, Integer::from(\PHP_INT_MAX)->sub(\PHP_INT_MIN)->toInt());
+        $this->assertSame(\PHP_INT_MAX - 2, Integer::from(\PHP_INT_MAX)->mul(3)->toInt());
+        $this->assertSame(1, Integer::from(\PHP_INT_MAX)->mul(\PHP_INT_MAX)->toInt());
+        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MIN)->mul(-1)->toInt());
+        $this->assertSame(-6, Integer::from(2)->mul(-3)->toInt());
     }
 }

@@ -42,13 +42,13 @@ final readonly class Status
      * @param resource $resource
      * @internal
      */
-    public static function of(
+    public static function from(
         $resource,
     ): self {
         $status = \proc_get_status($resource);
 
         return new self(
-            Str::of($status['command']),
+            Str::from($status['command']),
             $status['pid'],
             $status['running'],
             $status['signaled'],
@@ -73,10 +73,10 @@ final readonly class Status
      *     stopSignal: int
      * } $data
      */
-    public static function ofArray(array $data): self
+    public static function fromArray(array $data): self
     {
         return new self(
-            Str::of($data['command']),
+            Str::from($data['command']),
             $data['pid'],
             $data['running'],
             $data['signaled'],

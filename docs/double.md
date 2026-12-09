@@ -4,13 +4,13 @@
 
 Only `div()` returns a `Result`. The other functions follow IEEE floats: outside their domain (`sqrt()` of a negative, `ln()` of 0, `asin()` of 2, `rem()` by 0), they return NaN, which `isNan()` detects.
 
-`eq()` compares with `===`, so `Double::of(0.1 + 0.2)->eq(0.3)` is `false`. Use `approxEq()` for computed values.
+`eq()` compares with `===`, so `Double::from(0.1 + 0.2)->eq(0.3)` is `false`. Use `approxEq()` for computed values.
 
 ## Create and convert
 
 | Method                                                         | Returns   | Notes                                                                                                                       |
 | -------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `Double::of(float\|int\|Double $x)`                            | `Double`  |                                                                                                                             |
+| `Double::from(float\|int\|Double $x)`                          | `Double`  |                                                                                                                             |
 | `Double::pi()`, `Double::e()`                                  | `Double`  |                                                                                                                             |
 | `Double::infinity()`, `Double::negInfinity()`, `Double::nan()` | `Double`  |                                                                                                                             |
 | `toFloat()`                                                    | `float`   |                                                                                                                             |
@@ -62,26 +62,26 @@ Only `div()` returns a `Result`. The other functions follow IEEE floats: outside
 use Opal\Type\Double;
 
 // Distance between two points
-$distance = Double::of($dx)
+$distance = Double::from($dx)
     ->pow(2)
-    ->add(Double::of($dy)->pow(2))
+    ->add(Double::from($dy)->pow(2))
     ->sqrt();
 
 // Average, rounded; Err(DivisionByZero) on an empty set
-$average = Double::of($sum)
+$average = Double::from($sum)
     ->div($count)
     ->map(fn(Double $d) => $d->round());
 
 // Computed floats
-Double::of(0.1 + 0.2)->approxEq(0.3); // true
+Double::from(0.1 + 0.2)->approxEq(0.3); // true
 
 // Angles
-Double::of(90)
+Double::from(90)
     ->toRadians()
     ->sin(); // Double(1.0)
 
 // Out of domain
-Double::of(-1)
+Double::from(-1)
     ->sqrt()
     ->isNan(); // true
 ```

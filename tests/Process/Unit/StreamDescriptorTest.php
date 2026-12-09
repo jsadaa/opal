@@ -33,7 +33,7 @@ class StreamDescriptorTest extends TestCase
 
     public function testPipeWithStrMode(): void
     {
-        $desc = StreamDescriptor::pipe(Str::of('w'));
+        $desc = StreamDescriptor::pipe(Str::from('w'));
         $result = $desc->toDescriptor();
         $this->assertEquals(['pipe', 'w'], $result);
     }
@@ -50,7 +50,7 @@ class StreamDescriptorTest extends TestCase
 
     public function testFileWithPathAndStr(): void
     {
-        $desc = StreamDescriptor::file(Path::of('/tmp/out.txt'), Str::of('a'));
+        $desc = StreamDescriptor::file(Path::from('/tmp/out.txt'), Str::from('a'));
         $result = $desc->toDescriptor();
         $this->assertEquals(['file', '/tmp/out.txt', 'a'], $result);
     }

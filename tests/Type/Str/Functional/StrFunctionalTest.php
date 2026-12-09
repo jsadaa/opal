@@ -13,12 +13,12 @@ final class StrFunctionalTest extends TestCase
 {
     public function testTextProcessingWorkflow(): void
     {
-        $text = Str::of("  The Quick Brown Fox  \n  Jumps Over\t\tThe Lazy Dog  ");
+        $text = Str::from("  The Quick Brown Fox  \n  Jumps Over\t\tThe Lazy Dog  ");
 
         $processed = $text
             ->trim()
             ->toLowercase()
-            ->replace(Str::of(' '), Str::of('-'));
+            ->replace(Str::from(' '), Str::from('-'));
 
         $this->assertStringContainsString('the-quick-brown-fox', $processed->toString());
         $this->assertStringContainsString('jumps-over', $processed->toString());
@@ -36,7 +36,7 @@ final class StrFunctionalTest extends TestCase
 
     public function testCsvParsing(): void
     {
-        $csvData = Str::of("name,age,city\njohn,25,new york\nsarah,32,los angeles\nmike,41,chicago");
+        $csvData = Str::from("name,age,city\njohn,25,new york\nsarah,32,los angeles\nmike,41,chicago");
 
         $lines = $csvData->split("\n");
         $this->assertSame(4, $lines->size());
@@ -69,7 +69,7 @@ final class StrFunctionalTest extends TestCase
 
     public function testMultilingualTextProcessing(): void
     {
-        $text = Str::of(
+        $text = Str::from(
             "English: Hello World\n" .
             "French: Bonjour le monde\n" .
             "German: Hallo Welt\n" .
@@ -84,14 +84,14 @@ final class StrFunctionalTest extends TestCase
 
         $this->assertSame(8, $matches->size());
 
-        $replaced = $text->replace(Str::of('English: '), Str::of('Greeting: '))
-            ->replace(Str::of('French: '), Str::of('Greeting: '))
-            ->replace(Str::of('German: '), Str::of('Greeting: '))
-            ->replace(Str::of('Spanish: '), Str::of('Greeting: '))
-            ->replace(Str::of('Chinese: '), Str::of('Greeting: '))
-            ->replace(Str::of('Arabic: '), Str::of('Greeting: '))
-            ->replace(Str::of('Russian: '), Str::of('Greeting: '))
-            ->replace(Str::of('Japanese: '), Str::of('Greeting: '));
+        $replaced = $text->replace(Str::from('English: '), Str::from('Greeting: '))
+            ->replace(Str::from('French: '), Str::from('Greeting: '))
+            ->replace(Str::from('German: '), Str::from('Greeting: '))
+            ->replace(Str::from('Spanish: '), Str::from('Greeting: '))
+            ->replace(Str::from('Chinese: '), Str::from('Greeting: '))
+            ->replace(Str::from('Arabic: '), Str::from('Greeting: '))
+            ->replace(Str::from('Russian: '), Str::from('Greeting: '))
+            ->replace(Str::from('Japanese: '), Str::from('Greeting: '));
 
         $greetingMatches = $replaced->matches('/Greeting:/u')->unwrap();
         $this->assertSame(8, $greetingMatches->size());
@@ -99,26 +99,26 @@ final class StrFunctionalTest extends TestCase
 
     public function testUrlBuilding(): void
     {
-        $scheme = Str::of('https');
-        $domain = Str::of('example.com');
-        $path = Str::of('/api/v1/users');
+        $scheme = Str::from('https');
+        $domain = Str::from('example.com');
+        $path = Str::from('/api/v1/users');
 
         $queryParams = Sequence::of(
-            Str::of('id=12345'),
-            Str::of('format=json'),
-            Str::of('fields=name,email,address'),
+            Str::from('id=12345'),
+            Str::from('format=json'),
+            Str::from('fields=name,email,address'),
         );
 
         // Build query string using fold — no mutable flag needed
         $queryString = $queryParams->fold(
             static fn(Str $acc, Str $param) => $acc->size() === 0
-                ? Str::of('?')->append($param)
-                : $acc->append(Str::of('&'))->append($param),
+                ? Str::from('?')->append($param)
+                : $acc->append(Str::from('&'))->append($param),
             Str::new(),
         );
 
         $url = $scheme
-            ->append(Str::of('://'))
+            ->append(Str::from('://'))
             ->append($domain)
             ->append($path)
             ->append($queryString);
@@ -141,7 +141,7 @@ final class StrFunctionalTest extends TestCase
 
     public function testTextExtractionAndAnalysis(): void
     {
-        $jsonText = Str::of('{"users":[{"name":"John","email":"john@example.com"},'
+        $jsonText = Str::from('{"users":[{"name":"John","email":"john@example.com"},'
             . '{"name":"Alice","email":"alice@example.com"},'
             . '{"name":"Bob","email":"bob@example.com"}]}');
 
@@ -174,15 +174,15 @@ final class StrFunctionalTest extends TestCase
 
     public function testTemplateProcessing(): void
     {
-        $template = Str::of("Dear {{name}},\n\nThank you for your purchase of {{product}} on {{date}}."
+        $template = Str::from("Dear {{name}},\n\nThank you for your purchase of {{product}} on {{date}}."
             . "\n\nYour order number is {{order_id}}.\n\nRegards,\nThe {{company}} Team");
 
         $processed = $template
-            ->replace(Str::of('{{name}}'), Str::of('John Smith'))
-            ->replace(Str::of('{{product}}'), Str::of('Premium Widget'))
-            ->replace(Str::of('{{date}}'), Str::of('2023-04-15'))
-            ->replace(Str::of('{{order_id}}'), Str::of('ORD-12345'))
-            ->replace(Str::of('{{company}}'), Str::of('Acme Corp'));
+            ->replace(Str::from('{{name}}'), Str::from('John Smith'))
+            ->replace(Str::from('{{product}}'), Str::from('Premium Widget'))
+            ->replace(Str::from('{{date}}'), Str::from('2023-04-15'))
+            ->replace(Str::from('{{order_id}}'), Str::from('ORD-12345'))
+            ->replace(Str::from('{{company}}'), Str::from('Acme Corp'));
 
         $this->assertFalse($processed->contains('{{'));
         $this->assertFalse($processed->contains('}}'));

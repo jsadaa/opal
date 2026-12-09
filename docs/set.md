@@ -6,11 +6,11 @@ Values compare like [`Map`](./map.md) keys: scalars by type and value (`1`, `'1'
 
 ## Create
 
-| Method                           | Returns  | Notes                      |
-| -------------------------------- | -------- | -------------------------- |
-| `Set::of(T ...$values)`          | `Set<T>` | Drops duplicates.          |
-| `Set::ofArray(array<T> $values)` | `Set<T>` | Drops duplicates and keys. |
-| `Set::new()`                     | `Set<T>` | Empty.                     |
+| Method                             | Returns  | Notes                      |
+| ---------------------------------- | -------- | -------------------------- |
+| `Set::of(T ...$values)`            | `Set<T>` | Drops duplicates.          |
+| `Set::fromArray(array<T> $values)` | `Set<T>` | Drops duplicates and keys. |
+| `Set::new()`                       | `Set<T>` | Empty.                     |
 
 ## Read
 
@@ -52,8 +52,8 @@ Deduplicate, then test membership:
 ```php
 use Opal\Collection\Set;
 
-$tags = Set::ofArray(['php', 'rust', 'php']); // Set { 'php', 'rust' }
-$tags->contains('php');                       // true
+$tags = Set::fromArray(['php', 'rust', 'php']); // Set { 'php', 'rust' }
+$tags->contains('php');                         // true
 ```
 
 Compare permissions:

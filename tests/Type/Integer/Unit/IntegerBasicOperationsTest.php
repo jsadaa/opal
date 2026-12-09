@@ -12,8 +12,8 @@ final class IntegerBasicOperationsTest extends TestCase
 {
     public function testAdd(): void
     {
-        $a = Integer::of(5);
-        $b = Integer::of(3);
+        $a = Integer::from(5);
+        $b = Integer::from(3);
 
         $result = $a->add($b);
 
@@ -22,7 +22,7 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testAddWithNativeInt(): void
     {
-        $a = Integer::of(5);
+        $a = Integer::from(5);
 
         $result = $a->add(3);
 
@@ -31,8 +31,8 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testSub(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(7);
+        $a = Integer::from(10);
+        $b = Integer::from(7);
 
         $result = $a->sub($b);
 
@@ -41,7 +41,7 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testSubWithNativeInt(): void
     {
-        $a = Integer::of(10);
+        $a = Integer::from(10);
 
         $result = $a->sub(7);
 
@@ -50,8 +50,8 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testMul(): void
     {
-        $a = Integer::of(5);
-        $b = Integer::of(4);
+        $a = Integer::from(5);
+        $b = Integer::from(4);
 
         $result = $a->mul($b);
 
@@ -60,7 +60,7 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testMulWithNativeInt(): void
     {
-        $a = Integer::of(5);
+        $a = Integer::from(5);
 
         $result = $a->mul(4);
 
@@ -69,8 +69,8 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testDiv(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(2);
+        $a = Integer::from(10);
+        $b = Integer::from(2);
 
         $result = $a->div($b);
 
@@ -80,7 +80,7 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testDivWithNativeInt(): void
     {
-        $a = Integer::of(10);
+        $a = Integer::from(10);
 
         $result = $a->div(2);
 
@@ -90,8 +90,8 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testDivByZero(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(0);
+        $a = Integer::from(10);
+        $b = Integer::from(0);
 
         $result = $a->div($b);
 
@@ -103,8 +103,8 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testDivWithRounding(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(3);
+        $a = Integer::from(10);
+        $b = Integer::from(3);
 
         $result = $a->div($b);
 
@@ -114,15 +114,15 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testDivFloor(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(3);
+        $a = Integer::from(10);
+        $b = Integer::from(3);
 
         $result = $a->divFloor($b);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(3, $result->unwrap()->toInt(), 'Floor division with positive numbers');
 
-        $negativeA = Integer::of(-10);
+        $negativeA = Integer::from(-10);
         $resultNegative = $negativeA->divFloor($b);
 
         $this->assertTrue($resultNegative->isOk());
@@ -131,15 +131,15 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testDivCeil(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(3);
+        $a = Integer::from(10);
+        $b = Integer::from(3);
 
         $result = $a->divCeil($b);
 
         $this->assertTrue($result->isOk());
         $this->assertSame(4, $result->unwrap()->toInt(), 'Ceiling division with positive numbers');
 
-        $negativeA = Integer::of(-10);
+        $negativeA = Integer::from(-10);
         $resultNegative = $negativeA->divCeil($b);
 
         $this->assertTrue($resultNegative->isOk());
@@ -148,9 +148,9 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testAbs(): void
     {
-        $positive = Integer::of(5);
-        $negative = Integer::of(-5);
-        $zero = Integer::of(0);
+        $positive = Integer::from(5);
+        $negative = Integer::from(-5);
+        $zero = Integer::from(0);
 
         $this->assertSame(5, $positive->abs()->unwrap()->toInt());
         $this->assertSame(5, $negative->abs()->unwrap()->toInt());
@@ -159,9 +159,9 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testAbsDiff(): void
     {
-        $a = Integer::of(10);
-        $b = Integer::of(15);
-        $c = Integer::of(5);
+        $a = Integer::from(10);
+        $b = Integer::from(15);
+        $c = Integer::from(5);
 
         $this->assertSame(5, $a->absDiff($b)->unwrap()->toInt());
         $this->assertSame(5, $b->absDiff($a)->unwrap()->toInt());
@@ -171,9 +171,9 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testAbsDiffOverflow(): void
     {
-        $max = Integer::of(\PHP_INT_MAX);
-        $min = Integer::of(\PHP_INT_MIN);
-        $zero = Integer::of(0);
+        $max = Integer::from(\PHP_INT_MAX);
+        $min = Integer::from(\PHP_INT_MIN);
+        $zero = Integer::from(0);
 
         $this->assertTrue($max->absDiff($min)->isErr(), 'PHP_INT_MAX - PHP_INT_MIN exceeds PHP_INT_MAX');
         $this->assertTrue($min->absDiff($max)->isErr(), 'PHP_INT_MIN - PHP_INT_MAX exceeds PHP_INT_MAX');
@@ -182,30 +182,30 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testPow(): void
     {
-        $base = Integer::of(2);
+        $base = Integer::from(2);
 
         $this->assertSame(1, $base->pow(0)->unwrap()->toInt());
         $this->assertSame(2, $base->pow(1)->unwrap()->toInt());
         $this->assertSame(4, $base->pow(2)->unwrap()->toInt());
         $this->assertSame(8, $base->pow(3)->unwrap()->toInt());
-        $this->assertSame(8, $base->pow(Integer::of(3))->unwrap()->toInt());
+        $this->assertSame(8, $base->pow(Integer::from(3))->unwrap()->toInt());
 
         $this->assertTrue($base->pow(-1)->isErr(), 'Negative exponent should return an error');
     }
 
     public function testToFloat(): void
     {
-        $this->assertSame(42.0, Integer::of(42)->toFloat());
-        $this->assertSame(-7.0, Integer::of(-7)->toFloat());
-        $this->assertSame(0.0, Integer::of(0)->toFloat());
+        $this->assertSame(42.0, Integer::from(42)->toFloat());
+        $this->assertSame(-7.0, Integer::from(-7)->toFloat());
+        $this->assertSame(0.0, Integer::from(0)->toFloat());
     }
 
     public function testNot(): void
     {
-        $a = Integer::of(0b1010);
+        $a = Integer::from(0b1010);
         $this->assertSame(~0b1010, $a->not()->toInt());
 
-        $zero = Integer::of(0);
+        $zero = Integer::from(0);
         $this->assertSame(-1, $zero->not()->toInt());
     }
 }

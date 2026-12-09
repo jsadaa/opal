@@ -1,22 +1,22 @@
 # Str
 
-`Str` is an immutable UTF-8 string. Opal uses it for all the text it returns (file content, command output, formatted messages). Use `Str::of()` to enter, `toString()` to get the native `string` back; `Str` is `Stringable`, so `echo` and interpolation work.
+`Str` is an immutable UTF-8 string. Opal uses it for all the text it returns (file content, command output, formatted messages). Use `Str::from()` to enter, `toString()` to get the native `string` back; `Str` is `Stringable`, so `echo` and interpolation work.
 
-`Str::of()` neither validates nor converts the input: it trusts the caller to pass UTF-8. Check with `isValidUtf8()`, convert with `forceUtf8()`. No Unicode normalization is applied unless you call `normalize()`.
+`Str::from()` neither validates nor converts the input: it trusts the caller to pass UTF-8. Check with `isValidUtf8()`, convert with `forceUtf8()`. No Unicode normalization is applied unless you call `normalize()`.
 
-Sizes, positions and lengths count code points, not grapheme clusters or bytes: `Str::of('été')->size()` is 3, `byteSize()` is 5. A position or length argument accepts `int` or `Integer`; a text argument accepts `string` or `Str`. Regex methods take a PCRE pattern with delimiters (`'/\d+/'`) and add the `u` modifier when it is missing.
+Sizes, positions and lengths count code points, not grapheme clusters or bytes: `Str::from('été')->size()` is 3, `byteSize()` is 5. A position or length argument accepts `int` or `Integer`; a text argument accepts `string` or `Str`. Regex methods take a PCRE pattern with delimiters (`'/\d+/'`) and add the `u` modifier when it is missing.
 
 ## Create and compare
 
-| Method               | Returns  | Notes                          |
-| -------------------- | -------- | ------------------------------ |
-| `Str::of(string $s)` | `Str`    | No validation, no conversion.  |
-| `Str::new()`         | `Str`    | Empty.                         |
-| `toString()`         | `string` |                                |
-| `size()`             | `int`    | Code points.                   |
-| `byteSize()`         | `int`    | Bytes.                         |
-| `isEmpty()`          | `bool`   |                                |
-| `eq(string $other)`  | `bool`   | Compares the bytes with `===`. |
+| Method                 | Returns  | Notes                          |
+| ---------------------- | -------- | ------------------------------ |
+| `Str::from(string $s)` | `Str`    | No validation, no conversion.  |
+| `Str::new()`           | `Str`    | Empty.                         |
+| `toString()`           | `string` |                                |
+| `size()`               | `int`    | Code points.                   |
+| `byteSize()`           | `int`    | Bytes.                         |
+| `isEmpty()`            | `bool`   |                                |
+| `eq(string $other)`    | `bool`   | Compares the bytes with `===`. |
 
 ## Read
 
@@ -79,7 +79,7 @@ Both escape methods write invalid UTF-8 as `\u{FFFD}`.
 | `parseFloat()` | `Result<float, ParseError>` | Anything `is_numeric()` accepts, scientific notation included. `Err` if the value overflows to `INF`. |
 | `parseBool()`  | `Result<bool, ParseError>`  | `true`/`1` and `false`/`0`, case-insensitive.                                                         |
 
-The parsers return native types: compose with `Integer::of(...)` or `Double::of(...)` for the math toolboxes.
+The parsers return native types: compose with `Integer::from(...)` or `Double::from(...)` for the math toolboxes.
 
 ## Inspect
 
@@ -93,7 +93,7 @@ All of these return `false` on an empty string, except `isAscii()`, which return
 | `isAlphabetic()`, `isAlphanumeric()`, `isDigit()`, `isWhitespace()`, `isPunctuation()`, `isControl()`, `isPrintable()`, `isHexadecimal()` | `IntlChar`, per code point, like [`Char`](./char.md).                     |
 | `isLowercase()`, `isUppercase()`                                                                                                          | Equality with `mb_strtolower()` / `mb_strtoupper()`.                      |
 
-The `isAscii*` / `is*` split follows Rust's `is_ascii_*` / `is_*`: `Str::of('café')->isAsciiAlphabetic()` is `false`, `isAlphabetic()` is `true`.
+The `isAscii*` / `is*` split follows Rust's `is_ascii_*` / `is_*`: `Str::from('café')->isAsciiAlphabetic()` is `false`, `isAlphabetic()` is `true`.
 
 ## Examples
 
@@ -102,7 +102,7 @@ Parse a `key=value` line:
 ```php
 use Opal\Type\Str;
 
-$line = Str::of('  timeout = 30  ')->trim();
+$line = Str::from('  timeout = 30  ')->trim();
 $value = $line
     ->find('=')
     ->map(fn(int $pos) => $line->skip($pos + 1)->trim()) // Some(Str('30'))
@@ -113,7 +113,7 @@ $value = $line
 Clean up user input:
 
 ```php
-$slug = Str::of($title)
+$slug = Str::from($title)
     ->normalize('NFKD')
     ->flatMap(fn(Str $s) => $s->removeMatches('/\p{Mn}/'))     // drop the accents
     ->flatMap(fn(Str $s) => $s->toLowercase()->replaceRegex('/[^a-z0-9]+/', '-'))
@@ -135,13 +135,13 @@ $text = File::readString('export.csv')
 Format a table column:
 
 ```php
-Str::of('42')->padStart(6, ' ');   // '    42'
-Str::of('Total')->padEnd(8, '.');  // 'Total...'
+Str::from('42')->padStart(6, ' ');   // '    42'
+Str::from('Total')->padEnd(8, '.');  // 'Total...'
 ```
 
 Find every match with its position:
 
 ```php
-Str::of('apple banana apple')->matchIndices('/apple/');
+Str::from('apple banana apple')->matchIndices('/apple/');
 // Ok(Sequence [Pair(0, Str('apple')), Pair(13, Str('apple'))])
 ```

@@ -87,12 +87,12 @@ final class SetFunctionalTest extends TestCase
     public function testFilterMapWithOption(): void
     {
         $rawValues = Set::of(
-            Str::of('8080'),
-            Str::of('invalid'),
-            Str::of('3000'),
-            Str::of(''),
-            Str::of('443'),
-            Str::of('abc'),
+            Str::from('8080'),
+            Str::from('invalid'),
+            Str::from('3000'),
+            Str::from(''),
+            Str::from('443'),
+            Str::from('abc'),
         );
 
         $validPorts = $rawValues

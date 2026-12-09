@@ -47,7 +47,7 @@ final class Process
      * @param array<int, resource> $pipes
      * @internal
      */
-    public static function ofHandle($handle, array $pipes): self
+    public static function fromHandle($handle, array $pipes): self
     {
         return new self($handle, $pipes);
     }
@@ -59,7 +59,7 @@ final class Process
             return $this->exitStatus;
         }
 
-        $status = Status::of($this->handle);
+        $status = Status::from($this->handle);
 
         if (!$status->isRunning()) {
             $this->exitStatus = $status;
@@ -149,7 +149,7 @@ final class Process
         $stdin = $this->stdin();
 
         if ($stdin->isSome()) {
-            return Result::ok(StreamWriter::of($stdin->unwrap()));
+            return Result::ok(StreamWriter::from($stdin->unwrap()));
         }
 
         return Result::err(new StreamWriteFailed('Failed to get stdin'));
@@ -200,7 +200,7 @@ final class Process
         $data = \stream_get_contents($stdout->unwrap());
 
         if ($data !== false) {
-            return Result::ok(Str::of($data));
+            return Result::ok(Str::from($data));
         }
 
         return Result::err(new StreamReadFailed());
@@ -223,7 +223,7 @@ final class Process
         $data = \stream_get_contents($stderr->unwrap());
 
         if ($data !== false) {
-            return Result::ok(Str::of($data));
+            return Result::ok(Str::from($data));
         }
 
         return Result::err(new StreamReadFailed());
@@ -260,7 +260,7 @@ final class Process
                 return Result::err($waitResult->unwrapErr());
             }
 
-            return Result::ok(Output::of(Str::of(''), Str::of(''), $this->status()));
+            return Result::ok(Output::of(Str::from(''), Str::from(''), $this->status()));
         }
 
         if ($stdoutStream !== null) {
@@ -341,8 +341,8 @@ final class Process
         }
 
         return Result::ok(Output::of(
-            Str::of($stdout),
-            Str::of($stderr),
+            Str::from($stdout),
+            Str::from($stderr),
             $this->status(),
         ));
     }

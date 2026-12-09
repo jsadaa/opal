@@ -56,7 +56,7 @@ final class JsonTest extends TestCase
 
     public function testDecodeStr(): void
     {
-        $json = Str::of('{"foo":"bar"}');
+        $json = Str::from('{"foo":"bar"}');
         $result = Json::decode($json);
 
         $this->assertTrue($result->isOk());

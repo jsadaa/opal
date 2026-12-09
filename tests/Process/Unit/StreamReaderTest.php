@@ -66,7 +66,7 @@ final class StreamReaderTest extends TestCase
     public function testTimeoutKeepsWhatWasRead(): void
     {
         \fwrite($this->writeEnd(), 'partial');
-        $reader = StreamReader::of($this->readEnd);
+        $reader = StreamReader::from($this->readEnd);
 
         $result = $reader->readUntil("\n", Duration::fromMilliseconds(100));
         $this->assertInstanceOf(ProcessTimeout::class, $result->unwrapErr());
@@ -82,7 +82,7 @@ final class StreamReaderTest extends TestCase
         \fwrite($this->writeEnd(), $data);
         $this->closeWriteEnd();
 
-        return StreamReader::of($this->readEnd, $bufferSize);
+        return StreamReader::from($this->readEnd, $bufferSize);
     }
 
     /** @return resource */

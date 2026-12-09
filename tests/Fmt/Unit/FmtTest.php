@@ -53,7 +53,7 @@ final class FmtTest extends TestCase
 
     public function testFormatWithStringableStr(): void
     {
-        $str = Str::of('world');
+        $str = Str::from('world');
         $result = Fmt::str('Hello, {}!', $str);
 
         $this->assertSame('Hello, world!', $result->toString());
@@ -61,7 +61,7 @@ final class FmtTest extends TestCase
 
     public function testFormatWithStringablePath(): void
     {
-        $path = Path::of('/var/www');
+        $path = Path::from('/var/www');
         $result = Fmt::str('Path: {}', $path);
 
         $this->assertSame('Path: /var/www', $result->toString());
@@ -162,7 +162,7 @@ final class FmtTest extends TestCase
 
     public function testFormatNamedWithStringable(): void
     {
-        $result = Fmt::str('File: {path}', path: Path::of('/tmp/test.txt'));
+        $result = Fmt::str('File: {path}', path: Path::from('/tmp/test.txt'));
 
         $this->assertSame('File: /tmp/test.txt', $result->toString());
     }

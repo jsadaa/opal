@@ -17,7 +17,7 @@ final class StreamWriterTest extends TestCase
         \stream_set_blocking($pipes[0], false);
 
         $cpuBefore = $this->cpuSeconds();
-        $result = StreamWriter::of($pipes[0])->writeChunked(\str_repeat('x', 2_000_000));
+        $result = StreamWriter::from($pipes[0])->writeChunked(\str_repeat('x', 2_000_000));
         $cpu = $this->cpuSeconds() - $cpuBefore;
         \fclose($pipes[0]);
 
@@ -35,7 +35,7 @@ final class StreamWriterTest extends TestCase
         $stream = \fopen('php://memory', 'w');
         $this->assertIsResource($stream);
 
-        $this->assertInstanceOf(Unit::class, StreamWriter::of($stream)->flush()->unwrap());
+        $this->assertInstanceOf(Unit::class, StreamWriter::from($stream)->flush()->unwrap());
     }
 
     private function cpuSeconds(): float

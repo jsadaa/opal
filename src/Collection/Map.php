@@ -78,7 +78,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
      * @psalm-pure
      * @return self<A, B>
      */
-    public static function ofKeys(array $keys, mixed $value): self
+    public static function fromKeys(array $keys, mixed $value): self
     {
         $scalars = [];
         /** @var array<int, array{object, B}> $objects */
@@ -104,7 +104,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
      * @psalm-pure
      * @return self<A, B>
      */
-    public static function ofPairs(Pair ...$pairs): self
+    public static function fromPairs(Pair ...$pairs): self
     {
         /** @var array<string, array{A, B}> $scalars */
         $scalars = [];
@@ -421,7 +421,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             $keys[] = $key;
         }
 
-        return Set::ofArray($keys);
+        return Set::fromArray($keys);
     }
 
     /** @return Sequence<V> */
@@ -437,7 +437,7 @@ final readonly class Map implements \Countable, \IteratorAggregate
             $values[] = $pair[1];
         }
 
-        return Sequence::ofArray($values);
+        return Sequence::fromArray($values);
     }
 
     /**

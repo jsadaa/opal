@@ -49,16 +49,16 @@ final class SequenceConversionTest extends TestCase
         $this->assertSame([1, 2, 3], $newSequence->toArray());
     }
 
-    public function testOfArray(): void
+    public function testFromArray(): void
     {
-        $seq = Sequence::ofArray([10, 20, 30]);
+        $seq = Sequence::fromArray([10, 20, 30]);
         $this->assertSame(3, $seq->size());
         $this->assertSame([10, 20, 30], $seq->toArray());
     }
 
-    public function testOfArrayEmpty(): void
+    public function testFromArrayEmpty(): void
     {
-        $seq = Sequence::ofArray([]);
+        $seq = Sequence::fromArray([]);
         $this->assertTrue($seq->isEmpty());
     }
 

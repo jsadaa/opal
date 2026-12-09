@@ -6,12 +6,12 @@ Keys can be scalars, arrays or objects. Scalar keys compare by type and value (`
 
 ## Create
 
-| Method                                  | Returns     | Notes                                                   |
-| --------------------------------------- | ----------- | ------------------------------------------------------- |
-| `Map::of(K $key, V $value)`             | `Map<K, V>` | One entry.                                              |
-| `Map::ofKeys(array<K> $keys, V $value)` | `Map<K, V>` | The same value for every key.                           |
-| `Map::ofPairs(Pair<K, V> ...$pairs)`    | `Map<K, V>` | A later pair replaces an earlier one with the same key. |
-| `Map::new()`                            | `Map<K, V>` | Empty.                                                  |
+| Method                                    | Returns     | Notes                                                   |
+| ----------------------------------------- | ----------- | ------------------------------------------------------- |
+| `Map::of(K $key, V $value)`               | `Map<K, V>` | One entry.                                              |
+| `Map::fromKeys(array<K> $keys, V $value)` | `Map<K, V>` | The same value for every key.                           |
+| `Map::fromPairs(Pair<K, V> ...$pairs)`    | `Map<K, V>` | A later pair replaces an earlier one with the same key. |
+| `Map::new()`                              | `Map<K, V>` | Empty.                                                  |
 
 ## Read
 

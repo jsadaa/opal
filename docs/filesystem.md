@@ -88,11 +88,11 @@ After `writeAtomic()`, the file keeps the permission bits of the original but be
 
 ## Metadata
 
-`Metadata::of()` takes one `lstat()` snapshot: it describes a symlink itself, not its target, and never refreshes. Call `of()` again for fresh values.
+`Metadata::read()` takes one `lstat()` snapshot: it describes a symlink itself, not its target, and never refreshes. Call `read()` again for fresh values.
 
 | Method                               | Returns                                           | Notes                                                                   |
 | ------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------- |
-| `Metadata::of($path)`                | `Result<Metadata, FileNotFound\|InvalidMetadata>` |                                                                         |
+| `Metadata::read($path)`              | `Result<Metadata, FileNotFound\|InvalidMetadata>` |                                                                         |
 | `path()`                             | `Path`                                            |                                                                         |
 | `fileType()`                         | `FileType`                                        |                                                                         |
 | `isFile()`, `isDir()`, `isSymLink()` | `bool`                                            |                                                                         |
@@ -107,7 +107,7 @@ An enum: `RegularFile`, `Directory`, `Symlink`, and `Other` for FIFOs, sockets a
 
 | Method                               | Returns    | Notes                 |
 | ------------------------------------ | ---------- | --------------------- |
-| `FileType::ofMode(int $mode)`        | `FileType` | From a `stat()` mode. |
+| `FileType::fromMode(int $mode)`      | `FileType` | From a `stat()` mode. |
 | `isFile()`, `isDir()`, `isSymLink()` | `bool`     |                       |
 
 ## Permissions
@@ -116,7 +116,7 @@ Mode bits such as `0644` or `0755`, with no I/O: apply them with `File::chmod()`
 
 | Method                                           | Returns       | Notes                                                                          |
 | ------------------------------------------------ | ------------- | ------------------------------------------------------------------------------ |
-| `Permissions::of(int $mode = 0644)`              | `Permissions` |                                                                                |
+| `Permissions::from(int $mode = 0644)`            | `Permissions` |                                                                                |
 | `mode()`                                         | `int`         |                                                                                |
 | `withMode(int $mode)`                            | `Permissions` |                                                                                |
 | `isReadable()`, `isWritable()`, `isExecutable()` | `bool`        | True if any of the owner, group or other bits is set (`0444`, `0222`, `0111`). |
@@ -167,7 +167,7 @@ Install an executable script:
 use Opal\Filesystem\Permissions;
 
 File::writeString('/usr/local/bin/backup', $script)
-    ->flatMap(fn() => File::chmod('/usr/local/bin/backup', Permissions::of(0755)));
+    ->flatMap(fn() => File::chmod('/usr/local/bin/backup', Permissions::from(0755)));
 ```
 
 Hash a large file by chunks:
@@ -201,7 +201,7 @@ use Opal\Type\Str;
 $bytes = Directory::read('/var/log')
     ->map(fn(Sequence $entries) => $entries
         ->filter(fn(Path $p) => $p->isFile() && $p->extension()->isSomeAnd(fn(Str $e) => $e->eq('log')))
-        ->filterMap(fn(Path $p) => Metadata::of($p)->toOption())
+        ->filterMap(fn(Path $p) => Metadata::read($p)->toOption())
         ->fold(fn(int $sum, Metadata $m) => $sum + $m->size(), 0))
     ->unwrapOr(0);
 ```

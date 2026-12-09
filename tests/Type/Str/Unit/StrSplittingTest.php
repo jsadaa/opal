@@ -13,7 +13,7 @@ final class StrSplittingTest extends TestCase
 {
     public function testSplitWithSimpleDelimiter(): void
     {
-        $str = Str::of('apple,banana,cherry');
+        $str = Str::from('apple,banana,cherry');
         $parts = $str->split(',');
 
         $this->assertInstanceOf(Sequence::class, $parts);
@@ -27,7 +27,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWithUtf8Delimiter(): void
     {
-        $str = Str::of('apple😀banana😀cherry');
+        $str = Str::from('apple😀banana😀cherry');
         $parts = $str->split('😀');
 
         $this->assertSame(3, $parts->size());
@@ -38,7 +38,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWithNonExistentDelimiter(): void
     {
-        $str = Str::of('Hello world');
+        $str = Str::from('Hello world');
         $parts = $str->split(',');
 
         $this->assertSame(1, $parts->size());
@@ -55,7 +55,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWithEmptyDelimiter(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
 
         $parts = $str->split('');
 
@@ -69,7 +69,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitAtWithValidIndex(): void
     {
-        $str = Str::of('Hello world');
+        $str = Str::from('Hello world');
         $parts = $str->splitAt(5);
 
         $this->assertInstanceOf(Pair::class, $parts);
@@ -82,7 +82,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitAtWithUtf8(): void
     {
-        $str = Str::of('Hello 😀 world');
+        $str = Str::from('Hello 😀 world');
         $parts = $str->splitAt(6);
 
         $this->assertInstanceOf(Pair::class, $parts);
@@ -92,7 +92,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitAtWithOutOfBoundsIndex(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $parts = $str->splitAt(10);
 
         $this->assertSame('Hello', $parts->first()->toString());
@@ -101,7 +101,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitAtWithNegativeIndexClampsToZero(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $parts = $str->splitAt(-1);
 
         $this->assertSame('', $parts->first()->toString());
@@ -120,7 +120,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitAtBeginning(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $parts = $str->splitAt(0);
 
         $this->assertSame('', $parts->first()->toString());
@@ -129,7 +129,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitAtEnd(): void
     {
-        $str = Str::of('Hello');
+        $str = Str::from('Hello');
         $parts = $str->splitAt(5);
 
         $this->assertSame('Hello', $parts->first()->toString());
@@ -138,7 +138,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWhitespace(): void
     {
-        $str = Str::of('Hello world	test string');
+        $str = Str::from('Hello world	test string');
         $parts = $str->splitWhitespace();
 
         $this->assertSame(4, $parts->size());
@@ -150,7 +150,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWhitespaceWithConsecutiveSpaces(): void
     {
-        $str = Str::of('Hello  world  test');
+        $str = Str::from('Hello  world  test');
         $parts = $str->splitWhitespace();
 
         $this->assertSame(3, $parts->size());
@@ -161,7 +161,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWhitespaceWithUtf8Whitespace(): void
     {
-        $str = Str::of('Hello  😀  Test');
+        $str = Str::from('Hello  😀  Test');
         $parts = $str->splitWhitespace();
 
         $this->assertSame(3, $parts->size());
@@ -180,7 +180,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWhitespaceWithOnlyWhitespace(): void
     {
-        $str = Str::of("  \t\n  ");
+        $str = Str::from("  \t\n  ");
         $parts = $str->splitWhitespace();
 
         $this->assertTrue($parts->isEmpty());
@@ -188,7 +188,7 @@ final class StrSplittingTest extends TestCase
 
     public function testSplitWhitespaceWithLeadingAndTrailingSpaces(): void
     {
-        $str = Str::of(' hello world ');
+        $str = Str::from(' hello world ');
         $parts = $str->splitWhitespace();
 
         $this->assertSame(2, $parts->size());

@@ -47,7 +47,7 @@ final class DirectoryTest extends TestCase
 
     public function testCreate(): void
     {
-        $path = Path::of($this->workspace . '/newDir');
+        $path = Path::from($this->workspace . '/newDir');
         $result = Directory::create($path);
 
         $this->assertTrue($result->isOk());
@@ -56,7 +56,7 @@ final class DirectoryTest extends TestCase
 
     public function testCreateWhenAlreadyExists(): void
     {
-        $path = Path::of($this->workspace . '/emptyDir');
+        $path = Path::from($this->workspace . '/emptyDir');
         $result = Directory::create($path);
 
         $this->assertTrue($result->isErr());
@@ -65,7 +65,7 @@ final class DirectoryTest extends TestCase
 
     public function testCreateWithInvalidPermissions(): void
     {
-        $path = Path::of($this->workspace . '/readOnlyDir/subDir');
+        $path = Path::from($this->workspace . '/readOnlyDir/subDir');
         $result = Directory::create($path);
 
         $this->assertTrue($result->isErr());
@@ -74,7 +74,7 @@ final class DirectoryTest extends TestCase
 
     public function testCreateAll(): void
     {
-        $path = Path::of($this->workspace . '/level1/level2/level3');
+        $path = Path::from($this->workspace . '/level1/level2/level3');
         $result = Directory::createAll($path);
 
         $this->assertTrue($result->isOk());
@@ -85,7 +85,7 @@ final class DirectoryTest extends TestCase
 
     public function testCreateAllWithExistingPath(): void
     {
-        $path = Path::of($this->workspace . '/emptyDir');
+        $path = Path::from($this->workspace . '/emptyDir');
         $result = Directory::createAll($path);
 
         $this->assertTrue($result->isOk());
@@ -95,7 +95,7 @@ final class DirectoryTest extends TestCase
     {
         \mkdir($this->workspace . '/parent');
 
-        $fullPath = Path::of($this->workspace . '/parent/child1/child2');
+        $fullPath = Path::from($this->workspace . '/parent/child1/child2');
         $result = Directory::createAll($fullPath);
 
         $this->assertTrue($result->isOk());
@@ -104,7 +104,7 @@ final class DirectoryTest extends TestCase
 
     public function testRemove(): void
     {
-        $path = Path::of($this->workspace . '/emptyDir');
+        $path = Path::from($this->workspace . '/emptyDir');
         $result = Directory::remove($path);
 
         $this->assertTrue($result->isOk());
@@ -113,7 +113,7 @@ final class DirectoryTest extends TestCase
 
     public function testRemoveWithNonEmptyDir(): void
     {
-        $path = Path::of($this->workspace . '/nonEmptyDir');
+        $path = Path::from($this->workspace . '/nonEmptyDir');
         $result = Directory::remove($path);
 
         $this->assertTrue($result->isErr());
@@ -135,7 +135,7 @@ final class DirectoryTest extends TestCase
 
     public function testRemoveWithNonExistentDir(): void
     {
-        $path = Path::of($this->workspace . '/nonExistentDir');
+        $path = Path::from($this->workspace . '/nonExistentDir');
         $result = Directory::remove($path);
 
         $this->assertTrue($result->isErr());
@@ -144,7 +144,7 @@ final class DirectoryTest extends TestCase
 
     public function testRemoveAll(): void
     {
-        $path = Path::of($this->workspace . '/nonEmptyDir');
+        $path = Path::from($this->workspace . '/nonEmptyDir');
         $result = Directory::removeAll($path);
 
         $this->assertTrue($result->isOk());
@@ -155,7 +155,7 @@ final class DirectoryTest extends TestCase
 
     public function testRemoveAllWithNonExistentDir(): void
     {
-        $path = Path::of($this->workspace . '/nonExistentDir');
+        $path = Path::from($this->workspace . '/nonExistentDir');
         $result = Directory::removeAll($path);
 
         $this->assertTrue($result->isErr());
@@ -174,7 +174,7 @@ final class DirectoryTest extends TestCase
         // Make the directory non-writable so file deletion is denied
         \chmod($dir, 0555);
 
-        $path = Path::of($dir);
+        $path = Path::from($dir);
         $result = Directory::removeAll($path);
 
         // Restore permissions for teardown cleanup
@@ -227,8 +227,8 @@ final class DirectoryTest extends TestCase
         \file_put_contents($this->workspace . '/sourceDir/file1.txt', 'content1');
         \mkdir($this->workspace . '/sourceDir/subDir');
 
-        $sourcePath = Path::of($this->workspace . '/sourceDir');
-        $destPath = Path::of($this->workspace . '/renamedDir');
+        $sourcePath = Path::from($this->workspace . '/sourceDir');
+        $destPath = Path::from($this->workspace . '/renamedDir');
 
         $result = Directory::rename($sourcePath, $destPath);
 
@@ -276,8 +276,8 @@ final class DirectoryTest extends TestCase
 
     public function testRenameWithNonExistentSource(): void
     {
-        $sourcePath = Path::of($this->workspace . '/nonExistentDir');
-        $destPath = Path::of($this->workspace . '/renamedDir');
+        $sourcePath = Path::from($this->workspace . '/nonExistentDir');
+        $destPath = Path::from($this->workspace . '/renamedDir');
 
         $result = Directory::rename($sourcePath, $destPath);
 
@@ -287,8 +287,8 @@ final class DirectoryTest extends TestCase
 
     public function testRenameWithExistingDestination(): void
     {
-        $sourcePath = Path::of($this->workspace . '/emptyDir');
-        $destPath = Path::of($this->workspace . '/nonEmptyDir');
+        $sourcePath = Path::from($this->workspace . '/emptyDir');
+        $destPath = Path::from($this->workspace . '/nonEmptyDir');
 
         $result = Directory::rename($sourcePath, $destPath);
 
@@ -304,7 +304,7 @@ final class DirectoryTest extends TestCase
 
         try {
             // rename() fails on the missing parent, so the mv fallback runs with "-src" as its first operand.
-            $result = Directory::rename(Path::of('-src'), Path::of('missing/dest'));
+            $result = Directory::rename(Path::from('-src'), Path::from('missing/dest'));
         } finally {
             \chdir($cwd);
         }
@@ -315,7 +315,7 @@ final class DirectoryTest extends TestCase
 
     public function testRead(): void
     {
-        $path = Path::of($this->workspace . '/nonEmptyDir');
+        $path = Path::from($this->workspace . '/nonEmptyDir');
         $result = Directory::read($path);
 
         $this->assertTrue($result->isOk());
@@ -330,7 +330,7 @@ final class DirectoryTest extends TestCase
 
     public function testReadForNonExistentDirectory(): void
     {
-        $path = Path::of($this->workspace . '/nonExistentDir');
+        $path = Path::from($this->workspace . '/nonExistentDir');
         $result = Directory::read($path);
 
         $this->assertTrue($result->isErr());
@@ -339,8 +339,8 @@ final class DirectoryTest extends TestCase
 
     public function testChmod(): void
     {
-        $path = Path::of($this->workspace . '/emptyDir');
-        $permissions = Permissions::of(0755);
+        $path = Path::from($this->workspace . '/emptyDir');
+        $permissions = Permissions::from(0755);
 
         $result = Directory::chmod($path, $permissions);
 
@@ -352,8 +352,8 @@ final class DirectoryTest extends TestCase
 
     public function testChmodOnNonExistentPath(): void
     {
-        $path = Path::of($this->workspace . '/nonExistent');
-        $permissions = Permissions::of(0755);
+        $path = Path::from($this->workspace . '/nonExistent');
+        $permissions = Permissions::from(0755);
 
         $result = Directory::chmod($path, $permissions);
 

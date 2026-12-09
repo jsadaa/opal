@@ -221,7 +221,7 @@ final readonly class Option
      */
     public static function some(mixed $value): self
     {
-        return new self(Some::of($value));
+        return new self(Some::from($value));
     }
 
     /**

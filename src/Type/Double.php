@@ -37,7 +37,7 @@ final readonly class Double implements \Stringable
     }
 
     /** @psalm-pure */
-    public static function of(float | int | self $value): self
+    public static function from(float | int | self $value): self
     {
         if ($value instanceof self) {
             return new self($value->value);
@@ -194,14 +194,14 @@ final readonly class Double implements \Stringable
         $otherValue = $other instanceof self ? $other->value : (float) $other;
 
         if ($this->value < $otherValue) {
-            return Integer::of(-1);
+            return Integer::from(-1);
         }
 
         if ($this->value > $otherValue) {
-            return Integer::of(1);
+            return Integer::from(1);
         }
 
-        return Integer::of(0);
+        return Integer::from(0);
     }
 
     public function min(float | int | self $other): self
@@ -222,14 +222,14 @@ final readonly class Double implements \Stringable
     public function signum(): Integer
     {
         if ($this->value < 0) {
-            return Integer::of(-1);
+            return Integer::from(-1);
         }
 
         if ($this->value > 0) {
-            return Integer::of(1);
+            return Integer::from(1);
         }
 
-        return Integer::of(0);
+        return Integer::from(0);
     }
 
     public function ln(): self
@@ -358,22 +358,22 @@ final readonly class Double implements \Stringable
 
     public function round(): Integer
     {
-        return Integer::of(self::saturatingInt(\round($this->value)));
+        return Integer::from(self::saturatingInt(\round($this->value)));
     }
 
     public function floor(): Integer
     {
-        return Integer::of(self::saturatingInt(\floor($this->value)));
+        return Integer::from(self::saturatingInt(\floor($this->value)));
     }
 
     public function ceil(): Integer
     {
-        return Integer::of(self::saturatingInt(\ceil($this->value)));
+        return Integer::from(self::saturatingInt(\ceil($this->value)));
     }
 
     public function truncate(): Integer
     {
-        return Integer::of(self::saturatingInt($this->value));
+        return Integer::from(self::saturatingInt($this->value));
     }
 
     /** x - floor(x): -1.25 gives 0.75. */

@@ -6,9 +6,9 @@ Classification goes through `IntlChar` (ICU), so it covers all of Unicode.
 
 | Method                                            | Returns                          | Notes                                                                                      |
 | ------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
-| `Char::of(string $s)`                             | `Char`                           | For a literal. Throws `InvalidCharacter` unless `$s` is exactly one valid UTF-8 character. |
-| `Char::tryOf(string $s)`                          | `Result<Char, InvalidCharacter>` | For input: `Err` instead of throwing.                                                      |
-| `Char::ofDigit(int $d)`                           | `Char`                           | `'0'` to `'9'`. `$d` is `int<0, 9>`, checked by Psalm.                                     |
+| `Char::from(string $s)`                           | `Char`                           | For a literal. Throws `InvalidCharacter` unless `$s` is exactly one valid UTF-8 character. |
+| `Char::tryFrom(string $s)`                        | `Result<Char, InvalidCharacter>` | For input: `Err` instead of throwing.                                                      |
+| `Char::fromDigit(int $d)`                         | `Char`                           | `'0'` to `'9'`. `$d` is `int<0, 9>`, checked by Psalm.                                     |
 | `toString()`                                      | `string`                         | `Char` is also `Stringable`.                                                               |
 | `toUppercase()`, `toLowercase()`                  | `Char`                           | One code point to one: `ß` stays `ß`, where `Str::toUppercase()` gives `SS`.               |
 | `isAscii()`                                       | `bool`                           | Code point below 128.                                                                      |
@@ -25,13 +25,13 @@ Classification goes through `IntlChar` (ICU), so it covers all of Unicode.
 ```php
 use Opal\Type\Char;
 
-Char::of('é')->isAlphabetic();    // true
-Char::of('É')->toLowercase();     // Char('é')
-Char::of("\u{00A0}")->isWhitespace(); // false
-Char::ofDigit(7)->toString();     // '7'
+Char::from('é')->isAlphabetic();    // true
+Char::from('É')->toLowercase();     // Char('é')
+Char::from("\u{00A0}")->isWhitespace(); // false
+Char::fromDigit(7)->toString();     // '7'
 
-Char::of('ab');    // throws InvalidCharacter
-Char::tryOf('ab'); // Err(InvalidCharacter)
+Char::from('ab');    // throws InvalidCharacter
+Char::tryFrom('ab'); // Err(InvalidCharacter)
 ```
 
 Count the uppercase letters of a word:
@@ -39,7 +39,7 @@ Count the uppercase letters of a word:
 ```php
 use Opal\Type\Str;
 
-Str::of('HeLLo')
+Str::from('HeLLo')
     ->chars()
     ->filter(fn(Char $c) => $c->isUppercase())
     ->size(); // 3

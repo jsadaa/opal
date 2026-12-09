@@ -39,7 +39,7 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testProjectStructureCreationAndManagement(): void
     {
-        $projectRoot = Path::of($this->tempDir . '/my-project');
+        $projectRoot = Path::from($this->tempDir . '/my-project');
 
         $directories = Sequence::of(
             'src',
@@ -52,7 +52,7 @@ final class FilesystemFunctionalTest extends TestCase
 
         $directories->forEach(
             function(string $dir) use ($projectRoot) {
-                $dirPath = $projectRoot->join(Path::of($dir));
+                $dirPath = $projectRoot->join(Path::from($dir));
                 $result = Directory::createAll($dirPath);
                 $this->assertTrue($result->isOk(), "Failed to create directory: $dir");
             },
@@ -63,33 +63,33 @@ final class FilesystemFunctionalTest extends TestCase
 
         $configs->forEach(
             function(string $filePath, string $content) use ($projectRoot) {
-                $fullPath = $projectRoot->join(Path::of($filePath));
+                $fullPath = $projectRoot->join(Path::from($filePath));
                 $result = File::withCreate($fullPath, static fn(File $f): Result => $f->write($content));
                 $this->assertTrue($result->isOk(), "Failed to create config file: $filePath");
             },
         );
 
-        $this->assertTrue($projectRoot->join(Path::of('src/Controllers'))->exists());
-        $this->assertTrue($projectRoot->join(Path::of('config'))->exists());
+        $this->assertTrue($projectRoot->join(Path::from('src/Controllers'))->exists());
+        $this->assertTrue($projectRoot->join(Path::from('config'))->exists());
 
         $appConfig = File::withOpen(
-            $projectRoot->join(Path::of('config/app.php')),
+            $projectRoot->join(Path::from('config/app.php')),
             static fn(File $f): Result => $f->readAll(),
         )->unwrapOr(Str::new());
 
         $this->assertStringContainsString('My App', $appConfig->toString());
 
-        $configDir = $projectRoot->join(Path::of('config'));
+        $configDir = $projectRoot->join(Path::from('config'));
         $entries = Directory::read($configDir)->unwrap();
         $this->assertEquals(1, $entries->size());
     }
 
     public function testLogRotationWorkflow(): void
     {
-        $logDir = Path::of($this->tempDir . '/logs');
+        $logDir = Path::from($this->tempDir . '/logs');
         Directory::create($logDir)->unwrap();
 
-        $currentLogFile = $logDir->join(Path::of('app.log'));
+        $currentLogFile = $logDir->join(Path::from('app.log'));
 
         $logEntries = Sequence::of(
             '[2024-01-01 10:00:00] INFO: Application started',
@@ -118,7 +118,7 @@ final class FilesystemFunctionalTest extends TestCase
 
         if ($size > $maxSize) {
             $timestamp = \date('Y-m-d_H-i-s');
-            $rotatedLogFile = $logDir->join(Path::of("app-$timestamp.log"));
+            $rotatedLogFile = $logDir->join(Path::from("app-$timestamp.log"));
 
             File::rename($currentLogFile, $rotatedLogFile)->unwrap();
 
@@ -132,10 +132,10 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testConfigurationManagement(): void
     {
-        $configDir = Path::of($this->tempDir . '/config');
+        $configDir = Path::from($this->tempDir . '/config');
         Directory::create($configDir)->unwrap();
 
-        $configFile = $configDir->join(Path::of('settings.json'));
+        $configFile = $configDir->join(Path::from('settings.json'));
 
         $initialConfig = [
             'app_name' => 'MyApp',
@@ -171,16 +171,16 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testDataProcessingPipeline(): void
     {
-        $dataDir = Path::of($this->tempDir . '/data');
-        Directory::createAll($dataDir->join(Path::of('input')))->unwrap();
-        Directory::createAll($dataDir->join(Path::of('output')))->unwrap();
+        $dataDir = Path::from($this->tempDir . '/data');
+        Directory::createAll($dataDir->join(Path::from('input')))->unwrap();
+        Directory::createAll($dataDir->join(Path::from('output')))->unwrap();
 
         $csvData = "id,name,email,age\n" .
                    "1,John Doe,john@example.com,25\n" .
                    "2,Jane Smith,jane@example.com,30\n" .
                    "3,Bob Johnson,bob@example.com,35\n";
 
-        $inputFile = $dataDir->join(Path::of('input/users.csv'));
+        $inputFile = $dataDir->join(Path::from('input/users.csv'));
         File::withCreate($inputFile, static fn(File $f): Result => $f->write($csvData))->unwrap();
 
         $content = File::withOpen($inputFile, static fn(File $f): Result => $f->readAll())->unwrap();
@@ -211,8 +211,8 @@ final class FilesystemFunctionalTest extends TestCase
                 ),
             );
 
-        $outputFile = $dataDir->join(Path::of('output/adults.txt'));
-        $outputContent = Str::of("Adults (30+):\n")
+        $outputFile = $dataDir->join(Path::from('output/adults.txt'));
+        $outputContent = Str::from("Adults (30+):\n")
             ->append(
                 $adults->fold(
                     static fn(Str $acc, Str $line) => $acc->size() === 0 ? $line : $acc->append("\n")->append($line),
@@ -231,14 +231,14 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testPermissionManagementWorkflow(): void
     {
-        $webRoot = Path::of($this->tempDir . '/webapp');
+        $webRoot = Path::from($this->tempDir . '/webapp');
 
         Directory::create($webRoot)->unwrap();
 
         $directories = Sequence::of('public', 'storage', 'config');
 
         $directories->forEach(
-            static fn(string $dir) => Directory::create($webRoot->join(Path::of($dir)))->unwrap(),
+            static fn(string $dir) => Directory::create($webRoot->join(Path::from($dir)))->unwrap(),
         );
 
         $files = Map::of('public/index.php', '<?php echo "Hello World";')
@@ -247,7 +247,7 @@ final class FilesystemFunctionalTest extends TestCase
 
         $files->forEach(
             static fn(string $filePath, string $content) => File::withCreate(
-                $webRoot->join(Path::of($filePath)),
+                $webRoot->join(Path::from($filePath)),
                 static fn(File $f): Result => $f->write($content),
             )->unwrap(),
         );
@@ -256,19 +256,19 @@ final class FilesystemFunctionalTest extends TestCase
             ->add('config/database.conf', 0600)
             ->forEach(
                 function(string $path, int $mode) use ($webRoot) {
-                    $fullPath = $webRoot->join(Path::of($path));
-                    $permissions = Permissions::of($mode);
+                    $fullPath = $webRoot->join(Path::from($path));
+                    $permissions = Permissions::from($mode);
                     $result = File::chmod($fullPath, $permissions);
                     $this->assertTrue($result->isOk(), "Failed to set permissions for: $path");
                 },
             );
 
-        $configFile = $webRoot->join(Path::of('config/database.conf'));
-        $configPerms = Metadata::of($configFile)->unwrap()->permissions();
+        $configFile = $webRoot->join(Path::from('config/database.conf'));
+        $configPerms = Metadata::read($configFile)->unwrap()->permissions();
         $this->assertTrue($configPerms->isReadable());
         $this->assertTrue($configPerms->isWritable());
 
-        $metadataResult = Metadata::of($configFile);
+        $metadataResult = Metadata::read($configFile);
         $this->assertTrue($metadataResult->isOk());
         $metadata = $metadataResult->unwrap();
         $this->assertTrue($metadata->isFile());
@@ -276,8 +276,8 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testBackupAndRestoreWorkflow(): void
     {
-        $sourceDir = Path::of($this->tempDir . '/source');
-        $backupDir = Path::of($this->tempDir . '/backup');
+        $sourceDir = Path::from($this->tempDir . '/source');
+        $backupDir = Path::from($this->tempDir . '/backup');
 
         Directory::createAll($sourceDir)->unwrap();
         Directory::createAll($backupDir)->unwrap();
@@ -286,7 +286,7 @@ final class FilesystemFunctionalTest extends TestCase
             ->add('config.json', '{"setting1": "value1"}')
             ->forEach(
                 static function($fileName, $content) use ($sourceDir) {
-                    $filePath = $sourceDir->join(Path::of($fileName));
+                    $filePath = $sourceDir->join(Path::from($fileName));
                     File::withCreate($filePath, static fn(File $f): Result => $f->write($content))->unwrap();
                 },
             );
@@ -295,14 +295,14 @@ final class FilesystemFunctionalTest extends TestCase
             ->filter(static fn(Path $entry) => $entry->isFile())
             ->forEach(static fn(Path $entry) => $entry
                 ->fileName()
-                ->map(static fn(Str $name) => $backupDir->join(Path::of($name)))
+                ->map(static fn(Str $name) => $backupDir->join(Path::from($name)))
                 ->inspect(static fn(Path $backupPath) => File::copy($entry, $backupPath)),
             );
 
         $backupEntries = Directory::read($backupDir)->unwrap();
         $this->assertEquals(2, $backupEntries->size());
 
-        $documentPath = $sourceDir->join(Path::of('document.txt'));
+        $documentPath = $sourceDir->join(Path::from('document.txt'));
         $file = File::open($documentPath, OpenMode::ReadWrite)->unwrap();
         $file->writeAtomic('CORRUPTED DATA')->unwrap();
         $file->close();
@@ -311,7 +311,7 @@ final class FilesystemFunctionalTest extends TestCase
         $this->assertEquals('CORRUPTED DATA', $corruptedContent->toString());
 
         File::remove($documentPath)->unwrap();
-        $backupDocument = $backupDir->join(Path::of('document.txt'));
+        $backupDocument = $backupDir->join(Path::from('document.txt'));
         $copyResult = File::copy($backupDocument, $documentPath);
         $this->assertTrue($copyResult->isOk());
 
@@ -321,14 +321,14 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testTemporaryFileManagement(): void
     {
-        $tempWorkDir = Path::of($this->tempDir . '/temp-work');
+        $tempWorkDir = Path::from($this->tempDir . '/temp-work');
         Directory::create($tempWorkDir)->unwrap();
 
         $tempFiles = [];
 
         for ($i = 1; $i <= 3; $i++) {
             $tempFileName = "temp-data-$i.txt";
-            $tempPath = $tempWorkDir->join(Path::of($tempFileName));
+            $tempPath = $tempWorkDir->join(Path::from($tempFileName));
             $content = "Temporary data set $i\nData line $i";
 
             File::withCreate($tempPath, static fn(File $f): Result => $f->write($content))->unwrap();
@@ -339,10 +339,10 @@ final class FilesystemFunctionalTest extends TestCase
 
         foreach ($tempFiles as $tempFile) {
             $content = File::withOpen($tempFile, static fn(File $f): Result => $f->readAll())->unwrap();
-            $combinedContent = $combinedContent->append($content)->append(Str::of("\n---\n"));
+            $combinedContent = $combinedContent->append($content)->append(Str::from("\n---\n"));
         }
 
-        $resultFile = $tempWorkDir->join(Path::of('combined-result.txt'));
+        $resultFile = $tempWorkDir->join(Path::from('combined-result.txt'));
         File::withCreate($resultFile, static fn(File $f): Result => $f->write($combinedContent->toString()))->unwrap();
 
         foreach ($tempFiles as $tempFile) {
@@ -363,23 +363,23 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testSymlinkManagement(): void
     {
-        $projectDir = Path::of($this->tempDir . '/project');
-        $sharedDir = Path::of($this->tempDir . '/shared');
+        $projectDir = Path::from($this->tempDir . '/project');
+        $sharedDir = Path::from($this->tempDir . '/shared');
 
-        Directory::createAll($projectDir->join(Path::of('current')))->unwrap();
+        Directory::createAll($projectDir->join(Path::from('current')))->unwrap();
         Directory::createAll($sharedDir)->unwrap();
 
-        $sharedConfig = $sharedDir->join(Path::of('app.conf'));
+        $sharedConfig = $sharedDir->join(Path::from('app.conf'));
         File::withCreate($sharedConfig, static fn(File $f): Result => $f->write('shared_setting=true'))->unwrap();
 
-        $projectConfig = $projectDir->join(Path::of('current/app.conf'));
+        $projectConfig = $projectDir->join(Path::from('current/app.conf'));
         Link::sym($sharedConfig, $projectConfig)->unwrap();
 
         $this->assertTrue($projectConfig->exists());
         $content = File::withOpen($projectConfig, static fn(File $f): Result => $f->readAll())->unwrap();
         $this->assertEquals('shared_setting=true', $content->toString());
 
-        Metadata::of($projectConfig)
+        Metadata::read($projectConfig)
             ->inspect(fn(Metadata $metadata) => $this->assertTrue($metadata->isSymLink()))
             ->flatMap(static fn() => Link::read($projectConfig))
             ->inspect(fn(Path $target) => $this->assertEquals($sharedConfig->toString(), $target->toString()));
@@ -404,7 +404,7 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testConcurrentFileAccess(): void
     {
-        $sharedFile = Path::of($this->tempDir . '/shared.log');
+        $sharedFile = Path::from($this->tempDir . '/shared.log');
 
         File::withCreate($sharedFile, static fn(File $f): Result => $f->write("Initial log entry\n"))->unwrap();
 
@@ -437,7 +437,7 @@ final class FilesystemFunctionalTest extends TestCase
             'logging' => ['level' => 'info', 'file' => '/var/log/app.log'],
         ];
 
-        $configFile = Path::of($this->tempDir . '/config.json');
+        $configFile = Path::from($this->tempDir . '/config.json');
         $file = File::create($configFile)->unwrap();
 
         $jsonContent = Json::encode($configData, \JSON_PRETTY_PRINT)->unwrap();
@@ -452,14 +452,14 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testBatchFileOperations(): void
     {
-        $batchDir = Path::of($this->tempDir . '/batch');
+        $batchDir = Path::from($this->tempDir . '/batch');
         Directory::create($batchDir)->unwrap();
 
         $files = [];
 
         for ($i = 1; $i <= 10; $i++) {
             $fileName = \sprintf('file_%03d.txt', $i);
-            $filePath = $batchDir->join(Path::of($fileName));
+            $filePath = $batchDir->join(Path::from($fileName));
             $content = \str_repeat("Line $i data\n", $i * 10);
 
             File::withCreate($filePath, static fn(File $f): Result => $f->write($content))->unwrap();
@@ -475,30 +475,30 @@ final class FilesystemFunctionalTest extends TestCase
 
         $this->assertGreaterThan(1000, $totalSize);
 
-        $readOnlyPerms = Permissions::of(0444);
+        $readOnlyPerms = Permissions::from(0444);
 
         foreach ($files as $filePath) {
             File::chmod($filePath, $readOnlyPerms)->unwrap();
         }
 
         foreach ($files as $filePath) {
-            $perms = Metadata::of($filePath)->unwrap()->permissions();
+            $perms = Metadata::read($filePath)->unwrap()->permissions();
             $this->assertTrue($perms->isReadable());
             $this->assertFalse($perms->isWritable());
         }
 
-        $writablePerms = Permissions::of(0644);
+        $writablePerms = Permissions::from(0644);
 
         foreach ($files as $filePath) {
             File::chmod($filePath, $writablePerms)->unwrap();
         }
 
-        $backupDir = $batchDir->join(Path::of('backup'));
+        $backupDir = $batchDir->join(Path::from('backup'));
         Directory::create($backupDir)->unwrap();
 
         foreach ($files as $filePath) {
             $filePath->fileName()
-                ->map(static fn(Str $name) => $backupDir->join(Path::of($name->toString())))
+                ->map(static fn(Str $name) => $backupDir->join(Path::from($name->toString())))
                 ->inspect(static fn(Path $backupPath) => File::copy($filePath, $backupPath));
         }
 
@@ -515,32 +515,32 @@ final class FilesystemFunctionalTest extends TestCase
 
     public function testFileSystemErrorHandling(): void
     {
-        $nonExistentFile = Path::of($this->tempDir . '/does-not-exist.txt');
+        $nonExistentFile = Path::from($this->tempDir . '/does-not-exist.txt');
         $readResult = File::withOpen($nonExistentFile, static fn(File $f): Result => $f->readAll());
         $this->assertTrue($readResult->isErr());
 
-        $invalidPath = Path::of('/root/restricted/file.txt');
+        $invalidPath = Path::from('/root/restricted/file.txt');
         $writeResult = File::withCreate($invalidPath, static fn(File $f): Result => $f->write('test'));
         $this->assertTrue($writeResult->isErr());
 
-        $restrictedDir = Path::of($this->tempDir . '/restricted');
+        $restrictedDir = Path::from($this->tempDir . '/restricted');
         Directory::create($restrictedDir)->unwrap();
 
-        $readOnlyPerms = Permissions::of(0444);
+        $readOnlyPerms = Permissions::from(0444);
         Directory::chmod($restrictedDir, $readOnlyPerms)->unwrap();
 
-        $subDir = $restrictedDir->join(Path::of('subdir'));
+        $subDir = $restrictedDir->join(Path::from('subdir'));
         $createResult = Directory::create($subDir);
         $this->assertTrue($createResult->isErr());
 
-        $writablePerms = Permissions::of(0755);
+        $writablePerms = Permissions::from(0755);
         Directory::chmod($restrictedDir, $writablePerms)->unwrap();
 
-        $testFile = Path::of($this->tempDir . '/recovery-test.txt');
+        $testFile = Path::from($this->tempDir . '/recovery-test.txt');
         $originalContent = 'Original content that should be preserved';
         File::withCreate($testFile, static fn(File $f): Result => $f->write($originalContent))->unwrap();
 
-        $backupFile = Path::of($this->tempDir . '/recovery-test.backup');
+        $backupFile = Path::from($this->tempDir . '/recovery-test.backup');
         File::copy($testFile, $backupFile)->unwrap();
 
         $file = File::open($testFile, OpenMode::ReadWrite)->unwrap();

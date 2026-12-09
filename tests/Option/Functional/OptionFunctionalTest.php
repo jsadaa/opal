@@ -54,8 +54,8 @@ final class OptionFunctionalTest extends TestCase
     public function testDefaultValuePatterns(): void
     {
         $config = Map::new()
-            ->add('port', Str::of('8080'))
-            ->add('host', Str::of('localhost'));
+            ->add('port', Str::from('8080'))
+            ->add('host', Str::from('localhost'));
 
         $port = $config->get('port')->unwrapOr('3000');
         $this->assertSame('8080', $port->toString());
@@ -133,7 +133,7 @@ final class OptionFunctionalTest extends TestCase
         $rawScores = Sequence::of('85', 'invalid', '92', '', '78', 'abc', '95');
 
         $validScores = $rawScores->filterMap(static function(string $raw) {
-            if ($raw === '' || !Str::of($raw)->isNumeric()) {
+            if ($raw === '' || !Str::from($raw)->isNumeric()) {
                 return Option::none();
             }
 
@@ -144,7 +144,7 @@ final class OptionFunctionalTest extends TestCase
         $this->assertSame([85, 92, 78, 95], $validScores->toArray());
 
         $firstHighScore = $rawScores->findMap(static function(string $raw) {
-            if (!Str::of($raw)->isNumeric()) {
+            if (!Str::from($raw)->isNumeric()) {
                 return Option::none();
             }
             $score = (int) $raw;

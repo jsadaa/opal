@@ -31,12 +31,12 @@ final class StreamWriter
     }
 
     /** @param resource $stream */
-    public static function of($stream): self
+    public static function from($stream): self
     {
         return new self(
             $stream,
             8192,
-            Str::of(\PHP_EOL),
+            Str::from(\PHP_EOL),
         );
     }
 
@@ -55,7 +55,7 @@ final class StreamWriter
         return new self(
             $this->stream,
             $this->bufferSize,
-            $ending instanceof Str ? $ending : Str::of($ending),
+            $ending instanceof Str ? $ending : Str::from($ending),
         );
     }
 
@@ -84,7 +84,7 @@ final class StreamWriter
      */
     public function writeLine(string | Str $line): Result
     {
-        $line = $line instanceof Str ? $line : Str::of($line);
+        $line = $line instanceof Str ? $line : Str::from($line);
 
         return $this->write($line->append($this->lineEnding));
     }
@@ -97,7 +97,7 @@ final class StreamWriter
     {
         $sequence = $lines instanceof Sequence
             ? $lines
-            : Sequence::of(...\array_map(static fn($l) => Str::of($l), $lines));
+            : Sequence::of(...\array_map(static fn($l) => Str::from($l), $lines));
 
         $totalWritten = 0;
 

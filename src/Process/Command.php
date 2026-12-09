@@ -46,10 +46,10 @@ final readonly class Command
      *
      * @psalm-suppress ImpureFunctionCall
      */
-    public static function of(string | Str $name): self
+    public static function from(string | Str $name): self
     {
         return new self(
-            ProcessBuilder::of($name),
+            ProcessBuilder::from($name),
             Sequence::new(),
             Duration::fromSeconds(30),
         );

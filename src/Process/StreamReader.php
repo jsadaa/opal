@@ -34,7 +34,7 @@ final class StreamReader
      * @param resource $stream
      * @param int<1, max> $bufferSize
      */
-    public static function of($stream, int $bufferSize = 8192): self
+    public static function from($stream, int $bufferSize = 8192): self
     {
         return new self($stream, $bufferSize);
     }
@@ -47,7 +47,7 @@ final class StreamReader
     public function readAvailable(): Result
     {
         if ($this->pending !== '') {
-            return Result::ok(Str::of($this->take($this->bufferSize)));
+            return Result::ok(Str::from($this->take($this->bufferSize)));
         }
 
         \stream_set_blocking($this->stream, false);
@@ -58,7 +58,7 @@ final class StreamReader
             return Result::err(new StreamReadFailed());
         }
 
-        return Result::ok(Str::of($data));
+        return Result::ok(Str::from($data));
     }
 
     /**
@@ -84,7 +84,7 @@ final class StreamReader
             }
         }
 
-        return Result::ok(Str::of($this->take(\strlen($this->pending))));
+        return Result::ok(Str::from($this->take(\strlen($this->pending))));
     }
 
     /**
@@ -104,11 +104,11 @@ final class StreamReader
             $position = \strpos($this->pending, $delimiter, $searchFrom);
 
             if ($position !== false) {
-                return Result::ok(Str::of($this->take($position + \strlen($delimiter))));
+                return Result::ok(Str::from($this->take($position + \strlen($delimiter))));
             }
 
             if (\feof($this->stream)) {
-                return Result::ok(Str::of($this->take(\strlen($this->pending))));
+                return Result::ok(Str::from($this->take(\strlen($this->pending))));
             }
 
             if ($start->elapsed() >= $timeout) {

@@ -88,7 +88,7 @@ final class FileTest extends TestCase
 
     public function testOpenWithPath(): void
     {
-        $path = Path::of($this->tempFile);
+        $path = Path::from($this->tempFile);
         $result = File::open($path);
 
         $this->assertTrue($result->isOk());
@@ -282,7 +282,7 @@ final class FileTest extends TestCase
         $path = $this->workspace . '/writeStrTest.txt';
         $file = File::create($path)->unwrap();
 
-        $result = $file->write(Str::of('typed content'));
+        $result = $file->write(Str::from('typed content'));
 
         $this->assertTrue($result->isOk());
         $this->assertEquals(13, $result->unwrap());
@@ -364,7 +364,7 @@ final class FileTest extends TestCase
         $path = $this->workspace . '/atomicSyncStrTest.txt';
         $file = File::create($path)->unwrap();
 
-        $content = Str::of('Atomic sync write from Str');
+        $content = Str::from('Atomic sync write from Str');
         $result = $file->writeAtomicSync($content);
 
         $this->assertTrue($result->isOk());
@@ -499,7 +499,7 @@ final class FileTest extends TestCase
     {
         $file = File::open($this->tempFile)->unwrap();
 
-        $permissions = Permissions::of(0644);
+        $permissions = Permissions::from(0644);
         $result = $file->setPermissions($permissions);
 
         $this->assertTrue($result->isOk());
@@ -515,7 +515,7 @@ final class FileTest extends TestCase
         $file = File::open($this->tempFile)->unwrap();
 
         $timestamp = \mktime(0, 0, 0, 1, 1, 2000);
-        $time = SystemTime::ofDateTimeImmutable(
+        $time = SystemTime::fromDateTimeImmutable(
             (new \DateTimeImmutable())->setTimestamp($timestamp),
         )->unwrap();
 
@@ -536,10 +536,10 @@ final class FileTest extends TestCase
         $modTimestamp = \mktime(0, 0, 0, 1, 1, 2000);
         $accessTimestamp = \mktime(0, 0, 0, 1, 2, 2000);
 
-        $modTime = SystemTime::ofDateTimeImmutable(
+        $modTime = SystemTime::fromDateTimeImmutable(
             (new \DateTimeImmutable())->setTimestamp($modTimestamp),
         )->unwrap();
-        $accessTime = SystemTime::ofDateTimeImmutable(
+        $accessTime = SystemTime::fromDateTimeImmutable(
             (new \DateTimeImmutable())->setTimestamp($accessTimestamp),
         )->unwrap();
 
@@ -639,8 +639,8 @@ final class FileTest extends TestCase
 
     public function testCopy(): void
     {
-        $sourcePath = Path::of($this->tempFile);
-        $destPath = Path::of($this->workspace . '/copiedFile.txt');
+        $sourcePath = Path::from($this->tempFile);
+        $destPath = Path::from($this->workspace . '/copiedFile.txt');
 
         $result = File::copy($sourcePath, $destPath);
 
@@ -654,8 +654,8 @@ final class FileTest extends TestCase
 
     public function testCopyFromNonExistentSource(): void
     {
-        $sourcePath = Path::of($this->workspace . '/nonExistentFile.txt');
-        $destPath = Path::of($this->workspace . '/destination.txt');
+        $sourcePath = Path::from($this->workspace . '/nonExistentFile.txt');
+        $destPath = Path::from($this->workspace . '/destination.txt');
 
         $result = File::copy($sourcePath, $destPath);
 
@@ -666,8 +666,8 @@ final class FileTest extends TestCase
 
     public function testCopyOverwritesExistingDestination(): void
     {
-        $sourcePath = Path::of($this->tempFile);
-        $destPath = Path::of($this->workspace . '/emptyFile.txt');
+        $sourcePath = Path::from($this->tempFile);
+        $destPath = Path::from($this->workspace . '/emptyFile.txt');
 
         $result = File::copy($sourcePath, $destPath);
 
@@ -680,8 +680,8 @@ final class FileTest extends TestCase
 
     public function testRename(): void
     {
-        $oldPath = Path::of($this->tempFile);
-        $newPath = Path::of($this->workspace . '/renamedFile.txt');
+        $oldPath = Path::from($this->tempFile);
+        $newPath = Path::from($this->workspace . '/renamedFile.txt');
         $initialContent = \file_get_contents($oldPath->toString());
 
         $result = File::rename($oldPath, $newPath);
@@ -707,7 +707,7 @@ final class FileTest extends TestCase
     public function testRemove(): void
     {
         \file_put_contents($this->workspace . '/fileToRemove.txt', 'content');
-        $filePath = Path::of($this->workspace . '/fileToRemove.txt');
+        $filePath = Path::from($this->workspace . '/fileToRemove.txt');
 
         $this->assertTrue(\file_exists($filePath->toString()));
 
@@ -731,7 +731,7 @@ final class FileTest extends TestCase
 
     public function testRemoveNonExistentFile(): void
     {
-        $filePath = Path::of($this->workspace . '/nonExistentFile.txt');
+        $filePath = Path::from($this->workspace . '/nonExistentFile.txt');
 
         $result = File::remove($filePath);
 
@@ -741,7 +741,7 @@ final class FileTest extends TestCase
 
     public function testRemoveDirectory(): void
     {
-        $dirPath = Path::of($this->workspace . '/emptyDir');
+        $dirPath = Path::from($this->workspace . '/emptyDir');
 
         $result = File::remove($dirPath);
 
@@ -753,7 +753,7 @@ final class FileTest extends TestCase
     {
         \file_put_contents($this->workspace . '/readOnlyFileToRemove.txt', 'content');
         \chmod($this->workspace . '/readOnlyFileToRemove.txt', 0444);
-        $filePath = Path::of($this->workspace . '/readOnlyFileToRemove.txt');
+        $filePath = Path::from($this->workspace . '/readOnlyFileToRemove.txt');
 
         $result = File::remove($filePath);
 
@@ -800,8 +800,8 @@ final class FileTest extends TestCase
 
     public function testChmod(): void
     {
-        $path = Path::of($this->tempFile);
-        $permissions = Permissions::of(0600);
+        $path = Path::from($this->tempFile);
+        $permissions = Permissions::from(0600);
 
         $result = File::chmod($path, $permissions);
 
@@ -813,8 +813,8 @@ final class FileTest extends TestCase
 
     public function testChmodOnNonExistentFile(): void
     {
-        $path = Path::of($this->workspace . '/nonExistent.txt');
-        $permissions = Permissions::of(0644);
+        $path = Path::from($this->workspace . '/nonExistent.txt');
+        $permissions = Permissions::from(0644);
 
         $result = File::chmod($path, $permissions);
 
@@ -824,11 +824,11 @@ final class FileTest extends TestCase
 
     public function testPermissionsFromFileMetadata(): void
     {
-        $path = Path::of($this->tempFile);
+        $path = Path::from($this->tempFile);
 
         \chmod($path->toString(), 0644);
 
-        $metadataResult = Metadata::of($path);
+        $metadataResult = Metadata::read($path);
         $this->assertTrue($metadataResult->isOk());
 
         $metadata = $metadataResult->unwrap();

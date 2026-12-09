@@ -16,10 +16,10 @@ final class FileTimesTest extends TestCase
         $modificationTime = 1609545600; // 2021-01-02 00:00:00
 
         $fileTimes = FileTimes::new()
-            ->withAccessed(SystemTime::ofDateTimeImmutable(
+            ->withAccessed(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($accessTime),
             )->unwrap())
-            ->withModified(SystemTime::ofDateTimeImmutable(
+            ->withModified(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($modificationTime),
             )->unwrap());
 
@@ -33,10 +33,10 @@ final class FileTimesTest extends TestCase
         $modificationTime = 1609545600; // 2021-01-02 00:00:00
 
         $fileTimes = FileTimes::new()
-            ->withAccessed(SystemTime::ofDateTimeImmutable(
+            ->withAccessed(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($accessTime),
             )->unwrap())
-            ->withModified(SystemTime::ofDateTimeImmutable(
+            ->withModified(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($modificationTime),
             )->unwrap());
 
@@ -56,10 +56,10 @@ final class FileTimesTest extends TestCase
         $modificationTime = 1609545600; // 2021-01-02 00:00:00
 
         $fileTimes = FileTimes::new()
-            ->withAccessed(SystemTime::ofDateTimeImmutable(
+            ->withAccessed(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($accessTime),
             )->unwrap())
-            ->withModified(SystemTime::ofDateTimeImmutable(
+            ->withModified(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($modificationTime),
             )->unwrap());
 
@@ -79,26 +79,26 @@ final class FileTimesTest extends TestCase
         $time2 = 1609545600;
 
         $fileTimes1 = FileTimes::new()
-            ->withAccessed(SystemTime::ofDateTimeImmutable(
+            ->withAccessed(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($time1),
             )->unwrap())
-            ->withModified(SystemTime::ofDateTimeImmutable(
+            ->withModified(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($time1),
             )->unwrap());
 
         $fileTimes2 = FileTimes::new()
-            ->withAccessed(SystemTime::ofDateTimeImmutable(
+            ->withAccessed(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($time1),
             )->unwrap())
-            ->withModified(SystemTime::ofDateTimeImmutable(
+            ->withModified(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($time1),
             )->unwrap());
 
         $fileTimes3 = FileTimes::new()
-            ->withAccessed(SystemTime::ofDateTimeImmutable(
+            ->withAccessed(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($time2),
             )->unwrap())
-            ->withModified(SystemTime::ofDateTimeImmutable(
+            ->withModified(SystemTime::fromDateTimeImmutable(
                 (new \DateTimeImmutable())->setTimestamp($time2),
             )->unwrap());
 

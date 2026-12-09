@@ -16,7 +16,7 @@ final class SystemTimeTest extends TestCase
     public function testFromTimestamp(): void
     {
         $timestamp = 1640995200; // 2022-01-01 00:00:00 UTC
-        $time = SystemTime::ofTimestamp($timestamp);
+        $time = SystemTime::fromTimestamp($timestamp);
 
         $this->assertEquals($timestamp, $time->seconds());
         $this->assertEquals(0, $time->nanos());
@@ -56,8 +56,8 @@ final class SystemTimeTest extends TestCase
 
     public function testDurationSince(): void
     {
-        $earlier = SystemTime::ofTimestamp(1640995200); // 2022-01-01 00:00:00
-        $later = SystemTime::ofTimestamp(1640995260);   // 2022-01-01 00:01:00
+        $earlier = SystemTime::fromTimestamp(1640995200); // 2022-01-01 00:00:00
+        $later = SystemTime::fromTimestamp(1640995260);   // 2022-01-01 00:01:00
 
         $result = $later->durationSince($earlier);
 
@@ -68,8 +68,8 @@ final class SystemTimeTest extends TestCase
 
     public function testDurationSinceWithNanoseconds(): void
     {
-        $time1 = SystemTime::ofTimestamp(1640995200);
-        $time2 = SystemTime::ofTimestamp(1640995201);
+        $time1 = SystemTime::fromTimestamp(1640995200);
+        $time2 = SystemTime::fromTimestamp(1640995201);
 
         $result = $time2->durationSince($time1);
 
@@ -80,7 +80,7 @@ final class SystemTimeTest extends TestCase
 
     public function testDurationSinceSameTime(): void
     {
-        $time = SystemTime::ofTimestamp(1640995200);
+        $time = SystemTime::fromTimestamp(1640995200);
 
         $result = $time->durationSince($time);
 
@@ -91,8 +91,8 @@ final class SystemTimeTest extends TestCase
 
     public function testDurationSinceReverseOrder(): void
     {
-        $earlier = SystemTime::ofTimestamp(1640995200);
-        $later = SystemTime::ofTimestamp(1640995260);
+        $earlier = SystemTime::fromTimestamp(1640995200);
+        $later = SystemTime::fromTimestamp(1640995260);
 
         $result = $earlier->durationSince($later);
 
@@ -102,7 +102,7 @@ final class SystemTimeTest extends TestCase
 
     public function testElapsed(): void
     {
-        $past = SystemTime::ofTimestamp(\time() - 1);
+        $past = SystemTime::fromTimestamp(\time() - 1);
 
         $duration = $past->elapsed()->unwrap();
 
@@ -112,7 +112,7 @@ final class SystemTimeTest extends TestCase
 
     public function testElapsedFutureTime(): void
     {
-        $future = SystemTime::ofTimestamp(\time() + 3600);
+        $future = SystemTime::fromTimestamp(\time() + 3600);
 
         $result = $future->elapsed();
 
@@ -122,7 +122,7 @@ final class SystemTimeTest extends TestCase
 
     public function testAdd(): void
     {
-        $time = SystemTime::ofTimestamp(1640995200);
+        $time = SystemTime::fromTimestamp(1640995200);
         $duration = Duration::fromHours(1);
 
         $result = $time->add($duration);
@@ -134,7 +134,7 @@ final class SystemTimeTest extends TestCase
 
     public function testAddWithNanoseconds(): void
     {
-        $time = SystemTime::ofTimestamp(1640995200);
+        $time = SystemTime::fromTimestamp(1640995200);
         $duration = Duration::fromSeconds(1, 500_000_000); // 1.5 seconds
 
         $result = $time->add($duration);
@@ -147,7 +147,7 @@ final class SystemTimeTest extends TestCase
 
     public function testAddWithNanosecondOverflow(): void
     {
-        $time = SystemTime::ofTimestamp(1640995200);
+        $time = SystemTime::fromTimestamp(1640995200);
         $duration = Duration::fromNanoseconds(1_000_000_001); // 1 second + 1 nanosecond
 
         $result = $time->add($duration);
@@ -160,7 +160,7 @@ final class SystemTimeTest extends TestCase
 
     public function testSub(): void
     {
-        $time = SystemTime::ofTimestamp(1640995200);
+        $time = SystemTime::fromTimestamp(1640995200);
         $duration = Duration::fromHours(1);
 
         $result = $time->sub($duration);
@@ -172,7 +172,7 @@ final class SystemTimeTest extends TestCase
 
     public function testSubWithNanoseconds(): void
     {
-        $time = SystemTime::ofTimestamp(1640995201);
+        $time = SystemTime::fromTimestamp(1640995201);
         $duration = Duration::fromSeconds(0, 500_000_000); // 0.5 seconds
 
         $result = $time->sub($duration);
@@ -196,9 +196,9 @@ final class SystemTimeTest extends TestCase
 
     public function testComparisons(): void
     {
-        $time1 = SystemTime::ofTimestamp(1640995200);
-        $time2 = SystemTime::ofTimestamp(1640995200);
-        $time3 = SystemTime::ofTimestamp(1640995260);
+        $time1 = SystemTime::fromTimestamp(1640995200);
+        $time2 = SystemTime::fromTimestamp(1640995200);
+        $time3 = SystemTime::fromTimestamp(1640995260);
 
         $this->assertTrue($time1->eq($time2));
         $this->assertFalse($time1->eq($time3));
@@ -222,8 +222,8 @@ final class SystemTimeTest extends TestCase
 
     public function testComparisonWithNanoseconds(): void
     {
-        $time1 = SystemTime::ofTimestamp(1640995200);
-        $time2 = SystemTime::ofTimestamp(1640995201); // 1 second later
+        $time1 = SystemTime::fromTimestamp(1640995200);
+        $time2 = SystemTime::fromTimestamp(1640995201); // 1 second later
 
         $this->assertTrue($time1->lt($time2));
         $this->assertFalse($time1->gt($time2));
@@ -233,7 +233,7 @@ final class SystemTimeTest extends TestCase
     public function testToDateTimeImmutable(): void
     {
         $timestamp = 1640995200; // 2022-01-01 00:00:00 UTC
-        $time = SystemTime::ofTimestamp($timestamp);
+        $time = SystemTime::fromTimestamp($timestamp);
 
         $result = $time->toDateTimeImmutable();
 
@@ -265,7 +265,7 @@ final class SystemTimeTest extends TestCase
     {
         $dateTime = new \DateTimeImmutable('2022-01-01 00:00:00 UTC');
 
-        $result = SystemTime::ofDateTimeImmutable($dateTime);
+        $result = SystemTime::fromDateTimeImmutable($dateTime);
 
         $this->assertTrue($result->isOk());
         $systemTime = $result->unwrap();
@@ -279,7 +279,7 @@ final class SystemTimeTest extends TestCase
         $dateTime = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s.u', '2022-01-01 00:00:00.123456');
         $dateTime = $dateTime->setTimezone(new \DateTimeZone('UTC'));
 
-        $result = SystemTime::ofDateTimeImmutable($dateTime);
+        $result = SystemTime::fromDateTimeImmutable($dateTime);
 
         $this->assertTrue($result->isOk());
         $systemTime = $result->unwrap();
@@ -292,7 +292,7 @@ final class SystemTimeTest extends TestCase
     {
         $dateTime = new \DateTimeImmutable('2022-01-01 12:00:00 Europe/Paris');
 
-        $result = SystemTime::ofDateTimeImmutable($dateTime);
+        $result = SystemTime::fromDateTimeImmutable($dateTime);
 
         $this->assertTrue($result->isOk());
         $systemTime = $result->unwrap();
@@ -307,7 +307,7 @@ final class SystemTimeTest extends TestCase
     {
         $beforeEpoch = new \DateTimeImmutable('1969-12-31 23:59:59 UTC');
 
-        $result = SystemTime::ofDateTimeImmutable($beforeEpoch);
+        $result = SystemTime::fromDateTimeImmutable($beforeEpoch);
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(TimeBeforeUnixEpoch::class, $result->unwrapErr());
@@ -316,12 +316,12 @@ final class SystemTimeTest extends TestCase
     public function testRoundTripConversion(): void
     {
         // Test that SystemTime -> DateTimeImmutable -> SystemTime preserves the value
-        $originalTime = SystemTime::ofTimestamp(1640995200);
+        $originalTime = SystemTime::fromTimestamp(1640995200);
 
         $dateTimeResult = $originalTime->toDateTimeImmutable();
         $this->assertTrue($dateTimeResult->isOk());
 
-        $systemTimeResult = SystemTime::ofDateTimeImmutable($dateTimeResult->unwrap());
+        $systemTimeResult = SystemTime::fromDateTimeImmutable($dateTimeResult->unwrap());
         $this->assertTrue($systemTimeResult->isOk());
 
         $finalTime = $systemTimeResult->unwrap();
@@ -331,7 +331,7 @@ final class SystemTimeTest extends TestCase
 
     public function testAccessors(): void
     {
-        $time = SystemTime::ofTimestamp(1640995200);
+        $time = SystemTime::fromTimestamp(1640995200);
 
         $this->assertIsInt($time->seconds());
         $this->assertIsInt($time->nanos());
@@ -361,7 +361,7 @@ final class SystemTimeTest extends TestCase
 
     public function testTimeArithmetic(): void
     {
-        $baseTime = SystemTime::ofTimestamp(1640995200);
+        $baseTime = SystemTime::fromTimestamp(1640995200);
 
         $oneSecond = Duration::fromSeconds(1);
         $oneMinute = Duration::fromMinutes(1);
@@ -401,7 +401,7 @@ final class SystemTimeTest extends TestCase
 
     public function testAddNegativeDurationMovesBackwards(): void
     {
-        $base = SystemTime::ofTimestamp(1640995200);
+        $base = SystemTime::fromTimestamp(1640995200);
         $minusOneAndHalf = Duration::fromSeconds(0)->sub(Duration::fromMilliseconds(1500));
 
         $result = $base->add($minusOneAndHalf)->unwrap();

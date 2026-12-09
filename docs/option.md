@@ -64,7 +64,7 @@ use Opal\Type\Str;
 
 $port = $env
     ->get('PORT') // Map<string, string>::get() returns Option<string>
-    ->flatMap(fn(string $value) => Str::of($value)
+    ->flatMap(fn(string $value) => Str::from($value)
         ->parseInt()
         ->toOption())
     ->filter(fn(int $port) => $port >= 1 && $port <= 65535)

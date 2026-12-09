@@ -22,7 +22,7 @@ Two entry points:
 
 | Method                                           | Returns                                                                                                                     | Notes                                                                                                           |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Command::of(string\|Str $name)`                 | `Command`                                                                                                                   | Piped streams, current directory, inherited environment.                                                        |
+| `Command::from(string\|Str $name)`               | `Command`                                                                                                                   | Piped streams, current directory, inherited environment.                                                        |
 | `withArg(string\|Str $arg)`                      | `Command`                                                                                                                   |                                                                                                                 |
 | `withWorkingDirectory(string\|Path $path)`       | `Command`                                                                                                                   |                                                                                                                 |
 | `withEnv(string\|Str $name, string\|Str $value)` | `Command`                                                                                                                   | Added to the inherited environment.                                                                             |
@@ -43,7 +43,7 @@ In a pipeline, the stderr of every stage but the last goes to the stderr of the 
 
 | Method                                                                 | Returns                                                                        | Notes                                                       |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `ProcessBuilder::of(string\|Str $command)`                             | `ProcessBuilder`                                                               | Piped streams, current directory, inherited environment.    |
+| `ProcessBuilder::from(string\|Str $command)`                           | `ProcessBuilder`                                                               | Piped streams, current directory, inherited environment.    |
 | `withArg(string\|Str $arg)`                                            | `ProcessBuilder`                                                               |                                                             |
 | `withArgs(array<string>\|Sequence<Str> $args)`                         | `ProcessBuilder`                                                               |                                                             |
 | `withWorkingDirectory(string\|Path $path)`                             | `ProcessBuilder`                                                               |                                                             |
@@ -99,13 +99,13 @@ A running or finished program. Call `close()` when you are done, usually in a `f
 
 | Method                                                             | Returns                                         | Notes                                                                                |
 | ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `StreamReader::of(resource $stream, int $bufferSize = 8192)`       | `StreamReader`                                  | `$bufferSize` is `int<1, max>`.                                                      |
+| `StreamReader::from(resource $stream, int $bufferSize = 8192)`     | `StreamReader`                                  | `$bufferSize` is `int<1, max>`.                                                      |
 | `readAvailable()`                                                  | `Result<Str, StreamReadFailed>`                 | Up to `$bufferSize` bytes, without waiting.                                          |
 | `readAll(Duration $timeout)`                                       | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Until the end of the stream.                                                         |
 | `readUntil(string\|Str $delimiter, Duration $timeout)`             | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Delimiter included; what was read if the stream ends first.                          |
 | `isEof()`                                                          | `bool`                                          | True once the stream has ended and nothing read ahead is left.                       |
 | `close()`                                                          | `void`                                          |                                                                                      |
-| `StreamWriter::of(resource $stream)`                               | `StreamWriter`                                  | 8192-byte chunks, `PHP_EOL` line ending.                                             |
+| `StreamWriter::from(resource $stream)`                             | `StreamWriter`                                  | 8192-byte chunks, `PHP_EOL` line ending.                                             |
 | `withBufferSize(int $size)`, `withLineEnding(string\|Str $ending)` | `StreamWriter`                                  | `$size` is `int<1, max>`: 0 would make `writeChunked()` loop forever.                |
 | `write(string\|Str $data)`                                         | `Result<int, StreamWriteFailed>`                | Bytes written. Goes straight to the stream.                                          |
 | `writeLine(string\|Str $line)`                                     | `Result<int, StreamWriteFailed>`                | Adds the line ending.                                                                |
@@ -143,7 +143,7 @@ use Opal\Process\Command;
 use Opal\Process\Exception\ProcessTimeout;
 use Opal\Process\Output;
 
-$message = Command::of('git')
+$message = Command::from('git')
     ->withArg('status')
     ->withArg('--short')
     ->withWorkingDirectory('/srv/app')
@@ -160,11 +160,11 @@ Read the output, then parse it:
 ```php
 use Opal\Type\Str;
 
-$files = Command::of('find')
+$files = Command::from('find')
     ->withArg('src')
     ->withArg('-name')
     ->withArg('*.php')
-    ->pipe(Command::of('wc')->withArg('-l'))
+    ->pipe(Command::from('wc')->withArg('-l'))
     ->output()                                  // Result<Str, …>
     ->flatMap(fn(Str $out) => $out->trim()->parseInt());
 ```
@@ -175,7 +175,7 @@ Talk to a running program:
 use Opal\Process\ProcessBuilder;
 use Time\Duration;
 
-$process = ProcessBuilder::of('sort')
+$process = ProcessBuilder::from('sort')
     ->spawn()
     ->unwrap();
 
@@ -190,7 +190,7 @@ try {
 Start from a `Command`, finish with the builder for a clean environment:
 
 ```php
-$process = Command::of('node')
+$process = Command::from('node')
     ->withArg('server.js')
     ->builder()
     ->clearEnv()

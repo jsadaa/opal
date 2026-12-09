@@ -6,7 +6,7 @@
 
 | Method                              | Returns                        | Notes                                                                                                                        |
 | ----------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Path::of(string\|Str $path)`       | `Path`                         |                                                                                                                              |
+| `Path::from(string\|Str $path)`     | `Path`                         |                                                                                                                              |
 | `join(string\|Path $other)`         | `Path`                         | Appends a relative `$other`; an absolute `$other` replaces the path.                                                         |
 | `canonicalize()`                    | `Result<Path, InvalidPath>`    | Resolves symlinks, `.`, `..` and repeated slashes with `realpath()`. The path must exist.                                    |
 | `stripPrefix(string\|Path $prefix)` | `Result<Path, PrefixNotFound>` | Compares whole components: `/usr/loc` is not a prefix of `/usr/local`. `''` matches any path. The result has no leading `/`. |
@@ -42,7 +42,7 @@ These look at the disk each time they are called.
 ```php
 use Opal\Filesystem\Path;
 
-$path = Path::of('/home/alice/archive.tar.gz');
+$path = Path::from('/home/alice/archive.tar.gz');
 
 $path->fileName();  // Some(Str('archive.tar.gz'))
 $path->fileStem();  // Some(Str('archive.tar'))
@@ -56,16 +56,16 @@ $path->stripPrefix('/home/ali'); // Err(PrefixNotFound)
 Build a path under a resolved base:
 
 ```php
-$data = Path::of('/tmp')
+$data = Path::from('/tmp')
     ->canonicalize()                                // Ok(Path('/private/tmp')) on macOS
-    ->map(fn(Path $base) => $base->join(Path::of('data')));
+    ->map(fn(Path $base) => $base->join(Path::from('data')));
 
-Path::of('/srv/app')->join(Path::of('/etc/hosts')); // Path('/etc/hosts')
+Path::from('/srv/app')->join(Path::from('/etc/hosts')); // Path('/etc/hosts')
 ```
 
 Walk up the tree:
 
 ```php
-Path::of('/home/alice/project')->ancestors();
+Path::from('/home/alice/project')->ancestors();
 // Sequence [Some(Path('/home/alice')), Some(Path('/home')), Some(Path('/')), None]
 ```

@@ -199,7 +199,7 @@ final readonly class Result
     public static function err(mixed $error): self
     {
         /** @var Result<never, F> */
-        return new self(Err::of($error));
+        return new self(Err::from($error));
     }
 
     /**
@@ -211,7 +211,7 @@ final readonly class Result
     public static function ok(mixed $value): self
     {
         /** @var Result<U, never> */
-        return new self(Ok::of($value));
+        return new self(Ok::from($value));
     }
 
     /**

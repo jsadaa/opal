@@ -1,6 +1,6 @@
 # Integer
 
-`Integer` wraps a native `int` with checked, saturating and wrapping arithmetic. It is an opt-in toolbox: Opal's modules return native `int`. Enter with `Integer::of()`, leave with `toInt()`; [design.md](./design.md#native-types-and-wrapper-types) explains this choice. `Integer` is immutable and `Stringable`, and every argument accepts `int` or `Integer`.
+`Integer` wraps a native `int` with checked, saturating and wrapping arithmetic. It is an opt-in toolbox: Opal's modules return native `int`. Enter with `Integer::from()`, leave with `toInt()`; [design.md](./design.md#native-types-and-wrapper-types) explains this choice. `Integer` is immutable and `Stringable`, and every argument accepts `int` or `Integer`.
 
 Three families handle overflow:
 
@@ -14,7 +14,7 @@ Every division returns `Err(DivisionByZero)` for a zero divisor. `PHP_INT_MIN / 
 
 | Method                                     | Returns   | Notes                         |
 | ------------------------------------------ | --------- | ----------------------------- |
-| `Integer::of(int $n)`                      | `Integer` |                               |
+| `Integer::from(int $n)`                    | `Integer` |                               |
 | `Integer::maximum()`, `Integer::minimum()` | `Integer` | `PHP_INT_MAX`, `PHP_INT_MIN`. |
 | `toInt()`                                  | `int`     |                               |
 | `toFloat()`                                | `float`   |                               |
@@ -65,7 +65,7 @@ Chain operations that may overflow or divide by zero:
 ```php
 use Opal\Type\Integer;
 
-$share = Integer::of($totalCents)
+$share = Integer::from($totalCents)
     ->checkedMul($quantity)                              // Result<Integer, IntegerOverflow>
     ->flatMap(fn(Integer $n) => $n->checkedDiv($buyers)) // Err(DivisionByZero) without buyers
     ->map(fn(Integer $n) => $n->toInt());
@@ -82,7 +82,7 @@ Integer::maximum()->saturatingAdd(1); // Integer(PHP_INT_MAX)
 Count pages:
 
 ```php
-Integer::of(31)->divCeil(10); // Ok(Integer(4))
+Integer::from(31)->divCeil(10); // Ok(Integer(4))
 ```
 
 Parse, then compute:
@@ -90,16 +90,16 @@ Parse, then compute:
 ```php
 use Opal\Type\Str;
 
-Str::of('243')
+Str::from('243')
     ->parseInt()
-    ->map(Integer::of(...))
+    ->map(Integer::from(...))
     ->flatMap(fn(Integer $n) => $n->log(3)); // Ok(Integer(5))
 ```
 
 Flags:
 
 ```php
-$flags = Integer::of(0b1010);
+$flags = Integer::from(0b1010);
 $flags->and(0b0110);  // Integer(2)
 $flags->or(0b0110);   // Integer(14)
 $flags->leftShift(1); // Integer(20)

@@ -38,7 +38,7 @@ final readonly class Integer implements \Stringable
     }
 
     /** @psalm-pure */
-    public static function of(int $value): self
+    public static function from(int $value): self
     {
         return new self($value);
     }
@@ -664,12 +664,12 @@ final readonly class Integer implements \Stringable
     /** @psalm-pure */
     public static function maximum(): self
     {
-        return self::of(\PHP_INT_MAX);
+        return self::from(\PHP_INT_MAX);
     }
 
     public static function minimum(): self
     {
-        return self::of(\PHP_INT_MIN);
+        return self::from(\PHP_INT_MIN);
     }
 
     /** @psalm-pure */

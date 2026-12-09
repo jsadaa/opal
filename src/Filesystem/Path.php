@@ -37,7 +37,7 @@ final readonly class Path
     }
 
     /** @psalm-pure */
-    public static function of(string | Str $path): self
+    public static function from(string | Str $path): self
     {
         return new self($path instanceof Str ? $path->toString() : $path);
     }
@@ -103,7 +103,7 @@ final readonly class Path
 
     public function toStr(): Str
     {
-        return Str::of($this->path);
+        return Str::from($this->path);
     }
 
     /**
@@ -159,7 +159,7 @@ final readonly class Path
         }
 
         /** @var Option<Str> */
-        return Option::some(Str::of($fileName));
+        return Option::some(Str::from($fileName));
     }
 
     /**
@@ -233,7 +233,7 @@ final readonly class Path
             return Option::none();
         }
 
-        return Option::some(Str::of($fileStem));
+        return Option::some(Str::from($fileStem));
     }
 
     /**
@@ -249,13 +249,13 @@ final readonly class Path
             return Option::none();
         }
 
-        return Option::some(Str::of($extension));
+        return Option::some(Str::from($extension));
     }
 
     /** An absolute $path replaces this one. */
     public function join(string | self $path): self
     {
-        $path = $path instanceof self ? $path : self::of($path);
+        $path = $path instanceof self ? $path : self::from($path);
 
         if ($path->isAbsolute()) {
             return new self($path->path);

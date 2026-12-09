@@ -174,9 +174,9 @@ class MapTest extends TestCase
         $this->assertEquals(2, $merged->get('b')->unwrap());
     }
 
-    public function testOfKeys(): void
+    public function testFromKeys(): void
     {
-        $map = Map::ofKeys(['x', 'y', 'z'], 0);
+        $map = Map::fromKeys(['x', 'y', 'z'], 0);
         $this->assertEquals(3, $map->size());
         $this->assertEquals(0, $map->get('x')->unwrap());
     }
@@ -375,7 +375,7 @@ class MapTest extends TestCase
     {
         $a = new \stdClass();
         $b = new \stdClass();
-        $map = Map::ofKeys([$a, $b], 0);
+        $map = Map::fromKeys([$a, $b], 0);
 
         $this->assertEquals(2, $map->size());
         $this->assertEquals(0, $map->get($a)->unwrap());

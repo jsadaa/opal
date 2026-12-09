@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ProcessBuilder::spawn()` of an unknown command returns `Err(ProcessSpawnFailed)` without a PHP warning.
 - `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
 - `SystemTime::now()` and `Metadata::of()` are no longer declared `@psalm-pure`: Psalm now flags them in pure code.
+- `Str::splitWhitespace()` no longer throws a `TypeError` on invalid UTF-8.
 
 ## [0.1.0] - 2026-12-08
 

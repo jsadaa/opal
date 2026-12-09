@@ -322,7 +322,12 @@ final readonly class Str implements \Stringable
 
         $pattern = '/' . self::UNICODE_WHITESPACE . '+/u';
         $parts = \preg_split($pattern, $this->value, -1, \PREG_SPLIT_NO_EMPTY);
-        \assert(\is_array($parts));
+
+        // preg_split() returns false on invalid UTF-8, which Str::of() lets through: same fallback as lines().
+        if (!\is_array($parts)) {
+            /** @var Sequence<Str> */
+            return Sequence::new();
+        }
 
         /** @var Sequence<Str> */
         return Sequence::ofArray($parts)->map(

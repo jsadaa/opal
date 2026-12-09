@@ -127,8 +127,7 @@ final readonly class Directory
     }
 
     /**
-     * $sourcePath must be readable and $destPath must not exist.
-     * Falls back to mv when rename() fails, for example across filesystems.
+     * $destPath must not exist. Falls back to mv when rename() fails, for example across filesystems.
      *
      * @return Result<Unit, InvalidFileType|DirectoryNotFound|RenameFailed|PermissionDenied>
      */
@@ -149,15 +148,17 @@ final readonly class Directory
             return Result::err(new RenameFailed(\sprintf('Destination directory already exists: %s', $destPath->toString())));
         }
 
-        $meta = Metadata::of($sourcePath);
-
-        if ($meta->isOk() && !$meta->unwrap()->permissions()->isReadable()) {
-            return Result::err(new PermissionDenied(\sprintf('Source directory is not readable: %s', $sourcePath->toString())));
-        }
-
         $result = @\rename($sourcePath->toString(), $destPath->toString());
 
         if ($result === false) {
+            // Renaming needs write access to both parent directories, not read access to the directory itself.
+            // A missing parent is not writable either, but that is no permission problem: mv reports it.
+            $deniedParent = static fn(Path $path): bool => \is_dir(\dirname($path->toString())) && !\is_writable(\dirname($path->toString()));
+
+            if ($deniedParent($sourcePath) || $deniedParent($destPath)) {
+                return Result::err(new PermissionDenied(\sprintf('Permission denied to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
+            }
+
             $cmd = ['mv', '--', $sourcePath->toString(), $destPath->toString()];
 
             $process = \proc_open(

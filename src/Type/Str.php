@@ -624,22 +624,16 @@ final readonly class Str implements \Stringable
         $limit = $sign === '-' ? '9223372036854775808' : '9223372036854775807';
 
         // Compared as strings: the value may not fit in an int, and numeric strings compare as floats.
-        if (\strlen($digits) > \strlen($limit) || (\strlen($digits) === \strlen($limit) && \strcmp($digits, $limit) > 0)) {
-            return Result::err(
-                new ParseError(
-                    \sprintf(
-                        'Number "%s" is too large for PHP\'s integer type. Max value: %s, Min value: %s',
-                        $this->value,
-                        \PHP_INT_MAX,
-                        \PHP_INT_MIN,
-                    ),
-                ),
-            );
-        }
+        $tooLarge = \strlen($digits) > \strlen($limit) || (\strlen($digits) === \strlen($limit) && \strcmp($digits, $limit) > 0);
 
-        $value = (int) ($sign . $digits);
-
-        return Result::ok($value);
+        return $tooLarge
+            ? Result::err(new ParseError(\sprintf(
+                'Number "%s" is too large for PHP\'s integer type. Max value: %s, Min value: %s',
+                $this->value,
+                \PHP_INT_MAX,
+                \PHP_INT_MIN,
+            )))
+            : Result::ok((int) ($sign . $digits));
     }
 
     /**
@@ -649,39 +643,15 @@ final readonly class Str implements \Stringable
      */
     public function parseFloat(): Result
     {
-        if ($this->isEmpty()) {
-            return Result::err(
-                new ParseError('Cannot convert empty string to float - string must contain a numeric value'),
-            );
-        }
-
-        if (!\is_numeric($this->value)) {
-            return Result::err(
-                new ParseError(
-                    \sprintf('String "%s" does not represent a valid float - expected format is [-+]?[0-9]*\.?[0-9]+', $this->value),
-                ),
-            );
-        }
-
         $floatValue = (float) $this->value;
 
-        if (\is_infinite($floatValue)) {
-            return Result::err(
-                new ParseError(
-                    \sprintf('Value "%s" is too large for a float (resulted in INF)', $this->value),
-                ),
-            );
-        }
-
-        if (\is_nan($floatValue)) {
-            return Result::err(
-                new ParseError(
-                    \sprintf('Value "%s" resulted in NaN which is not a valid float', $this->value),
-                ),
-            );
-        }
-
-        return Result::ok($floatValue);
+        return match (true) {
+            $this->isEmpty() => Result::err(new ParseError('Cannot convert empty string to float - string must contain a numeric value')),
+            !\is_numeric($this->value) => Result::err(new ParseError(\sprintf('String "%s" does not represent a valid float - expected format is [-+]?[0-9]*\.?[0-9]+', $this->value))),
+            \is_infinite($floatValue) => Result::err(new ParseError(\sprintf('Value "%s" is too large for a float (resulted in INF)', $this->value))),
+            \is_nan($floatValue) => Result::err(new ParseError(\sprintf('Value "%s" resulted in NaN which is not a valid float', $this->value))),
+            default => Result::ok($floatValue),
+        };
     }
 
     /**
@@ -691,27 +661,12 @@ final readonly class Str implements \Stringable
      */
     public function parseBool(): Result
     {
-        if ($this->isEmpty()) {
-            return Result::err(
-                new ParseError('Cannot convert empty string to boolean - expected values: true/false, 1/0'),
-            );
-        }
-
-        $lower = \mb_strtolower($this->value, self::UTF8);
-
-        if (\in_array($lower, ['true', '1'], true)) {
-            return Result::ok(true);
-        }
-
-        if (\in_array($lower, ['false', '0'], true)) {
-            return Result::ok(false);
-        }
-
-        return Result::err(
-            new ParseError(
-                \sprintf('String "%s" does not represent a valid boolean - expected values: true/false, 1/0', $this->value),
-            ),
-        );
+        return match (\mb_strtolower($this->value, self::UTF8)) {
+            'true', '1' => Result::ok(true),
+            'false', '0' => Result::ok(false),
+            '' => Result::err(new ParseError('Cannot convert empty string to boolean - expected values: true/false, 1/0')),
+            default => Result::err(new ParseError(\sprintf('String "%s" does not represent a valid boolean - expected values: true/false, 1/0', $this->value))),
+        };
     }
 
     /** True for ''. */
@@ -826,11 +781,9 @@ final readonly class Str implements \Stringable
 
         $normalized = \normalizer_normalize($this->value, $formConstant);
 
-        if ($normalized === false) {
-            return Result::err(new NormalizationError('Unicode normalization failed'));
-        }
-
-        return Result::ok(new self($normalized));
+        return $normalized === false
+            ? Result::err(new NormalizationError('Unicode normalization failed'))
+            : Result::ok(new self($normalized));
     }
 
     public function isValidUtf8(): bool

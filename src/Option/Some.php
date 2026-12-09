@@ -6,6 +6,7 @@ namespace Opal\Option;
 
 /**
  * @template T
+ * @internal
  * @psalm-immutable
  */
 final readonly class Some

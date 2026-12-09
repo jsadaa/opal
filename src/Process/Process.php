@@ -47,6 +47,7 @@ final class Process
     /**
      * @param resource $handle
      * @param array<int, resource> $pipes
+     * @internal
      */
     public static function ofHandle($handle, array $pipes): self
     {

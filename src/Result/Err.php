@@ -6,6 +6,7 @@ namespace Opal\Result;
 
 /**
  * @template T
+ * @internal
  * @psalm-immutable
  */
 final readonly class Err

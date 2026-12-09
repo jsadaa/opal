@@ -37,7 +37,10 @@ final readonly class Status {
         $this->stopSignal = $stopSignal;
     }
 
-    /** @param resource $resource */
+    /**
+     * @param resource $resource
+     * @internal
+     */
     public static function of(
         $resource,
     ): self {
@@ -56,6 +59,7 @@ final readonly class Status {
     }
 
     /**
+     * @internal
      * @psalm-pure
      * @param array{
      *     command: string,

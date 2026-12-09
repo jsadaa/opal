@@ -4,7 +4,10 @@ declare(strict_types = 1);
 
 namespace Opal\Option;
 
-/** @psalm-immutable */
+/**
+ * @internal
+ * @psalm-immutable
+ */
 final readonly class None
 {
     private function __construct()

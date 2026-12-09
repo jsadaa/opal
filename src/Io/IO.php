@@ -92,7 +92,7 @@ final readonly class IO
      */
     private static function writeToStream(string $target, Str | string $template, bool $newline, array $args): Result
     {
-        $output = $template instanceof Str ? $template->toString() : $template;
+        $output = (string) $template;
 
         if (\count($args) > 0) {
             $output = Fmt::str($output, ...$args)->toString();

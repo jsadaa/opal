@@ -194,7 +194,7 @@ final class File
     /** @return Result<Unit, PermissionDenied> */
     public static function chmod(string | Path $path, Permissions $permissions): Result
     {
-        $pathStr = $path instanceof Path ? $path->toString() : $path;
+        $pathStr = (string) $path;
 
         if (!@\chmod($pathStr, $permissions->mode())) {
             return Result::err(
@@ -212,7 +212,7 @@ final class File
     /** @return Result<Str, FileNotFound|InvalidFileType|ReadFailed> */
     public static function readString(string | Path $path): Result
     {
-        $pathStr = $path instanceof Path ? $path->toString() : $path;
+        $pathStr = (string) $path;
 
         if (!\file_exists($pathStr)) {
             return Result::err(new FileNotFound(\sprintf('File not found: %s', $pathStr)));
@@ -238,8 +238,8 @@ final class File
      */
     public static function writeString(string | Path $path, string | Str $data): Result
     {
-        $pathStr = $path instanceof Path ? $path->toString() : $path;
-        $dataStr = $data instanceof Str ? $data->toString() : $data;
+        $pathStr = (string) $path;
+        $dataStr = (string) $data;
 
         $result = @\file_put_contents($pathStr, $dataStr);
 
@@ -257,8 +257,8 @@ final class File
      */
     public static function appendString(string | Path $path, string | Str $data): Result
     {
-        $pathStr = $path instanceof Path ? $path->toString() : $path;
-        $dataStr = $data instanceof Str ? $data->toString() : $data;
+        $pathStr = (string) $path;
+        $dataStr = (string) $data;
 
         $result = @\file_put_contents($pathStr, $dataStr, \FILE_APPEND);
 
@@ -365,7 +365,7 @@ final class File
      */
     public function write(string | Str $data): Result
     {
-        $data = $data instanceof Str ? $data->toString() : $data;
+        $data = (string) $data;
         $bytes = @\fwrite($this->handle, $data);
 
         if ($bytes === false) {
@@ -587,7 +587,7 @@ final class File
         }
 
         $tempPath = $pathStr . '.tmp.' . \bin2hex(\random_bytes(8));
-        $dataStr = $data instanceof Str ? $data->toString() : $data;
+        $dataStr = (string) $data;
 
         // Exclusive creation: a file or link planted at the temp name makes the write fail instead of being followed.
         // Read-write: this handle becomes the file's after the rename, so the file is never reopened.

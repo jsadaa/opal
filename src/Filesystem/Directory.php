@@ -194,7 +194,7 @@ final readonly class Directory
     /** @return Result<Unit, PermissionDenied> */
     public static function chmod(string | Path $path, Permissions $permissions): Result
     {
-        $pathStr = $path instanceof Path ? $path->toString() : $path;
+        $pathStr = (string) $path;
 
         if (!@\chmod($pathStr, $permissions->mode())) {
             return Result::err(

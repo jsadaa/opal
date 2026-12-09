@@ -62,7 +62,7 @@ final readonly class Json
     {
         try {
             /** @var mixed $decoded */
-            $decoded = \json_decode($json instanceof Str ? $json->toString() : $json, true, $depth, $flags | \JSON_THROW_ON_ERROR);
+            $decoded = \json_decode((string) $json, true, $depth, $flags | \JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             return Result::err(new JsonDecodingError($e->getMessage(), $e->getCode(), $e));
         }
@@ -80,7 +80,7 @@ final readonly class Json
     public static function validate(string | Str $json, int $flags = 0, int $depth = 512): Result
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return \json_validate($json instanceof Str ? $json->toString() : $json, $depth, $flags)
+        return \json_validate((string) $json, $depth, $flags)
             ? Result::ok(Unit::new())
             : Result::err(new JsonValidationError(\json_last_error_msg()));
     }

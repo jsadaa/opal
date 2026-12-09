@@ -94,7 +94,7 @@ final class StreamReader
      */
     public function readUntil(string | Str $delimiter, Duration $timeout): Result
     {
-        $delimiter = $delimiter instanceof Str ? $delimiter->toString() : $delimiter;
+        $delimiter = (string) $delimiter;
         $start = Instant::now();
         $searchFrom = 0;
 

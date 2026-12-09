@@ -62,7 +62,7 @@ final class StreamWriter
     /** @return Result<int, StreamWriteFailed> */
     public function write(string | Str $data): Result
     {
-        $dataStr = $data instanceof Str ? $data->toString() : $data;
+        $dataStr = (string) $data;
 
         if (\strlen($dataStr) === 0) {
             return Result::ok(0);
@@ -122,7 +122,7 @@ final class StreamWriter
      */
     public function writeChunked(string | Str $data): Result
     {
-        $dataStr = $data instanceof Str ? $data->toString() : $data;
+        $dataStr = (string) $data;
         $totalWritten = 0;
         $offset = 0;
         $length = \strlen($dataStr);

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
 - `SystemTime::now()` and `Metadata::of()` are no longer declared `@psalm-pure`: Psalm now flags them in pure code.
 - `Str::splitWhitespace()` no longer throws a `TypeError` on invalid UTF-8.
+- `Char::of()` throws `InvalidCharacter` on invalid UTF-8, which it accepted before failing later with a `TypeError`.
 
 ## [0.1.0] - 2026-12-08
 

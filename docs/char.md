@@ -4,18 +4,18 @@
 
 Classification goes through `IntlChar` (ICU), so it covers all of Unicode.
 
-| Method                                            | Returns  | Notes                                                           |
-| ------------------------------------------------- | -------- | --------------------------------------------------------------- |
-| `Char::of(string $s)`                             | `Char`   | Throws `InvalidCharacter` unless `$s` is exactly one character. |
-| `Char::ofDigit(int\|Integer $d)`                  | `Char`   | `'0'` to `'9'`. Throws `InvalidDigit` outside 0 to 9.           |
-| `toString()`                                      | `string` | `Char` is also `Stringable`.                                    |
-| `toUppercase()`, `toLowercase()`                  | `Char`   |                                                                 |
-| `isAscii()`                                       | `bool`   | Code point below 128.                                           |
-| `isAlphabetic()`, `isDigit()`, `isAlphanumeric()` | `bool`   | Unicode letters and digits: `é`, `中` and `٣` (U+0663) count.   |
-| `isLowercase()`, `isUppercase()`                  | `bool`   |                                                                 |
-| `isWhitespace()`                                  | `bool`   | ICU definition, see below.                                      |
-| `isPunctuation()`, `isControl()`, `isPrintable()` | `bool`   |                                                                 |
-| `isHexadecimal()`                                 | `bool`   | `0-9`, `a-f`, `A-F`.                                            |
+| Method                                            | Returns  | Notes                                                                       |
+| ------------------------------------------------- | -------- | --------------------------------------------------------------------------- |
+| `Char::of(string $s)`                             | `Char`   | Throws `InvalidCharacter` unless `$s` is exactly one valid UTF-8 character. |
+| `Char::ofDigit(int\|Integer $d)`                  | `Char`   | `'0'` to `'9'`. Throws `InvalidDigit` outside 0 to 9.                       |
+| `toString()`                                      | `string` | `Char` is also `Stringable`.                                                |
+| `toUppercase()`, `toLowercase()`                  | `Char`   |                                                                             |
+| `isAscii()`                                       | `bool`   | Code point below 128.                                                       |
+| `isAlphabetic()`, `isDigit()`, `isAlphanumeric()` | `bool`   | Unicode letters and digits: `é`, `中` and `٣` (U+0663) count.               |
+| `isLowercase()`, `isUppercase()`                  | `bool`   |                                                                             |
+| `isWhitespace()`                                  | `bool`   | ICU definition, see below.                                                  |
+| `isPunctuation()`, `isControl()`, `isPrintable()` | `bool`   |                                                                             |
+| `isHexadecimal()`                                 | `bool`   | `0-9`, `a-f`, `A-F`.                                                        |
 
 `isWhitespace()` follows ICU and Java: space, tab, line feed, carriage return and the Unicode space separators (em space U+2003…) are whitespace; the no-break spaces U+00A0 and U+FEFF are not, because they exist to prevent a line break.
 

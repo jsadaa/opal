@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Tests\Type\Char\Unit;
 
 use Opal\Type\Char;
+use Opal\Type\Char\Exception\InvalidCharacter;
 use Opal\Type\Integer;
 use PHPUnit\Framework\TestCase;
 
@@ -52,6 +53,12 @@ class CharTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         Char::of('éà');
+    }
+
+    public function testOfInvalidUtf8Throws(): void
+    {
+        $this->expectException(InvalidCharacter::class);
+        Char::of("\xff");
     }
 
     // -- ofDigit --

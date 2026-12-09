@@ -20,7 +20,8 @@ final readonly class Char
 
     private function __construct(string $value)
     {
-        if (\mb_strlen($value, self::UTF8) !== 1) {
+        // mb_strlen() counts an invalid byte as one character.
+        if (!\mb_check_encoding($value, self::UTF8) || \mb_strlen($value, self::UTF8) !== 1) {
             throw new InvalidCharacter('Char must be a single character');
         }
 

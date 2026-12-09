@@ -182,15 +182,10 @@ final readonly class Str implements \Stringable
     /** @param int<0, max> $length */
     public function truncate(int $length): self
     {
-        if ($length === 0) {
-            return self::new();
-        }
-
-        if ($length >= $this->size()) {
-            return new self($this->value);
-        }
-
-        return new self(\mb_substr($this->value, 0, $length, self::UTF8));
+        // Returned as is when it fits: mb_substr() would rewrite invalid UTF-8.
+        return $length >= $this->size()
+            ? new self($this->value)
+            : new self(\mb_substr($this->value, 0, $length, self::UTF8));
     }
 
     /** Replaces every literal occurrence. Unchanged if $search is ''. */
@@ -233,20 +228,10 @@ final readonly class Str implements \Stringable
     /** @return Sequence<int> */
     public function bytes(): Sequence
     {
-        if ($this->isEmpty()) {
-            /** @var Sequence<int> */
-            return Sequence::new();
-        }
-
-        $unpacked = \unpack('C*', $this->value);
-
-        if ($unpacked === false) {
-            /** @var Sequence<int> */
-            return Sequence::new();
-        }
+        $bytes = \unpack('C*', $this->value);
 
         /** @var Sequence<int> */
-        return Sequence::fromArray(\array_values($unpacked));
+        return Sequence::fromArray($bytes === false ? [] : $bytes);
     }
 
     /**
@@ -256,15 +241,9 @@ final readonly class Str implements \Stringable
      */
     public function chars(): Sequence
     {
-        if ($this->isEmpty()) {
-            /** @var Sequence<Char> */
-            return Sequence::new();
-        }
-
-        $chars = \mb_str_split($this->value, 1, self::UTF8);
-
         /** @var Sequence<Char> */
-        return Sequence::fromArray($chars)->map(static fn(string $char) => Char::from($char));
+        return Sequence::fromArray(\mb_str_split($this->value, 1, self::UTF8))
+            ->map(static fn(string $char) => Char::from($char));
     }
 
     /**
@@ -425,10 +404,6 @@ final readonly class Str implements \Stringable
     /** @param int<0, max> $count */
     public function repeat(int $count): self
     {
-        if ($count === 0 || $this->isEmpty()) {
-            return self::new();
-        }
-
         return new self(\str_repeat($this->value, $count));
     }
 
@@ -436,35 +411,18 @@ final readonly class Str implements \Stringable
     {
         $prefix = $prefix instanceof self ? $prefix->toString() : $prefix;
 
-        if ($this->isEmpty() || $prefix === '') {
-            return new self($this->value);
-        }
-
-        if ($this->startsWith($prefix)) {
-            $prefixLen = \mb_strlen($prefix, self::UTF8);
-
-            return new self(\mb_substr($this->value, $prefixLen, null, self::UTF8));
-        }
-
-        return new self($this->value);
+        return $prefix !== '' && $this->startsWith($prefix)
+            ? new self(\mb_substr($this->value, \mb_strlen($prefix, self::UTF8), null, self::UTF8))
+            : new self($this->value);
     }
 
     public function stripSuffix(string | self $suffix): self
     {
         $suffix = $suffix instanceof self ? $suffix->toString() : $suffix;
 
-        if ($this->isEmpty() || $suffix === '') {
-            return new self($this->value);
-        }
-
-        if ($this->endsWith($suffix)) {
-            $valueLen = \mb_strlen($this->value, self::UTF8);
-            $suffixLen = \mb_strlen($suffix, self::UTF8);
-
-            return new self(\mb_substr($this->value, 0, $valueLen - $suffixLen, self::UTF8));
-        }
-
-        return new self($this->value);
+        return $suffix !== '' && $this->endsWith($suffix)
+            ? new self(\mb_substr($this->value, 0, \mb_strlen($this->value, self::UTF8) - \mb_strlen($suffix, self::UTF8), self::UTF8))
+            : new self($this->value);
     }
 
     /** True for ''. */
@@ -472,15 +430,7 @@ final readonly class Str implements \Stringable
     {
         $prefix = $prefix instanceof self ? $prefix->toString() : $prefix;
 
-        if ($prefix === '') {
-            return true;
-        }
-
-        if ($this->isEmpty()) {
-            return false;
-        }
-
-        return \mb_strpos($this->value, $prefix, 0, self::UTF8) === 0;
+        return $prefix === '' || \mb_strpos($this->value, $prefix, 0, self::UTF8) === 0;
     }
 
     /** True for ''. */
@@ -492,20 +442,9 @@ final readonly class Str implements \Stringable
             return true;
         }
 
-        if ($this->isEmpty()) {
-            return false;
-        }
+        $start = \mb_strlen($this->value, self::UTF8) - \mb_strlen($suffix, self::UTF8);
 
-        $valueLength = \mb_strlen($this->value, self::UTF8);
-        $suffixLength = \mb_strlen($suffix, self::UTF8);
-
-        if ($suffixLength > $valueLength) {
-            return false;
-        }
-
-        $start = $valueLength - $suffixLength;
-
-        return \mb_substr($this->value, $start, null, self::UTF8) === $suffix;
+        return $start >= 0 && \mb_substr($this->value, $start, null, self::UTF8) === $suffix;
     }
 
     /**
@@ -674,15 +613,7 @@ final readonly class Str implements \Stringable
     {
         $substring = $substring instanceof self ? $substring->toString() : $substring;
 
-        if ($substring === '') {
-            return true;
-        }
-
-        if ($this->isEmpty()) {
-            return false;
-        }
-
-        return \mb_strpos($this->value, $substring, 0, self::UTF8) !== false;
+        return $substring === '' || \mb_strpos($this->value, $substring, 0, self::UTF8) !== false;
     }
 
     /** @return Result<Sequence<Str>, RegexError> */
@@ -828,19 +759,9 @@ final readonly class Str implements \Stringable
      */
     public function getRange(int $start, int $length): Option
     {
-        $size = $this->size();
-
-        if ($start >= $size) {
-            return Option::none();
-        }
-
-        if ($start + $length > $size) {
-            $length = $size - $start;
-        }
-
-        return Option::some(
-            new self(\mb_substr($this->value, $start, $length, self::UTF8)),
-        );
+        return $start >= $this->size()
+            ? Option::none()
+            : Option::some(new self(\mb_substr($this->value, $start, $length, self::UTF8)));
     }
 
     /**
@@ -991,25 +912,13 @@ final readonly class Str implements \Stringable
     /** @param int<0, max> $length */
     public function take(int $length): self
     {
-        if ($length === 0 || $this->isEmpty()) {
-            return self::new();
-        }
-
-        $value = \mb_substr($this->value, 0, $length, self::UTF8);
-
-        return new self($value);
+        return new self(\mb_substr($this->value, 0, $length, self::UTF8));
     }
 
     /** @param int<0, max> $length */
     public function skip(int $length): self
     {
-        if ($this->isEmpty()) {
-            return self::new();
-        }
-
-        $value = \mb_substr($this->value, $length, null, self::UTF8);
-
-        return new self($value);
+        return new self(\mb_substr($this->value, $length, null, self::UTF8));
     }
 
     public function eq(self | string $other): bool

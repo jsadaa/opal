@@ -14,6 +14,8 @@ use Opal\Type\Double\Exception\DivisionByZero;
  */
 final readonly class Double implements \Stringable
 {
+    private const float TWO_POW_63 = 9_223_372_036_854_775_808.0;
+
     private float $value;
 
     private function __construct(float $value)
@@ -117,10 +119,10 @@ final readonly class Double implements \Stringable
         return $this->value;
     }
 
-    /** Truncates. */
+    /** Truncates, and saturates like `as i64` in Rust: NAN gives 0, beyond the int range PHP_INT_MAX or PHP_INT_MIN. */
     public function toInt(): int
     {
-        return (int) $this->value;
+        return self::saturatingInt($this->value);
     }
 
     public function clamp(float | int | self $min, float | int | self $max): self
@@ -352,22 +354,22 @@ final readonly class Double implements \Stringable
 
     public function round(): Integer
     {
-        return Integer::of((int)\round($this->value));
+        return Integer::of(self::saturatingInt(\round($this->value)));
     }
 
     public function floor(): Integer
     {
-        return Integer::of((int)\floor($this->value));
+        return Integer::of(self::saturatingInt(\floor($this->value)));
     }
 
     public function ceil(): Integer
     {
-        return Integer::of((int)\ceil($this->value));
+        return Integer::of(self::saturatingInt(\ceil($this->value)));
     }
 
     public function truncate(): Integer
     {
-        return Integer::of((int) $this->value);
+        return Integer::of(self::saturatingInt($this->value));
     }
 
     /** x - floor(x): -1.25 gives 0.75. */
@@ -452,5 +454,28 @@ final readonly class Double implements \Stringable
     public function toDegrees(): self
     {
         return new self($this->value * 180.0 / \M_PI);
+    }
+
+    /**
+     * A plain (int) cast gives an arbitrary value, with a warning, for NAN, INF or anything beyond the int range.
+     *
+     * @psalm-pure
+     */
+    private static function saturatingInt(float $value): int
+    {
+        if (\is_nan($value)) {
+            return 0;
+        }
+
+        // PHP_INT_MAX is 2^63 - 1, which a float cannot hold: (float) PHP_INT_MAX is already 2^63.
+        if ($value >= self::TWO_POW_63) {
+            return \PHP_INT_MAX;
+        }
+
+        if ($value < -self::TWO_POW_63) {
+            return \PHP_INT_MIN;
+        }
+
+        return (int) $value;
     }
 }

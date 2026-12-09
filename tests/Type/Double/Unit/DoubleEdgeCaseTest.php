@@ -216,4 +216,25 @@ final class DoubleEdgeCaseTest extends TestCase
         $invalidAcos = Double::of(-2.0)->acos();
         $this->assertTrue($invalidAcos->isNan());
     }
+
+    public function testConversionsToIntSaturate(): void
+    {
+        $cases = [
+            [Double::nan(), 0],
+            [Double::of(\INF), \PHP_INT_MAX],
+            [Double::of(-\INF), \PHP_INT_MIN],
+            [Double::of(1e20), \PHP_INT_MAX],
+            [Double::of(-1e20), \PHP_INT_MIN],
+            [Double::of(-9_223_372_036_854_775_808.0), \PHP_INT_MIN],
+        ];
+
+        foreach ($cases as $i => [$double, $expected]) {
+            $label = "case {$i}";
+            $this->assertSame($expected, $double->toInt(), "toInt($label)");
+            $this->assertSame($expected, $double->round()->toInt(), "round($label)");
+            $this->assertSame($expected, $double->floor()->toInt(), "floor($label)");
+            $this->assertSame($expected, $double->ceil()->toInt(), "ceil($label)");
+            $this->assertSame($expected, $double->truncate()->toInt(), "truncate($label)");
+        }
+    }
 }

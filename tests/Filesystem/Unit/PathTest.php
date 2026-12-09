@@ -464,11 +464,22 @@ final class PathTest extends TestCase
         $this->assertTrue($path->endsWith('bin'));
     }
 
-    public function testEndsWithExtension(): void
+    public function testEndsWithComparesWholeComponents(): void
     {
-        $path = Path::of('/path/to/file.txt');
+        $path = Path::of('/usr/local/bin');
 
-        $this->assertTrue($path->endsWith('.txt'));
+        $this->assertFalse($path->endsWith('in'));
+        $this->assertFalse(Path::of('/path/to/file.txt')->endsWith('.txt'));
+        $this->assertTrue($path->endsWith('local/bin'));
+        $this->assertTrue($path->endsWith(Path::of('local/bin/')));
+        $this->assertTrue($path->endsWith(''));
+    }
+
+    public function testEndsWithAbsoluteSuffixMustBeTheWholePath(): void
+    {
+        $this->assertTrue(Path::of('/usr/local/bin')->endsWith('/usr/local/bin'));
+        $this->assertFalse(Path::of('/usr/local/bin')->endsWith('/local/bin'));
+        $this->assertFalse(Path::of('usr/local/bin')->endsWith('/usr/local/bin'));
     }
 
     public function testEndsWithNonMatching(): void

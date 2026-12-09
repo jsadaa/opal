@@ -195,10 +195,21 @@ final readonly class Path
         return $prefix === '' || $this->componentsAfter($prefix) !== null;
     }
 
-    /** Plain string comparison, unlike startsWith() and stripPrefix(). */
-    public function endsWith(string $suffix): bool
+    /**
+     * Compares whole components, like startsWith(): /usr/local/bin ends with local/bin, not with in.
+     * An absolute $suffix must be the whole path.
+     */
+    public function endsWith(string | self $suffix): bool
     {
-        return \str_ends_with($this->path, $suffix);
+        $suffix = $suffix instanceof self ? $suffix->path : $suffix;
+        $selfParts = self::components($this->path);
+        $suffixParts = self::components($suffix);
+
+        if (\str_starts_with($suffix, '/')) {
+            return \str_starts_with($this->path, '/') && $selfParts === $suffixParts;
+        }
+
+        return $suffixParts === [] || \array_slice($selfParts, -\count($suffixParts)) === $suffixParts;
     }
 
     /**

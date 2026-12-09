@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Str::normalize()` types `$form` as `'NFC'|'NFD'|'NFKC'|'NFKD'` for Psalm and returns `Result<Str, NormalizationError>`: no more `Err` for an invalid form, nor a `\RuntimeException` for a missing intl, which Opal requires.
 - `Char::ofDigit()` takes an `int<0, 9>` checked by Psalm, no longer an `Integer`, and no longer throws.
 - `Path::startsWith()` compares whole components, like `stripPrefix()` and Rust's `Path::starts_with()`: `/usr/local` no longer starts with `/us`. It also accepts a `Path`.
+- `Path::endsWith()` compares whole components too, like Rust's `Path::ends_with()`: `file.txt` no longer ends with `.txt`, use `extension()`. It also accepts a `Path`.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 - `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
 

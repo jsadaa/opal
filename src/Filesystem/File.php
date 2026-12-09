@@ -333,29 +333,9 @@ final class File
      */
     public function bytes(): Result
     {
-        $readResult = $this->readAll();
-
-        if ($readResult->isErr()) {
-            return Result::err($readResult->unwrapErr());
-        }
-
-        $content = $readResult->unwrap()->toString();
-
-        if ($content === '') {
-            /** @var Sequence<int> $empty */
-            $empty = Sequence::new();
-
-            return Result::ok($empty);
-        }
-
-        /** @var array<int, int>|false $bytes */
-        $bytes = \unpack('C*', $content);
-
-        if ($bytes === false) {
-            return Result::err(new ReadFailed(\sprintf('Failed to unpack bytes from: %s', $this->path->toString())));
-        }
-
-        return Result::ok(Sequence::fromArray($bytes));
+        return $this
+            ->readAll()
+            ->map(static fn(Str $content): Sequence => $content->bytes());
     }
 
     /**
@@ -491,13 +471,6 @@ final class File
     public function setTimes(FileTimes $times): Result
     {
         $pathStr = $this->path->toString();
-
-        $currentAccessed = @\fileatime($pathStr);
-        $currentModified = @\filemtime($pathStr);
-
-        $currentAccessed = $currentAccessed === false ? \time() : $currentAccessed;
-        $currentModified = $currentModified === false ? \time() : $currentModified;
-
         $accessed = $times->accessed();
         $modified = $times->modified();
 
@@ -505,8 +478,9 @@ final class File
             return Result::ok(Unit::new());
         }
 
-        $accessedTimestamp = $accessed->isSome() ? $accessed->unwrap()->seconds() : $currentAccessed;
-        $modifiedTimestamp = $modified->isSome() ? $modified->unwrap()->seconds() : $currentModified;
+        $seconds = static fn(SystemTime $time): int => $time->seconds();
+        $accessedTimestamp = $accessed->mapOrElse($seconds, static fn(): int => self::timeOrNow(@\fileatime($pathStr)));
+        $modifiedTimestamp = $modified->mapOrElse($seconds, static fn(): int => self::timeOrNow(@\filemtime($pathStr)));
 
         if (!@\touch($pathStr, $modifiedTimestamp, $accessedTimestamp)) {
             return Result::err(new TimestampFailed(\sprintf('Failed to set timestamps for: %s', $pathStr)));
@@ -537,19 +511,7 @@ final class File
      */
     public static function withOpen(string | Path $path, callable $callback, OpenMode $mode = OpenMode::Read): Result
     {
-        $fileResult = self::open($path, $mode);
-
-        if ($fileResult->isErr()) {
-            return Result::err($fileResult->unwrapErr());
-        }
-
-        $file = $fileResult->unwrap();
-
-        try {
-            return $callback($file);
-        } finally {
-            $file->close();
-        }
+        return self::open($path, $mode)->flatMap(static fn(File $file): Result => $file->closeAfter($callback));
     }
 
     /**
@@ -562,19 +524,7 @@ final class File
      */
     public static function withCreate(string | Path $path, callable $callback): Result
     {
-        $fileResult = self::create($path);
-
-        if ($fileResult->isErr()) {
-            return Result::err($fileResult->unwrapErr());
-        }
-
-        $file = $fileResult->unwrap();
-
-        try {
-            return $callback($file);
-        } finally {
-            $file->close();
-        }
+        return self::create($path)->flatMap(static fn(File $file): Result => $file->closeAfter($callback));
     }
 
     /** @return Result<Unit, WriteFailed> */
@@ -634,6 +584,26 @@ final class File
         $this->handle = $temp;
 
         return Result::ok(Unit::new());
+    }
+
+    /**
+     * @template T
+     * @template E
+     * @param callable(File): Result<T, E> $callback
+     * @return Result<T, E>
+     */
+    private function closeAfter(callable $callback): Result
+    {
+        try {
+            return $callback($this);
+        } finally {
+            $this->close();
+        }
+    }
+
+    private static function timeOrNow(int | false $time): int
+    {
+        return $time === false ? \time() : $time;
     }
 
     private static function fopenMode(OpenMode $mode): string

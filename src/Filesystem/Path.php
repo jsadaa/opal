@@ -174,12 +174,9 @@ final readonly class Path
             return Result::ok(new self($this->path));
         }
 
-        $selfAbsolute = \str_starts_with($this->path, '/');
-        $prefixAbsolute = \str_starts_with($prefix, '/');
-        $selfParts = self::components($this->path);
-        $prefixParts = self::components($prefix);
+        $remaining = $this->componentsAfter($prefix);
 
-        if ($selfAbsolute !== $prefixAbsolute || \count($prefixParts) > \count($selfParts)) {
+        if ($remaining === null) {
             return Result::err(new PrefixNotFound(\sprintf(
                 "Prefix '%s' not found in path '%s'",
                 $prefix,
@@ -187,28 +184,18 @@ final readonly class Path
             )));
         }
 
-        foreach ($prefixParts as $i => $component) {
-            if ($selfParts[$i] !== $component) {
-                return Result::err(new PrefixNotFound(\sprintf(
-                    "Prefix '%s' not found in path '%s'",
-                    $prefix,
-                    $this->path,
-                )));
-            }
-        }
-
-        $remaining = \array_slice($selfParts, \count($prefixParts));
-
         return Result::ok(new self(\implode('/', $remaining)));
     }
 
-    /** Plain string comparison, unlike stripPrefix(). */
-    public function startsWith(string $prefix): bool
+    /** Compares whole components, like stripPrefix(): /usr/local starts with /usr, not with /us. */
+    public function startsWith(string | self $prefix): bool
     {
-        return \str_starts_with($this->path, $prefix);
+        $prefix = $prefix instanceof self ? $prefix->path : $prefix;
+
+        return $prefix === '' || $this->componentsAfter($prefix) !== null;
     }
 
-    /** Plain string comparison, unlike stripPrefix(). */
+    /** Plain string comparison, unlike startsWith() and stripPrefix(). */
     public function endsWith(string $suffix): bool
     {
         return \str_ends_with($this->path, $suffix);
@@ -260,6 +247,25 @@ final readonly class Path
         }
 
         return new self($this->path . \DIRECTORY_SEPARATOR . $path->path);
+    }
+
+    /** @return list<string>|null What follows $prefix, component by component; null if it is not a prefix. */
+    private function componentsAfter(string $prefix): ?array
+    {
+        $selfParts = self::components($this->path);
+        $prefixParts = self::components($prefix);
+
+        if (\str_starts_with($this->path, '/') !== \str_starts_with($prefix, '/') || \count($prefixParts) > \count($selfParts)) {
+            return null;
+        }
+
+        foreach ($prefixParts as $i => $component) {
+            if ($selfParts[$i] !== $component) {
+                return null;
+            }
+        }
+
+        return \array_slice($selfParts, \count($prefixParts));
     }
 
     /**

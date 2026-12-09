@@ -446,6 +446,17 @@ final class PathTest extends TestCase
         $this->assertTrue($path->startsWith('/usr/local/bin'));
     }
 
+    public function testStartsWithComparesWholeComponents(): void
+    {
+        $path = Path::of('/usr/local/bin');
+
+        $this->assertFalse($path->startsWith('/us'));
+        $this->assertFalse($path->startsWith('usr'));
+        $this->assertTrue($path->startsWith('/usr/'));
+        $this->assertTrue($path->startsWith(Path::of('/usr/local')));
+        $this->assertTrue($path->startsWith(''));
+    }
+
     public function testEndsWithMatching(): void
     {
         $path = Path::of('/usr/local/bin');

@@ -388,6 +388,50 @@ final class StrTransformationTest extends TestCase
         $this->assertSame('The quick|brown', Str::from('The quick brown')->wrap(10, Str::from('|'))->toString());
     }
 
+    public function testWrapCutsWordsLongerThanTheWidth(): void
+    {
+        foreach ([
+            ['Supercalifragilistic is long', 5, 'Super|calif|ragil|istic|is|long'],
+            ['a Supercalifragilistic b', 5, 'a|Super|calif|ragil|istic|b'],
+            ['abcdefghi jk', 4, 'abcd|efgh|i jk'],
+        ] as [$value, $width, $expected]) {
+            $wrapped = Str::from($value)
+                ->wrap($width, '|')
+                ->toString();
+
+            $this->assertSame($expected, $wrapped);
+        }
+    }
+
+    public function testWrapCollapsesWhitespace(): void
+    {
+        $wrapped = Str::from("  one   two\n\nthree\tfour  ")
+            ->wrap(9, '|')
+            ->toString();
+
+        $this->assertSame('one two|three|four', $wrapped);
+    }
+
+    public function testWrapCountsCharactersNotBytes(): void
+    {
+        $wrapped = Str::from('été à côté déjà')
+            ->wrap(6, '|')
+            ->toString();
+
+        $this->assertSame('été à|côté|déjà', $wrapped);
+    }
+
+    public function testWrapUpToWidthThreeCutsEveryWidthCharacters(): void
+    {
+        foreach ([['été', 2, 'ét|é'], ['a b', 2, 'a |b']] as [$value, $width, $expected]) {
+            $wrapped = Str::from($value)
+                ->wrap($width, '|')
+                ->toString();
+
+            $this->assertSame($expected, $wrapped);
+        }
+    }
+
     public function testStripPrefixWithMatch(): void
     {
         $str = Str::from('HelloWorld');

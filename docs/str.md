@@ -67,7 +67,7 @@ Sizes, positions and lengths count code points, not grapheme clusters or bytes: 
 | `escapeUnicode()`                 | `Str`                                                                         | Every character as `\u{hex}`: `Café` gives `\u{43}\u{61}\u{66}\u{e9}`. |
 | `escapeDebug()`                   | `Str`                                                                         | Same, but keeps printable ASCII (32 to 126): `Café` gives `Caf\u{e9}`. |
 
-Both escape methods write invalid UTF-8 as `\u{FFFD}`.
+Both escape methods write invalid UTF-8 as `\u{fffd}`.
 
 `forceUtf8()` converts with `mb_convert_encoding()` and strips a UTF-8 BOM. Without `$from`, it detects the encoding among UTF-8, ASCII, ISO-8859-1, Windows-1252, ISO-8859-15, Windows-1251, ISO-8859-2, ISO-8859-5, ISO-8859-9, Shift_JIS and GB2312; pass `$from` when you know it. A string that is not valid in the source encoding returns `Err(InvalidSourceCharacters)`: nothing is replaced silently. An encoding name that mbstring does not know returns `Err(UnknownEncoding)`.
 

@@ -843,26 +843,12 @@ final readonly class Str implements \Stringable
         return self::isUtf8($this->value);
     }
 
-    /** Escapes every character as \u{hex}; invalid UTF-8 becomes \u{FFFD}. */
+    /** Escapes every character as \u{hex}; invalid UTF-8 becomes \u{fffd}. */
     public function escapeUnicode(): self
     {
-        if ($this->isEmpty()) {
-            return self::new();
-        }
-
         $escaped = '';
-        $length = \mb_strlen($this->value, self::UTF8);
 
-        for ($i = 0; $i < $length; $i++) {
-            $char = \mb_substr($this->value, $i, 1, self::UTF8);
-            $code = \mb_ord($char, self::UTF8);
-
-            if ($code === false) {
-                $escaped .= '\\u{FFFD}';
-
-                continue;
-            }
-
+        foreach ($this->codePoints() as $code) {
             $escaped .= '\\u{' . \dechex($code) . '}';
         }
 
@@ -872,25 +858,11 @@ final readonly class Str implements \Stringable
     /** Like escapeUnicode(), but keeps printable ASCII (32 to 126). */
     public function escapeDebug(): self
     {
-        if ($this->isEmpty()) {
-            return self::new();
-        }
-
         $escaped = '';
-        $length = \mb_strlen($this->value, self::UTF8);
 
-        for ($i = 0; $i < $length; $i++) {
-            $char = \mb_substr($this->value, $i, 1, self::UTF8);
-            $code = \mb_ord($char, self::UTF8);
-
-            if ($code === false) {
-                $escaped .= '\\u{FFFD}';
-
-                continue;
-            }
-
+        foreach ($this->codePoints() as $code) {
             if ($code >= 32 && $code <= 126) {
-                $escaped .= $char;
+                $escaped .= \chr($code);
             } else {
                 $escaped .= '\\u{' . \dechex($code) . '}';
             }
@@ -1141,6 +1113,26 @@ final readonly class Str implements \Stringable
         }
 
         return true;
+    }
+
+    /**
+     * @return array<int, int>
+     * @psalm-suppress ImpureMethodCall
+     */
+    private function codePoints(): array
+    {
+        if ($this->value === '') {
+            return [];
+        }
+
+        // mbstring would write '?' for an invalid sequence, ICU writes U+FFFD.
+        /** @var string $utf32 */
+        $utf32 = self::isUtf8($this->value)
+            ? \mb_convert_encoding($this->value, 'UTF-32BE', self::UTF8)
+            : \UConverter::transcode($this->value, 'UTF-32BE', self::UTF8);
+
+        /** @var array<int, int> */
+        return \unpack('N*', $utf32);
     }
 
     /** @psalm-pure */

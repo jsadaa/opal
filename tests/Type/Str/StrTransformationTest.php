@@ -197,6 +197,24 @@ final class StrTransformationTest extends TestCase
         $this->assertSame('\\u{1f} ~\\u{7f}', $str->escapeDebug()->toString());
     }
 
+    public function testEscapeUnicodeWithInvalidUtf8(): void
+    {
+        $invalidByte = Str::from("é\xFFz");
+        $truncatedSequence = Str::from("a\xC3z");
+
+        $this->assertSame('\\u{e9}\\u{fffd}\\u{7a}', $invalidByte->escapeUnicode()->toString());
+        $this->assertSame('\\u{61}\\u{fffd}\\u{7a}', $truncatedSequence->escapeUnicode()->toString());
+    }
+
+    public function testEscapeDebugWithInvalidUtf8(): void
+    {
+        $invalidByte = Str::from("é\xFFz");
+        $truncatedSequence = Str::from("a\xC3z");
+
+        $this->assertSame('\\u{e9}\\u{fffd}z', $invalidByte->escapeDebug()->toString());
+        $this->assertSame('a\\u{fffd}z', $truncatedSequence->escapeDebug()->toString());
+    }
+
     public function testNormalizeExtended(): void
     {
         $composed = Str::from('café');

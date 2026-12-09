@@ -99,15 +99,6 @@ final class StrSplittingTest extends TestCase
         $this->assertSame('', $parts->second()->toString());
     }
 
-    public function testSplitAtWithNegativeIndexClampsToZero(): void
-    {
-        $str = Str::from('Hello');
-        $parts = $str->splitAt(-1);
-
-        $this->assertSame('', $parts->first()->toString());
-        $this->assertSame('Hello', $parts->second()->toString());
-    }
-
     public function testSplitAtWithEmptyString(): void
     {
         $str = Str::new();

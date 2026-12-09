@@ -81,17 +81,15 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns the string unchanged if $offset is outside [0, size()].
+     * Returns the string unchanged if $offset > size().
      *
-     * @param int<0, max>|Integer $offset
+     * @param int<0, max> $offset
      */
     public function insertAt(
-        int | Integer $offset,
+        int $offset,
         self | string $value,
     ): self {
-        $offset = $offset instanceof Integer ? $offset->toInt() : $offset;
-
-        if ($offset < 0 || $offset > $this->size()) {
+        if ($offset > $this->size()) {
             return new self($this->value);
         }
 
@@ -129,13 +127,11 @@ final readonly class Str implements \Stringable
     /**
      * Returns the string unchanged if $index is out of bounds.
      *
-     * @param int<0, max>|Integer $index
+     * @param int<0, max> $index
      */
-    public function removeAt(int | Integer $index): self
+    public function removeAt(int $index): self
     {
-        $index = $index instanceof Integer ? $index->toInt() : $index;
-
-        if ($index < 0 || $index >= $this->size()) {
+        if ($index >= $this->size()) {
             return new self($this->value);
         }
 
@@ -170,15 +166,9 @@ final readonly class Str implements \Stringable
         return Result::ok(new self($newValue));
     }
 
-    /** @param int<0, max>|Integer $length */
-    public function truncate(int | Integer $length): self
+    /** @param int<0, max> $length */
+    public function truncate(int $length): self
     {
-        $length = $length instanceof Integer ? $length->toInt() : $length;
-
-        if ($length < 0) {
-            return new self($this->value);
-        }
-
         if ($length === 0) {
             return self::new();
         }
@@ -292,15 +282,14 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * $index is clamped to [0, size()].
+     * An $index past the end splits at size().
      *
-     * @param int<0, max>|Integer $index
+     * @param int<0, max> $index
      * @return Pair<Str, Str>
      */
-    public function splitAt(int | Integer $index): Pair
+    public function splitAt(int $index): Pair
     {
-        $index = $index instanceof Integer ? $index->toInt() : $index;
-        $index = \max(0, \min($index, $this->size()));
+        $index = \min($index, $this->size());
 
         $before = \mb_substr($this->value, 0, $index, self::UTF8);
         $after = \mb_substr($this->value, $index, null, self::UTF8);
@@ -338,12 +327,10 @@ final readonly class Str implements \Stringable
     /**
      * Unchanged if already $targetLength long or if $padString is ''.
      *
-     * @param int<0, max>|Integer $targetLength
+     * @param int<0, max> $targetLength
      */
-    public function padStart(int | Integer $targetLength, string | self $padString): self
+    public function padStart(int $targetLength, string | self $padString): self
     {
-        $targetLength = $targetLength instanceof Integer ? $targetLength->toInt() : $targetLength;
-        $targetLength = \max(0, $targetLength);
         $padString = $padString instanceof self ? $padString->toString() : $padString;
 
         $currentLength = $this->size();
@@ -367,12 +354,10 @@ final readonly class Str implements \Stringable
     /**
      * Unchanged if already $targetLength long or if $padString is ''.
      *
-     * @param int<0, max>|Integer $targetLength
+     * @param int<0, max> $targetLength
      */
-    public function padEnd(int | Integer $targetLength, string | self $padString): self
+    public function padEnd(int $targetLength, string | self $padString): self
     {
-        $targetLength = $targetLength instanceof Integer ? $targetLength->toInt() : $targetLength;
-        $targetLength = \max(0, $targetLength);
         $padString = $padString instanceof self ? $padString->toString() : $padString;
 
         $currentLength = $this->size();
@@ -427,12 +412,9 @@ final readonly class Str implements \Stringable
         return new self($trimmed ?? $this->value);
     }
 
-    /** @param int<0, max>|Integer $count */
-    public function repeat(int | Integer $count): self
+    /** @param int<0, max> $count */
+    public function repeat(int $count): self
     {
-        $count = $count instanceof Integer ? $count->toInt() : $count;
-        $count = \max(0, $count);
-
         if ($count === 0 || $this->isEmpty()) {
             return self::new();
         }
@@ -517,20 +499,17 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * Returns the string unchanged if $start is outside [0, size()].
+     * Returns the string unchanged if $start > size().
      *
-     * @param int<0, max>|Integer $start
-     * @param int<0, max>|Integer $length
+     * @param int<0, max> $start
+     * @param int<0, max> $length
      */
     public function replaceRange(
-        int | Integer $start,
-        int | Integer $length,
+        int $start,
+        int $length,
         string | self $replacement,
     ): self {
-        $start = $start instanceof Integer ? $start->toInt() : $start;
-        $length = $length instanceof Integer ? $length->toInt() : $length;
-
-        if ($start < 0 || $start > $this->size() || $length < 0) {
+        if ($start > $this->size()) {
             return new self($this->value);
         }
 
@@ -559,13 +538,11 @@ final readonly class Str implements \Stringable
      * Breaks between words and cuts words longer than $width. Runs of whitespace,
      * line breaks included, become one space. With $width <= 3, cuts every $width characters.
      *
-     * @param int<1, max>|Integer $width
+     * @param int<1, max> $width
      */
-    public function wrap(int | Integer $width, string | self $break = "\n"): self
+    public function wrap(int $width, string | self $break = "\n"): self
     {
-        $width = $width instanceof Integer ? $width->toInt() : $width;
         $break = $break instanceof self ? $break->value : $break;
-        $width = \max(1, $width);
 
         if ($this->isEmpty()) {
             return new self($this->value);
@@ -927,40 +904,36 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * None if $start is outside [0, size()). $length is cut at the end of the string.
+     * None if $start >= size(). $length is cut at the end of the string.
      *
-     * @param int<0, max>|Integer $start
-     * @param int<0, max>|Integer $length
+     * @param int<0, max> $start
+     * @param int<0, max> $length
      * @return Option<self>
      */
-    public function getRange(int | Integer $start, int | Integer $length): Option
+    public function getRange(int $start, int $length): Option
     {
-        $startInt = $start instanceof Integer ? $start->toInt() : $start;
-        $lengthInt = $length instanceof Integer ? $length->toInt() : $length;
         $size = $this->size();
 
-        if ($startInt < 0 || $startInt >= $size || $lengthInt < 0) {
+        if ($start >= $size) {
             return Option::none();
         }
 
-        if ($startInt + $lengthInt > $size) {
-            $lengthInt = $size - $startInt;
+        if ($start + $length > $size) {
+            $length = $size - $start;
         }
 
         return Option::some(
-            new self(\mb_substr($this->value, $startInt, $lengthInt, self::UTF8)),
+            new self(\mb_substr($this->value, $start, $length, self::UTF8)),
         );
     }
 
     /**
-     * @param int<0, max>|Integer $index
+     * @param int<0, max> $index
      * @return Option<Char>
      */
-    public function get(int | Integer $index): Option
+    public function get(int $index): Option
     {
-        $index = $index instanceof Integer ? $index->toInt() : $index;
-
-        if ($index < 0 || $index >= $this->size()) {
+        if ($index >= $this->size()) {
             return Option::none();
         }
 
@@ -1102,15 +1075,9 @@ final readonly class Str implements \Stringable
         );
     }
 
-    /** @param int<0, max>|Integer $length */
-    public function take(int | Integer $length): self
+    /** @param int<0, max> $length */
+    public function take(int $length): self
     {
-        $length = $length instanceof Integer ? $length->toInt() : $length;
-
-        if ($length < 0) {
-            return new self($this->value);
-        }
-
         if ($length === 0 || $this->isEmpty()) {
             return self::new();
         }
@@ -1120,17 +1087,11 @@ final readonly class Str implements \Stringable
         return new self($value);
     }
 
-    /** @param int<0, max>|Integer $length */
-    public function skip(int | Integer $length): self
+    /** @param int<0, max> $length */
+    public function skip(int $length): self
     {
-        $length = $length instanceof Integer ? $length->toInt() : $length;
-
         if ($this->isEmpty()) {
             return self::new();
-        }
-
-        if ($length <= 0) {
-            return new self($this->value);
         }
 
         $value = \mb_substr($this->value, $length, null, self::UTF8);

@@ -50,14 +50,6 @@ final class StrManipulationTest extends TestCase
         $this->assertTrue($taken->isEmpty());
     }
 
-    public function testTakeWithNegativeLengthReturnsUnchanged(): void
-    {
-        $str = Str::from('Hello World');
-        $taken = $str->take(-5);
-
-        $this->assertSame('Hello World', $taken->toString());
-    }
-
     public function testTakeWithLengthGreaterThanString(): void
     {
         $str = Str::from('Hello');
@@ -91,14 +83,6 @@ final class StrManipulationTest extends TestCase
     {
         $str = Str::from('Hello World');
         $dropped = $str->skip(0);
-
-        $this->assertSame('Hello World', $dropped->toString());
-    }
-
-    public function testDropWithNegativeLength(): void
-    {
-        $str = Str::from('Hello World');
-        $dropped = $str->skip(-5);
 
         $this->assertSame('Hello World', $dropped->toString());
     }
@@ -262,14 +246,6 @@ final class StrManipulationTest extends TestCase
         $truncated = $str->truncate(0);
 
         $this->assertSame('', $truncated->toString());
-    }
-
-    public function testTruncateWithNegativeLengthReturnsUnchanged(): void
-    {
-        $str = Str::from('Hello');
-        $truncated = $str->truncate(-1);
-
-        $this->assertSame('Hello', $truncated->toString());
     }
 
     public function testReplace(): void

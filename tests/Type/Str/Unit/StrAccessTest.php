@@ -60,18 +60,6 @@ final class StrAccessTest extends TestCase
         $substr2 = $str->getRange(3, 10);
         $this->assertTrue($substr2->isSome());
         $this->assertEquals(Str::from('lo'), $substr2->unwrapOr(Str::from('')));
-
-        $substr3 = $str->getRange(-1, 2);
-        $this->assertTrue(
-            $substr3->isNone(),
-            'Negative start index should return None',
-        );
-
-        $substr4 = $str->getRange(0, -1);
-        $this->assertTrue(
-            $substr4->isNone(),
-            'Negative length should return None',
-        );
     }
 
     public function testGetEdgeCase(): void

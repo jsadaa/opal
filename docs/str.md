@@ -4,7 +4,7 @@
 
 `Str::from()` neither validates nor converts the input: it trusts the caller to pass UTF-8. Check with `isValidUtf8()`, convert with `forceUtf8()`. No Unicode normalization is applied unless you call `normalize()`.
 
-Sizes, positions and lengths count code points, not grapheme clusters or bytes: `Str::from('été')->size()` is 3, `byteSize()` is 5. A position or length argument accepts `int` or `Integer`; a text argument accepts `string` or `Str`. Regex methods take a PCRE pattern with delimiters (`'/\d+/'`) and add the `u` modifier when it is missing.
+Sizes, positions and lengths count code points, not grapheme clusters or bytes: `Str::from('été')->size()` is 3, `byteSize()` is 5. A position or length argument is an `int<0, max>` checked by Psalm (`int<1, max>` for `wrap()`); a text argument accepts `string` or `Str`. Regex methods take a PCRE pattern with delimiters (`'/\d+/'`) and add the `u` modifier when it is missing.
 
 ## Create and compare
 
@@ -20,30 +20,30 @@ Sizes, positions and lengths count code points, not grapheme clusters or bytes: 
 
 ## Read
 
-| Method                                                    | Returns                                        | Notes                                                                                   |
-| --------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `get(int $i)`                                             | `Option<Char>`                                 | `None` if out of bounds.                                                                |
-| `getRange(int $start, int $length)`                       | `Option<Str>`                                  | `None` if `$start` is outside `[0, size())`. `$length` is cut at the end of the string. |
-| `find(string $needle)`                                    | `Option<int>`                                  | Position of the first occurrence. `find('')` is `Some(0)`.                              |
-| `contains(string $s)`, `startsWith(...)`, `endsWith(...)` | `bool`                                         | `true` for `''`.                                                                        |
-| `chars()`                                                 | `Sequence<Char>`                               | One per code point: a decomposed `é` (NFD) gives two.                                   |
-| `bytes()`                                                 | `Sequence<int>`                                | Byte values.                                                                            |
-| `lines()`                                                 | `Sequence<Str>`                                | Splits on `\n`, `\r\n` and `\r`. A trailing line break gives a last empty line.         |
-| `split(string $delimiter)`                                | `Sequence<Str>`                                | `split('')` gives the characters.                                                       |
-| `splitAt(int $i)`                                         | `Pair<Str, Str>`                               | Before and from `$i`. `$i` is clamped to `[0, size()]`.                                 |
-| `splitWhitespace()`                                       | `Sequence<Str>`                                | Splits on Unicode whitespace, drops empty parts.                                        |
-| `matches(string $pattern)`                                | `Result<Sequence<Str>, RegexError>`            | Every match.                                                                            |
-| `matchIndices(string $pattern)`                           | `Result<Sequence<Pair<int, Str>>, RegexError>` | Position and text of every match.                                                       |
+| Method                                                    | Returns                                        | Notes                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| `get(int $i)`                                             | `Option<Char>`                                 | `None` if out of bounds.                                                        |
+| `getRange(int $start, int $length)`                       | `Option<Str>`                                  | `None` if `$start >= size()`. `$length` is cut at the end of the string.        |
+| `find(string $needle)`                                    | `Option<int>`                                  | Position of the first occurrence. `find('')` is `Some(0)`.                      |
+| `contains(string $s)`, `startsWith(...)`, `endsWith(...)` | `bool`                                         | `true` for `''`.                                                                |
+| `chars()`                                                 | `Sequence<Char>`                               | One per code point: a decomposed `é` (NFD) gives two.                           |
+| `bytes()`                                                 | `Sequence<int>`                                | Byte values.                                                                    |
+| `lines()`                                                 | `Sequence<Str>`                                | Splits on `\n`, `\r\n` and `\r`. A trailing line break gives a last empty line. |
+| `split(string $delimiter)`                                | `Sequence<Str>`                                | `split('')` gives the characters.                                               |
+| `splitAt(int $i)`                                         | `Pair<Str, Str>`                               | Before and from `$i`. An `$i` past the end splits at `size()`.                  |
+| `splitWhitespace()`                                       | `Sequence<Str>`                                | Splits on Unicode whitespace, drops empty parts.                                |
+| `matches(string $pattern)`                                | `Result<Sequence<Str>, RegexError>`            | Every match.                                                                    |
+| `matchIndices(string $pattern)`                           | `Result<Sequence<Pair<int, Str>>, RegexError>` | Position and text of every match.                                               |
 
 ## Change
 
 | Method                                              | Returns                   | Notes                                                                                                                                                                    |
 | --------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `append(string $s)`, `prepend(...)`                 | `Str`                     |                                                                                                                                                                          |
-| `insertAt(int $i, string $s)`                       | `Str`                     | `$i = size()` appends. Unchanged if `$i` is outside `[0, size()]`.                                                                                                       |
+| `insertAt(int $i, string $s)`                       | `Str`                     | `$i = size()` appends. Unchanged if `$i > size()`.                                                                                                                       |
 | `removeAt(int $i)`                                  | `Str`                     | Unchanged if out of bounds.                                                                                                                                              |
 | `replace(string $search, string $replace)`          | `Str`                     | Every literal occurrence. Unchanged if `$search` is `''`.                                                                                                                |
-| `replaceRange(int $start, int $length, string $s)`  | `Str`                     | Unchanged if `$start` is outside `[0, size()]`.                                                                                                                          |
+| `replaceRange(int $start, int $length, string $s)`  | `Str`                     | Unchanged if `$start > size()`.                                                                                                                                          |
 | `replaceRegex(string $pattern, string $replace)`    | `Result<Str, RegexError>` |                                                                                                                                                                          |
 | `removeMatches(string $pattern)`                    | `Result<Str, RegexError>` |                                                                                                                                                                          |
 | `take(int $n)`, `truncate(int $n)`                  | `Str`                     | The first `$n` characters.                                                                                                                                               |

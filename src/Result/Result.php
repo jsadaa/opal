@@ -46,15 +46,8 @@ final readonly class Result
     /** @param callable(E): bool $predicate */
     public function isErrAnd(callable $predicate): bool
     {
-        if ($this->isErr()) {
-            /** @var E */
-            $value = $this->value->unwrap();
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return $predicate($value);
-        }
-
-        return false;
+        /** @psalm-suppress ImpureFunctionCall */
+        return $this->value instanceof Err && $predicate($this->value->unwrap());
     }
 
     /**
@@ -127,7 +120,8 @@ final readonly class Result
     public function map(callable $mapper): self
     {
         if ($this->value instanceof Err) {
-            return self::err($this->value->unwrap());
+            /** @var Result<U, E> */
+            return $this;
         }
 
         /** @psalm-suppress ImpureFunctionCall */
@@ -141,15 +135,13 @@ final readonly class Result
      */
     public function mapErr(callable $mapper): self
     {
-        if ($this->value instanceof Err) {
-            /** @var E $unwrapped */
-            $unwrapped = $this->value->unwrap();
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return self::err($mapper($unwrapped));
+        if ($this->value instanceof Ok) {
+            /** @var Result<T, F> */
+            return $this;
         }
 
-        return self::ok($this->value->unwrap());
+        /** @psalm-suppress ImpureFunctionCall */
+        return self::err($mapper($this->value->unwrap()));
     }
 
     /**
@@ -176,16 +168,10 @@ final readonly class Result
      */
     public function mapOrElse(callable $mapper, callable $default): mixed
     {
-        if ($this->value instanceof Err) {
-            /** @var E $unwrapped */
-            $unwrapped = $this->value->unwrap();
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return $default($unwrapped);
-        }
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $mapper($this->value->unwrap());
+        return $this->value instanceof Ok
+            ? $mapper($this->value->unwrap())
+            : $default($this->value->unwrap());
     }
 
     /**
@@ -239,16 +225,8 @@ final readonly class Result
     /** @param callable(T): bool $predicate */
     public function isOkAnd(callable $predicate): bool
     {
-        if ($this->isOk()) {
-            /** @var Ok<T> $value */
-            $value = $this->value;
-            $unwrapped = $value->unwrap();
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return $predicate($unwrapped);
-        }
-
-        return false;
+        /** @psalm-suppress ImpureFunctionCall */
+        return $this->value instanceof Ok && $predicate($this->value->unwrap());
     }
 
     /**
@@ -260,21 +238,10 @@ final readonly class Result
      */
     public function match(callable $ok, callable $err): mixed
     {
-        if ($this->isOk()) {
-            /** @var Ok<T> $value */
-            $value = $this->value;
-            $unwrapped = $value->unwrap();
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return $ok($unwrapped);
-        }
-
-        /** @var Err<E> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $err($unwrapped);
+        return $this->value instanceof Ok
+            ? $ok($this->value->unwrap())
+            : $err($this->value->unwrap());
     }
 
     /**
@@ -284,19 +251,13 @@ final readonly class Result
      */
     public function flatten(): self
     {
-        if ($this->isOk()) {
-            /** @var Ok<T> $value */
-            $value = $this->value;
-            $unwrapped = $value->unwrap();
+        $inner = $this->value->unwrap();
 
-            return $unwrapped instanceof self ? $unwrapped : self::ok($unwrapped);
-        }
-
-        /** @var Err<E> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return $unwrapped instanceof self && $unwrapped->isErr() ? $unwrapped : $this;
+        return match (true) {
+            !$inner instanceof self => $this,
+            $this->value instanceof Ok, $inner->isErr() => $inner,
+            default => $this,
+        };
     }
 
     /**
@@ -305,12 +266,9 @@ final readonly class Result
      */
     public function inspect(callable $callback): self
     {
-        if ($this->isOk()) {
-            /** @var Ok<T> $value */
-            $value = $this->value;
-
+        if ($this->value instanceof Ok) {
             /** @psalm-suppress ImpureFunctionCall */
-            $callback($value->unwrap());
+            $callback($this->value->unwrap());
         }
 
         return $this;
@@ -322,12 +280,9 @@ final readonly class Result
      */
     public function inspectErr(callable $callback): self
     {
-        if ($this->isErr()) {
-            /** @var Err<E> $value */
-            $value = $this->value;
-
+        if ($this->value instanceof Err) {
             /** @psalm-suppress ImpureFunctionCall */
-            $callback($value->unwrap());
+            $callback($this->value->unwrap());
         }
 
         return $this;
@@ -336,15 +291,9 @@ final readonly class Result
     /** @return Option<T> */
     public function toOption(): Option
     {
-        if ($this->isOk()) {
-            /** @var Ok<T> $value */
-            $value = $this->value;
-            $unwrapped = $value->unwrap();
-
-            return Option::some($unwrapped);
-        }
-
-        return Option::none();
+        return $this->value instanceof Ok
+            ? Option::some($this->value->unwrap())
+            : Option::none();
     }
 
     /**
@@ -363,18 +312,13 @@ final readonly class Result
      */
     public function orElse(callable $fallback): self
     {
-        if ($this->isOk()) {
-            /** @var T $unwrapped */
-            $unwrapped = $this->value->unwrap();
-
-            return self::ok($unwrapped);
+        if ($this->value instanceof Ok) {
+            /** @var Result<T, F> */
+            return $this;
         }
 
-        /** @var E $unwrapped */
-        $unwrapped = $this->value->unwrap();
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $fallback($unwrapped);
+        return $fallback($this->value->unwrap());
     }
 
     /**
@@ -385,17 +329,12 @@ final readonly class Result
      */
     public function flatMap(callable $mapper): self
     {
-        if ($this->isOk()) {
-            /** @var T $unwrapped */
-            $unwrapped = $this->value->unwrap();
-
-            /** @psalm-suppress ImpureFunctionCall */
-            return $mapper($unwrapped);
+        if ($this->value instanceof Err) {
+            /** @var Result<U, E> */
+            return $this;
         }
 
-        /** @var E $unwrapped */
-        $unwrapped = $this->value->unwrap();
-
-        return self::err($unwrapped);
+        /** @psalm-suppress ImpureFunctionCall */
+        return $mapper($this->value->unwrap());
     }
 }

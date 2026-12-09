@@ -9,7 +9,7 @@ use Opal\Result\Result;
 use Opal\Type\Str;
 
 /**
- * {} and {name} formatting, after Rust's format!. {{ and }} are literal braces.
+ * {} and {name} formatting. {{ and }} are literal braces.
  *
  * @psalm-immutable
  */

@@ -31,11 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Command::spawn()` on a pipeline throws `PipelineSpawnNotAllowed` instead of returning it in `Err`: it can only come from a bug in the calling code.
 - `Str::normalize()` types `$form` as `'NFC'|'NFD'|'NFKC'|'NFKD'` for Psalm and returns `Result<Str, NormalizationError>`: no more `Err` for an invalid form, nor a `\RuntimeException` for a missing intl, which Opal requires.
 - `Char::fromDigit()` takes an `int<0, 9>` checked by Psalm, no longer an `Integer`, and no longer throws.
-- `Path::startsWith()` compares whole components, like `stripPrefix()` and Rust's `Path::starts_with()`: `/usr/local` no longer starts with `/us`. It also accepts a `Path`.
-- `Path::endsWith()` compares whole components too, like Rust's `Path::ends_with()`: `file.txt` no longer ends with `.txt`, use `extension()`. It also accepts a `Path`.
+- `Path::startsWith()` compares whole components, like `stripPrefix()`: `/usr/local` no longer starts with `/us`. It also accepts a `Path`.
+- `Path::endsWith()` compares whole components too: `file.txt` no longer ends with `.txt`, use `extension()`. It also accepts a `Path`.
 - `Directory::rename()`, `Path::join()` and `Path::stripPrefix()` accept `string|Path`, and `IO::readLine()` and `Str::wrap()` accept `Str|string`, like the rest of Opal.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
-- `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
+- `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`: `Integer` returned `$min` and `Double` swapped the bounds.
 - `Sequence` no longer checks at runtime that its indexes and counts are not negative: Psalm checks their `int<0, max>`, and a negative value is outside the contract.
 - `Sequence::swap()` returns the sequence unchanged when an index is out of bounds, like `insertAt()` and `removeAt()`, instead of `Err(IndexOutOfBounds)`: it returns a `Sequence`, no longer a `Result`.
 - `Str` position and length parameters take an `int<0, max>` checked by Psalm (`int<1, max>` for `wrap()`), no longer an `Integer`, which Psalm cannot bound, and no longer check at runtime for a negative value or a zero width.
@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Fmt::str()` and `tryStr()` treat a `{name}` without its named argument as an error, like a `{}` without its positional one, instead of leaving it as is: a typo such as `{nmae}` no longer goes unnoticed. A placeholder is `{}` or `{identifier}`; other braces, such as `{"a": 1}`, stay text.
 - The first parameter of `IO::println()`, `print()`, `eprintln()` and `eprint()` is renamed from `$message` to `$template`, like `Fmt::str()`: a named argument `message:` clashed with it, and so did `target:`, `newline:` and `args:` with internal parameters. `template` is now the only name a placeholder cannot use.
 - `Result::flatMap()` accepts a callback with another error type and returns `Result<U, E|F>`: chaining `File::readString()` into `Json::decode()`, as the docs show, failed Psalm.
-- `IO::readLine()` always reads with `fgets()`, like Rust's `read_line()`, instead of `readline()` when the extension is loaded: it behaves the same on every PHP build, without history nor arrow keys. With libedit and piped input, `readline()` kept the `\r` of a Windows line break, returned the `\n` as an extra empty line and did not print the prompt.
+- `IO::readLine()` always reads with `fgets()` instead of `readline()` when the extension is loaded: it behaves the same on every PHP build, without history nor arrow keys. With libedit and piped input, `readline()` kept the `\r` of a Windows line break, returned the `\n` as an extra empty line and did not print the prompt.
 
 ### Removed
 
@@ -66,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ProcessBuilder::spawn()` of an unknown command returns `Err(ProcessSpawnFailed)` without a PHP warning.
 - `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
 - `Map`, `Set` and `Sequence::unique()` compare floats exactly: `0.1 + 0.2` and `0.3` were one key, because `(string)` rounds to 14 digits. All `NAN` values make one key, without a PHP warning, and `-0.0` is `0.0`.
-- `Double::toInt()`, `round()`, `floor()`, `ceil()` and `truncate()` saturate like `as` in Rust: `NAN` gives 0 and a value beyond the `int` range gives `PHP_INT_MAX` or `PHP_INT_MIN`, where the plain cast gave an arbitrary value and a PHP warning.
+- `Double::toInt()`, `round()`, `floor()`, `ceil()` and `truncate()` saturate: `NAN` gives 0 and a value beyond the `int` range gives `PHP_INT_MAX` or `PHP_INT_MIN`, where the plain cast gave an arbitrary value and a PHP warning.
 - Converting `Double::nan()` to a string gives `NAN` without the PHP 8.6 warning.
 - `SystemTime::now()` and `Metadata::read()` are no longer declared `@psalm-pure`: Psalm now flags them in pure code.
 - `Str::splitWhitespace()` no longer throws a `TypeError` on invalid UTF-8.

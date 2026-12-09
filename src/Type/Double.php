@@ -120,7 +120,7 @@ final readonly class Double implements \Stringable
         return $this->value;
     }
 
-    /** Truncates, and saturates like `as i64` in Rust: NAN gives 0, beyond the int range PHP_INT_MAX or PHP_INT_MIN. */
+    /** Truncates and saturates: NAN gives 0, beyond the int range PHP_INT_MAX or PHP_INT_MIN. */
     public function toInt(): int
     {
         return self::saturatingInt($this->value);

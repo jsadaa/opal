@@ -1,6 +1,6 @@
 # Fmt
 
-`{}` formatting, after Rust's `format!`. `IO::println()` and the other [`IO`](./io.md) writers use it when they receive arguments.
+`{}` formatting. `IO::println()` and the other [`IO`](./io.md) writers use it when they receive arguments.
 
 | Method                                          | Returns                    | Notes                                                              |
 | ----------------------------------------------- | -------------------------- | ------------------------------------------------------------------ |

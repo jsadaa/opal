@@ -107,12 +107,7 @@ $profile = $users
 
 PHP objects are mutable and shared by handle: any code holding one can change it. PHP has no `mut` or borrow checker to control that, so Opal makes its types immutable, like `DateTimeImmutable`.
 
-The API differs from Rust where Rust mutates:
-
-| Operation           | Rust                       | Opal                               |
-| ------------------- | -------------------------- | ---------------------------------- |
-| Add an element      | `vec.push(item)`, in place | `$seq->add($item)`, a new Sequence |
-| Concatenate strings | `s1.push_str(&s2)`         | `$s1->append($s2)`, a new Str      |
+Where a mutable API changes a value in place, Opal returns a new one: `$seq->add($item)` gives a new Sequence, `$s1->append($s2)` a new Str.
 
 The price is extra copies: keep it in mind for hot paths over large collections.
 

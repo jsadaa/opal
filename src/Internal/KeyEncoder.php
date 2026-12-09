@@ -35,7 +35,7 @@ final class KeyEncoder
 
     /**
      * The exact bits: (string) rounds to 14 digits, so 0.1 + 0.2 and 0.3 would collide.
-     * All NANs make one key and -0.0 is 0.0, as with OrderedFloat in Rust or Map in JavaScript.
+     * All NANs make one key and -0.0 is 0.0, as in JavaScript's Map.
      *
      * @psalm-pure
      */

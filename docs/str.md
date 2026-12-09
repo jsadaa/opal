@@ -93,7 +93,7 @@ All of these return `false` on an empty string, except `isAscii()`, which return
 | `isAlphabetic()`, `isAlphanumeric()`, `isDigit()`, `isWhitespace()`, `isPunctuation()`, `isControl()`, `isPrintable()`, `isHexadecimal()` | `IntlChar`, per code point, like [`Char`](./char.md).                     |
 | `isLowercase()`, `isUppercase()`                                                                                                          | Equality with `mb_strtolower()` / `mb_strtoupper()`.                      |
 
-The `isAscii*` / `is*` split follows Rust's `is_ascii_*` / `is_*`: `Str::from('café')->isAsciiAlphabetic()` is `false`, `isAlphabetic()` is `true`.
+`isAscii*()` accept only ASCII characters, `is*()` any Unicode character of the class: `Str::from('café')->isAsciiAlphabetic()` is `false`, `isAlphabetic()` is `true`.
 
 ## Examples
 

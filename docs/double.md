@@ -14,7 +14,7 @@ Only `div()` returns a `Result`. The other functions follow IEEE floats: outside
 | `Double::pi()`, `Double::e()`                                  | `Double`  |                                                                                                                             |
 | `Double::infinity()`, `Double::negInfinity()`, `Double::nan()` | `Double`  |                                                                                                                             |
 | `toFloat()`                                                    | `float`   |                                                                                                                             |
-| `toInt()`                                                      | `int`     | Truncates. Saturates like `as` in Rust: `NAN` gives 0, a value beyond the `int` range gives `PHP_INT_MAX` or `PHP_INT_MIN`. |
+| `toInt()`                                                      | `int`     | Truncates and saturates: `NAN` gives 0, a value beyond the `int` range gives `PHP_INT_MAX` or `PHP_INT_MIN`.                |
 | `round()`, `floor()`, `ceil()`, `truncate()`                   | `Integer` | Saturate like `toInt()`.                                                                                                    |
 | `fractional()`                                                 | `Double`  | `x - floor(x)`: `-1.25` gives `0.75`.                                                                                       |
 | `toRadians()`, `toDegrees()`                                   | `Double`  | From degrees, from radians.                                                                                                 |

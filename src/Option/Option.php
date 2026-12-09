@@ -30,11 +30,9 @@ final readonly class Option
      */
     public function __debugInfo(): array
     {
-        if ($this->value instanceof Some) {
-            return ['Some' => $this->value->unwrap()];
-        }
-
-        return ['None' => null];
+        return $this->value instanceof Some
+            ? ['Some' => $this->value->unwrap()]
+            : ['None' => null];
     }
 
     /**
@@ -238,12 +236,8 @@ final readonly class Option
      */
     public function orElse(callable $fallback): self
     {
-        if ($this->isNone()) {
-            /** @psalm-suppress ImpureFunctionCall */
-            return $fallback();
-        }
-
-        return $this;
+        /** @psalm-suppress ImpureFunctionCall */
+        return $this->value instanceof Some ? $this : $fallback();
     }
 
     /**

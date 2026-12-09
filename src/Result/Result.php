@@ -31,11 +31,9 @@ final readonly class Result
      */
     public function __debugInfo(): array
     {
-        if ($this->value instanceof Ok) {
-            return ['Ok' => $this->value->unwrap()];
-        }
-
-        return ['Err' => $this->value->unwrap()];
+        return $this->value instanceof Ok
+            ? ['Ok' => $this->value->unwrap()]
+            : ['Err' => $this->value->unwrap()];
     }
 
     public function isErr(): bool
@@ -56,14 +54,9 @@ final readonly class Result
      */
     public function unwrap(): mixed
     {
-        if ($this->value instanceof Ok) {
-            /** @var T */
-            $value = $this->value->unwrap();
-
-            return $value;
-        }
-
-        throw new UnwrapError('Cannot call unwrap() on an Err Result');
+        return $this->value instanceof Ok
+            ? $this->value->unwrap()
+            : throw new UnwrapError('Cannot call unwrap() on an Err Result');
     }
 
     /**
@@ -72,14 +65,9 @@ final readonly class Result
      */
     public function unwrapErr(): mixed
     {
-        if ($this->value instanceof Err) {
-            /** @var E */
-            $value = $this->value->unwrap();
-
-            return $value;
-        }
-
-        throw new UnwrapError('Cannot call unwrapErr() on an Ok Result');
+        return $this->value instanceof Err
+            ? $this->value->unwrap()
+            : throw new UnwrapError('Cannot call unwrapErr() on an Ok Result');
     }
 
     /**
@@ -88,14 +76,7 @@ final readonly class Result
      */
     public function unwrapOr(mixed $default): mixed
     {
-        if ($this->value instanceof Ok) {
-            /** @var T */
-            $value = $this->value->unwrap();
-
-            return $value;
-        }
-
-        return $default;
+        return $this->value instanceof Ok ? $this->value->unwrap() : $default;
     }
 
     /**
@@ -104,12 +85,8 @@ final readonly class Result
      */
     public function unwrapOrElse(callable $default): mixed
     {
-        if ($this->value instanceof Err) {
-            /** @psalm-suppress ImpureFunctionCall */
-            return $default();
-        }
-
-        return $this->value->unwrap();
+        /** @psalm-suppress ImpureFunctionCall */
+        return $this->value instanceof Ok ? $this->value->unwrap() : $default();
     }
 
     /**
@@ -152,12 +129,8 @@ final readonly class Result
      */
     public function mapOr(callable $mapper, mixed $default): mixed
     {
-        if ($this->value instanceof Err) {
-            return $default;
-        }
-
         /** @psalm-suppress ImpureFunctionCall */
-        return $mapper($this->value->unwrap());
+        return $this->value instanceof Ok ? $mapper($this->value->unwrap()) : $default;
     }
 
     /**

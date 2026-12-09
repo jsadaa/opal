@@ -15,12 +15,15 @@ use Opal\Process\Exception\StreamWriteFailed;
 use Opal\Process\Process;
 use Opal\Process\ProcessBuilder;
 use Opal\Process\StreamDescriptor;
+use Opal\Tests\RunsPhpTrait;
 use Opal\Type\Str;
 use PHPUnit\Framework\TestCase;
 use Time\Duration;
 
 class ProcessTest extends TestCase
 {
+    use RunsPhpTrait;
+
     // ── ProcessBuilder ──────────────────────────────────────────
 
     public function testProcessBuilderSpawn(): void
@@ -548,30 +551,44 @@ class ProcessTest extends TestCase
         $this->assertTrue($result->unwrap()->isFailure());
     }
 
+    // An intermediate stage writes its stderr to the stderr of the PHP process: run these pipelines in their
+    // own process, so that this output does not land in PHPUnit's.
+
     public function testPipelineHandlesLargeIntermediateStderr(): void
     {
-        $script = 'head -c 200000 /dev/urandom | base64 >&2; echo done';
+        [$exitCode, $stdout, $stderr] = $this->runPhp(<<<'PHP'
+            use Opal\Process\Command;
+            use Time\Duration;
 
-        $result = Command::of('echo')
-            ->withArg('start')
-            ->pipe(Command::of('sh')->withArg('-c')->withArg($script))
-            ->pipe(Command::of('cat'))
-            ->withTimeout(Duration::fromSeconds(5))
-            ->output();
+            echo Command::of('echo')
+                ->withArg('start')
+                ->pipe(Command::of('sh')->withArg('-c')->withArg('head -c 200000 /dev/urandom | base64 >&2; echo done'))
+                ->pipe(Command::of('cat'))
+                ->withTimeout(Duration::fromSeconds(5))
+                ->output()
+                ->unwrap();
+            PHP);
 
-        $this->assertTrue($result->isOk(), 'pipeline should not deadlock on large intermediate stderr');
-        $this->assertEquals("done\n", $result->unwrap()->toString());
+        $this->assertSame(0, $exitCode, 'pipeline should not deadlock on large intermediate stderr');
+        $this->assertSame("done\n", $stdout);
+        $this->assertGreaterThan(200_000, \strlen($stderr));
     }
 
     public function testPipelineWithEarlyDownstreamExit(): void
     {
-        $result = Command::of('yes')
-            ->pipe(Command::of('head')->withArg('-n')->withArg('5'))
-            ->withTimeout(Duration::fromSeconds(5))
-            ->output();
+        [$exitCode, $stdout] = $this->runPhp(<<<'PHP'
+            use Opal\Process\Command;
+            use Time\Duration;
 
-        $this->assertTrue($result->isOk());
-        $this->assertEquals("y\ny\ny\ny\ny\n", $result->unwrap()->toString());
+            echo Command::of('yes')
+                ->pipe(Command::of('head')->withArg('-n')->withArg('5'))
+                ->withTimeout(Duration::fromSeconds(5))
+                ->output()
+                ->unwrap();
+            PHP);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame("y\ny\ny\ny\ny\n", $stdout);
     }
 
     // ── Status and Output ───────────────────────────────────────
@@ -691,56 +708,19 @@ class ProcessTest extends TestCase
 
     public function testPipelineInheritsStderrOutsideCli(): void
     {
-        [$exitCode, $stdout, $stderr] = $this->runInPhpCgi(<<<'PHP'
+        [$exitCode, $stdout, $stderr] = $this->runPhp(<<<'PHP'
+            use Opal\Process\Command;
+
             echo Command::of('sh')
                 ->withArg('-c')
                 ->withArg('echo piped; echo stage-err >&2')
                 ->pipe(Command::of('cat'))
                 ->output()
                 ->unwrap();
-            PHP);
+            PHP, $this->phpCgi());
 
         $this->assertSame(0, $exitCode, $stdout . $stderr);
         $this->assertSame("piped\n", $stdout);
         $this->assertSame("stage-err\n", $stderr);
-    }
-
-    /** @return array{int, string, string} */
-    private function runInPhpCgi(string $code): array
-    {
-        $cgi = \dirname(\PHP_BINARY) . '/php-cgi';
-
-        if (!\is_executable($cgi)) {
-            $this->markTestSkipped('php-cgi is not installed next to ' . \PHP_BINARY);
-        }
-
-        // Not vendor/autoload.php: amphp/byte-stream, a Psalm dependency, defines STDOUT outside the CLI.
-        $src = \realpath(__DIR__ . '/../../../src');
-        $script = \tempnam(\sys_get_temp_dir(), 'process_test_');
-        $this->assertIsString($script);
-
-        \file_put_contents($script, <<<PHP
-            <?php
-            spl_autoload_register(static function (string \$class): void {
-                if (str_starts_with(\$class, 'Opal\\\\')) {
-                    require '{$src}/' . str_replace('\\\\', '/', substr(\$class, 5)) . '.php';
-                }
-            });
-            use Opal\\Process\\Command;
-            {$code}
-            PHP);
-
-        // -q: no CGI headers in the output
-        $process = \proc_open([$cgi, '-q', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-        $this->assertIsResource($process);
-
-        $stdout = (string) \stream_get_contents($pipes[1]);
-        $stderr = (string) \stream_get_contents($pipes[2]);
-        \fclose($pipes[1]);
-        \fclose($pipes[2]);
-        $exitCode = \proc_close($process);
-        @\unlink($script);
-
-        return [$exitCode, $stdout, $stderr];
     }
 }

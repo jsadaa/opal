@@ -8,6 +8,7 @@ use Opal\Fmt\Exception\FormatError;
 use Opal\Io\Exception\ReadFailed;
 use Opal\Io\Exception\WriteFailed;
 use Opal\Io\IO;
+use Opal\Tests\RunsPhpTrait;
 use Opal\Type\Unit;
 use PHPUnit\Framework\TestCase;
 
@@ -19,6 +20,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class IOTest extends TestCase
 {
+    use RunsPhpTrait;
+
     // --- println ---
 
     public function testPrintlnReturnsOkWithUnit(): void
@@ -304,73 +307,24 @@ final class IOTest extends TestCase
 
     // --- Helper ---
 
-    /** @return list<string> */
-    private function phpCgi(): array
-    {
-        $cgi = \dirname(\PHP_BINARY) . '/php-cgi';
-
-        if (!\is_executable($cgi)) {
-            $this->markTestSkipped('php-cgi is not installed next to ' . \PHP_BINARY);
-        }
-
-        // -q: no CGI headers in the output
-        return [$cgi, '-q'];
-    }
-
     /**
-     * Run an IO expression in a subprocess and assert on captured stdout/stderr.
+     * Runs an IO expression in a subprocess and asserts on its stdout and stderr.
      *
-     * @param string $expression PHP expression using IO:: (must include trailing semicolon)
-     * @param (\Closure(string): void)|null $assertStdout Assertion on stdout content
-     * @param (\Closure(string): void)|null $assertStderr Assertion on stderr content
+     * @param string $expression PHP statements using IO:: (with their semicolon)
+     * @param (\Closure(string): void)|null $assertStdout
+     * @param (\Closure(string): void)|null $assertStderr
      * @param list<string> $php Command that runs the script
      */
     private function runInSubprocess(string $expression, ?\Closure $assertStdout = null, ?\Closure $assertStderr = null, array $php = ['php']): void
     {
-        // Not vendor/autoload.php: amphp/byte-stream, a Psalm dependency, defines STDOUT outside the CLI.
-        $src = \realpath(__DIR__ . '/../../../src');
-
-        $script = \tempnam(\sys_get_temp_dir(), 'io_test_');
-        $this->assertIsString($script);
-
-        \file_put_contents($script, <<<PHP
-            <?php
-            spl_autoload_register(static function (string \$class): void {
-                if (str_starts_with(\$class, 'Opal\\\\')) {
-                    require '{$src}/' . str_replace('\\\\', '/', substr(\$class, 5)) . '.php';
-                }
-            });
-            use Opal\\Io\\IO;
-            use Opal\\Type\\Str;
-            {$expression}
-            PHP);
-
-        $descriptors = [
-            0 => ['pipe', 'r'],
-            1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
-        ];
-
-        $process = \proc_open([...$php, $script], $descriptors, $pipes);
-        $this->assertIsResource($process);
-
-        \fclose($pipes[0]);
-        $stdout = \stream_get_contents($pipes[1]);
-        $stderr = \stream_get_contents($pipes[2]);
-        \fclose($pipes[1]);
-        \fclose($pipes[2]);
-
-        $exitCode = \proc_close($process);
-        @\unlink($script);
+        [$exitCode, $stdout, $stderr] = $this->runPhp("use Opal\\Io\\IO;\nuse Opal\\Type\\Str;\n{$expression}", $php);
         $this->assertSame(0, $exitCode, "Subprocess failed with stderr: {$stderr}");
 
         if ($assertStdout !== null) {
-            $this->assertIsString($stdout);
             $assertStdout($stdout);
         }
 
         if ($assertStderr !== null) {
-            $this->assertIsString($stderr);
             $assertStderr($stderr);
         }
     }

@@ -319,15 +319,7 @@ final readonly class Option
      */
     public function or(self $other): self
     {
-        if ($this->isNone()) {
-            return $other;
-        }
-
-        /** @var Some<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return self::some($unwrapped);
+        return $this->isNone() ? $other : $this;
     }
 
     /**
@@ -341,11 +333,7 @@ final readonly class Option
             return $fallback();
         }
 
-        /** @var Some<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return self::some($unwrapped);
+        return $this;
     }
 
     /**
@@ -376,14 +364,11 @@ final readonly class Option
         if ($this->isSome()) {
             /** @var Some<T> $value */
             $value = $this->value;
-            $unwrapped = $value->unwrap();
 
             /** @psalm-suppress ImpureFunctionCall */
-            $callback($unwrapped);
-
-            return self::some($unwrapped);
+            $callback($value->unwrap());
         }
 
-        return self::none();
+        return $this;
     }
 }

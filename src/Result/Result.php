@@ -310,19 +310,12 @@ final readonly class Result
         if ($this->isOk()) {
             /** @var Ok<T> $value */
             $value = $this->value;
-            $unwrapped = $value->unwrap();
 
             /** @psalm-suppress ImpureFunctionCall */
-            $callback($unwrapped);
-
-            return self::ok($unwrapped);
+            $callback($value->unwrap());
         }
 
-        /** @var Err<E> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return self::err($unwrapped);
+        return $this;
     }
 
     /**
@@ -334,19 +327,12 @@ final readonly class Result
         if ($this->isErr()) {
             /** @var Err<E> $value */
             $value = $this->value;
-            $unwrapped = $value->unwrap();
 
             /** @psalm-suppress ImpureFunctionCall */
-            $callback($unwrapped);
-
-            return self::err($unwrapped);
+            $callback($value->unwrap());
         }
 
-        /** @var Ok<T> $value */
-        $value = $this->value;
-        $unwrapped = $value->unwrap();
-
-        return self::ok($unwrapped);
+        return $this;
     }
 
     /** @return Option<T> */
@@ -369,14 +355,7 @@ final readonly class Result
      */
     public function or(self $other): self
     {
-        if ($this->isOk()) {
-            /** @var T $unwrapped */
-            $unwrapped = $this->value->unwrap();
-
-            return self::ok($unwrapped);
-        }
-
-        return $other;
+        return $this->isOk() ? $this : $other;
     }
 
     /**

@@ -188,9 +188,9 @@ final readonly class Directory
             \fclose($pipes[1]);
             \fclose($pipes[2]);
 
-            $return_code = \proc_close($process);
+            $returnCode = \proc_close($process);
 
-            if ($return_code !== 0) {
+            if ($returnCode !== 0) {
                 return Result::err(new RenameFailed(\sprintf('Failed to rename directory: %s to %s (%s)', $sourcePath->toString(), $destPath->toString(), \is_string($stderr) ? $stderr : 'unknown error')));
             }
         }

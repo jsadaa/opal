@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Some`, `None`, `Ok`, `Err`, `Process::ofHandle()`, `Status::of()` and `Status::ofArray()` are marked `@internal`.
 - `Str::matches()` and `matchIndices()` return `Result<Sequence<…>, RegexError>`: an invalid pattern gave an empty Sequence and a PHP warning.
 - `Str::forceUtf8()` returns `Err(InvalidSourceCharacters)` when the string is not valid in the source encoding, instead of replacing the invalid characters with `?`.
+- `IO::print()`, `println()`, `eprint()` and `eprintln()` throw `FormatError` on a formatting error, as `Fmt::str()` does, instead of returning `Err(WriteFailed)` without writing anything.
 - `Str::forceUtf8()` returns `Err(UnknownEncoding)` for an encoding name that mbstring does not know, instead of throwing a `ValueError`.
 - `Path::isFile()` follows symlinks, like `isDir()`: `File::remove()` and `File::rename()` accept a symlink to a file and act on the link.
 - `FileType` has an `Other` case for FIFOs, sockets and devices, which `ofMode()` and `Metadata` reported as `RegularFile`.

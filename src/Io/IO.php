@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Io;
 
+use Opal\Fmt\Exception\FormatError;
 use Opal\Fmt\Fmt;
 use Opal\Io\Exception\ReadFailed;
 use Opal\Io\Exception\WriteFailed;
@@ -13,29 +14,41 @@ use Opal\Type\Unit;
 
 /**
  * Standard streams of the current process. With $args, the message is a Fmt template
- * and a format error returns Err(WriteFailed).
+ * and a format error throws FormatError, as Fmt::str() does.
  */
 final readonly class IO
 {
-    /** @return Result<Unit, WriteFailed> */
+    /**
+     * @throws FormatError
+     * @return Result<Unit, WriteFailed>
+     */
     public static function println(Str | string $message, mixed ...$args): Result
     {
         return self::writeToStream('stdout', $message, true, ...$args);
     }
 
-    /** @return Result<Unit, WriteFailed> */
+    /**
+     * @throws FormatError
+     * @return Result<Unit, WriteFailed>
+     */
     public static function print(Str | string $message, mixed ...$args): Result
     {
         return self::writeToStream('stdout', $message, false, ...$args);
     }
 
-    /** @return Result<Unit, WriteFailed> */
+    /**
+     * @throws FormatError
+     * @return Result<Unit, WriteFailed>
+     */
     public static function eprintln(Str | string $message, mixed ...$args): Result
     {
         return self::writeToStream('stderr', $message, true, ...$args);
     }
 
-    /** @return Result<Unit, WriteFailed> */
+    /**
+     * @throws FormatError
+     * @return Result<Unit, WriteFailed>
+     */
     public static function eprint(Str | string $message, mixed ...$args): Result
     {
         return self::writeToStream('stderr', $message, false, ...$args);
@@ -86,6 +99,7 @@ final readonly class IO
 
     /**
      * @param 'stdout'|'stderr' $target
+     * @throws FormatError
      * @return Result<Unit, WriteFailed>
      */
     private static function writeToStream(string $target, Str | string $message, bool $newline, mixed ...$args): Result
@@ -93,13 +107,7 @@ final readonly class IO
         $output = $message instanceof Str ? $message->toString() : $message;
 
         if (\count($args) > 0) {
-            $formatResult = Fmt::tryStr($output, ...$args);
-
-            if ($formatResult->isErr()) {
-                return Result::err(new WriteFailed($formatResult->unwrapErr()->getMessage()));
-            }
-
-            $output = $formatResult->unwrap()->toString();
+            $output = Fmt::str($output, ...$args)->toString();
         }
 
         $text = $newline ? $output . \PHP_EOL : $output;

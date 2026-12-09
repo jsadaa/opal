@@ -12,7 +12,7 @@ Outside the CLI SAPI (FPM, CGI), where the `STDIN`, `STDOUT` and `STDERR` consta
 | `IO::eprint(Str\|string $message, mixed ...$args)`   | `Result<Unit, WriteFailed>` | stderr, no line break.                                                                        |
 | `IO::readLine(?Str $prompt = null)`                  | `Result<Str, ReadFailed>`   | One line, without its line break. Prints `$prompt` first. `Err` at the end of input (Ctrl+D). |
 
-A formatting error, such as a missing argument, returns `Err(WriteFailed)` with the `FormatError` message instead of throwing, and nothing is written. `readLine()` uses `readline()` when the extension is loaded, `fgets(STDIN)` otherwise.
+A formatting error, such as a missing argument, throws `FormatError` before anything is written, as [`Fmt::str()`](./fmt.md) does: a wrong template is a bug in the calling code. `readLine()` uses `readline()` when the extension is loaded, `fgets(STDIN)` otherwise.
 
 ## Examples
 

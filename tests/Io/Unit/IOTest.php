@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Io\Unit;
 
+use Opal\Fmt\Exception\FormatError;
 use Opal\Io\Exception\ReadFailed;
 use Opal\Io\Exception\WriteFailed;
 use Opal\Io\IO;
@@ -222,6 +223,27 @@ final class IOTest extends TestCase
                 $this->assertSame(Unit::class, $data['unwrapClass']);
             },
         );
+    }
+
+    // --- Format errors ---
+
+    public function testFormatErrorThrowsBeforeWriting(): void
+    {
+        $calls = [
+            'println' => static fn() => IO::println('{} {}', 1),
+            'print' => static fn() => IO::print('{} {}', 1),
+            'eprintln' => static fn() => IO::eprintln('{} {}', 1),
+            'eprint' => static fn() => IO::eprint('{} {}', 1),
+        ];
+
+        foreach ($calls as $method => $call) {
+            try {
+                $call();
+                $this->fail("{$method}() did not throw");
+            } catch (FormatError $e) {
+                $this->assertStringContainsString('Not enough positional arguments', $e->getMessage(), $method);
+            }
+        }
     }
 
     // --- Error classes ---

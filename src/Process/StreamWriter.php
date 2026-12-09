@@ -113,7 +113,8 @@ final class StreamWriter
     }
 
     /**
-     * Writes the buffer size at a time.
+     * Writes the buffer size at a time, until all of $data is written. On a non-blocking stream whose
+     * buffer is full, waits until the reader makes room, as a blocking write would.
      *
      * @return Result<int, StreamWriteFailed>
      */
@@ -124,6 +125,7 @@ final class StreamWriter
         $offset = 0;
         $length = \strlen($dataStr);
         $chunkSize = $this->bufferSize;
+        $waited = false;
 
         while ($offset < $length) {
             $chunk = \substr($dataStr, $offset, $chunkSize);
@@ -134,6 +136,19 @@ final class StreamWriter
             }
 
             $written = $result->unwrap();
+
+            if ($written === 0) {
+                // Nothing written right after select() reported room: retrying would spin forever.
+                if ($waited || !$this->waitUntilWritable()) {
+                    return Result::err(new StreamWriteFailed());
+                }
+
+                $waited = true;
+
+                continue;
+            }
+
+            $waited = false;
             $totalWritten += $written;
             $offset += $written;
         }
@@ -151,5 +166,14 @@ final class StreamWriter
         }
 
         return Result::err(new StreamFlushFailed());
+    }
+
+    private function waitUntilWritable(): bool
+    {
+        $read = null;
+        $write = [$this->stream];
+        $except = null;
+
+        return @\stream_select($read, $write, $except, null) === 1;
     }
 }

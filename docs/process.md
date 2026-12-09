@@ -97,21 +97,21 @@ A running or finished program. Call `close()` when you are done, usually in a `f
 
 `StreamReader` and `StreamWriter` work on a raw pipe, such as `Process::stdout()->unwrap()`. `StreamReader` reads ahead by blocks: what `readUntil()` reads past its delimiter, or what a timeout interrupts, is kept for the next read. Once you use a `StreamReader`, read the stream only through it.
 
-| Method                                                             | Returns                                         | Notes                                                          |
-| ------------------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------------------- |
-| `StreamReader::of(resource $stream, int $bufferSize = 8192)`       | `StreamReader`                                  |                                                                |
-| `readAvailable()`                                                  | `Result<Str, StreamReadFailed>`                 | Up to `$bufferSize` bytes, without waiting.                    |
-| `readAll(Duration $timeout)`                                       | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Until the end of the stream.                                   |
-| `readUntil(string\|Str $delimiter, Duration $timeout)`             | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Delimiter included; what was read if the stream ends first.    |
-| `isEof()`                                                          | `bool`                                          | True once the stream has ended and nothing read ahead is left. |
-| `close()`                                                          | `void`                                          |                                                                |
-| `StreamWriter::of(resource $stream)`                               | `StreamWriter`                                  | 8192-byte chunks, `PHP_EOL` line ending.                       |
-| `withBufferSize(int $size)`, `withLineEnding(string\|Str $ending)` | `StreamWriter`                                  |                                                                |
-| `write(string\|Str $data)`                                         | `Result<int, StreamWriteFailed>`                | Bytes written. Goes straight to the stream.                    |
-| `writeLine(string\|Str $line)`                                     | `Result<int, StreamWriteFailed>`                | Adds the line ending.                                          |
-| `writeLines(array<string>\|Sequence<Str> $lines)`                  | `Result<int, StreamWriteFailed>`                |                                                                |
-| `writeChunked(string\|Str $data)`                                  | `Result<int, StreamWriteFailed>`                | Writes `$bufferSize` bytes at a time.                          |
-| `flush()`                                                          | `Result<null, StreamFlushFailed>`               | Flushes PHP's stream buffer.                                   |
+| Method                                                             | Returns                                         | Notes                                                                                |
+| ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `StreamReader::of(resource $stream, int $bufferSize = 8192)`       | `StreamReader`                                  |                                                                                      |
+| `readAvailable()`                                                  | `Result<Str, StreamReadFailed>`                 | Up to `$bufferSize` bytes, without waiting.                                          |
+| `readAll(Duration $timeout)`                                       | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Until the end of the stream.                                                         |
+| `readUntil(string\|Str $delimiter, Duration $timeout)`             | `Result<Str, StreamReadFailed\|ProcessTimeout>` | Delimiter included; what was read if the stream ends first.                          |
+| `isEof()`                                                          | `bool`                                          | True once the stream has ended and nothing read ahead is left.                       |
+| `close()`                                                          | `void`                                          |                                                                                      |
+| `StreamWriter::of(resource $stream)`                               | `StreamWriter`                                  | 8192-byte chunks, `PHP_EOL` line ending.                                             |
+| `withBufferSize(int $size)`, `withLineEnding(string\|Str $ending)` | `StreamWriter`                                  |                                                                                      |
+| `write(string\|Str $data)`                                         | `Result<int, StreamWriteFailed>`                | Bytes written. Goes straight to the stream.                                          |
+| `writeLine(string\|Str $line)`                                     | `Result<int, StreamWriteFailed>`                | Adds the line ending.                                                                |
+| `writeLines(array<string>\|Sequence<Str> $lines)`                  | `Result<int, StreamWriteFailed>`                |                                                                                      |
+| `writeChunked(string\|Str $data)`                                  | `Result<int, StreamWriteFailed>`                | Writes `$bufferSize` bytes at a time. On a full non-blocking stream, waits for room. |
+| `flush()`                                                          | `Result<null, StreamFlushFailed>`               | Flushes PHP's stream buffer.                                                         |
 
 `ProcessStreams` tells a builder how to set up the child's file descriptors, one `StreamDescriptor` each.
 

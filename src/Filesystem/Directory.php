@@ -149,48 +149,16 @@ final readonly class Directory
             return Result::err(new RenameFailed(\sprintf('Destination directory already exists: %s', $destPath->toString())));
         }
 
-        $result = @\rename($sourcePath->toString(), $destPath->toString());
-
-        if ($result === false) {
-            // A missing parent is no permission problem: mv reports it.
-            if (ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())) {
-                return Result::err(new PermissionDenied(\sprintf('Permission denied to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
-            }
-
-            $cmd = ['mv', '--', $sourcePath->toString(), $destPath->toString()];
-
-            $process = \proc_open(
-                $cmd,
-                [
-                    0 => ['pipe', 'r'],
-                    1 => ['pipe', 'w'],
-                    2 => ['pipe', 'w'],
-                ],
-                $pipes,
-                null,
-                null,
-                ['bypass_shell' => true],
-            );
-
-            if (!\is_resource($process)) {
-                return Result::err(new RenameFailed(\sprintf('Failed to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
-            }
-
-            // Drain stdout and stderr before closing them: a child that fills a pipe nobody reads blocks forever.
-            \fclose($pipes[0]);
-            \stream_get_contents($pipes[1]);
-            $stderr = \stream_get_contents($pipes[2]);
-            \fclose($pipes[1]);
-            \fclose($pipes[2]);
-
-            $returnCode = \proc_close($process);
-
-            if ($returnCode !== 0) {
-                return Result::err(new RenameFailed(\sprintf('Failed to rename directory: %s to %s (%s)', $sourcePath->toString(), $destPath->toString(), \is_string($stderr) ? $stderr : 'unknown error')));
-            }
+        if (@\rename($sourcePath->toString(), $destPath->toString())) {
+            return Result::ok(Unit::new());
         }
 
-        return Result::ok(Unit::new());
+        if (ParentDirectory::deniesWrite($sourcePath->toString()) || ParentDirectory::deniesWrite($destPath->toString())) {
+            return Result::err(new PermissionDenied(\sprintf('Permission denied to rename directory: %s to %s', $sourcePath->toString(), $destPath->toString())));
+        }
+
+        // Across filesystems mv copies then removes; for any other failure, such as a missing parent, its message says why.
+        return self::move($sourcePath, $destPath);
     }
 
     /**
@@ -236,6 +204,40 @@ final readonly class Directory
                     $pathStr,
                 )),
             );
+        }
+
+        return Result::ok(Unit::new());
+    }
+
+    /** @return Result<Unit, RenameFailed> */
+    private static function move(Path $source, Path $dest): Result
+    {
+        $process = \proc_open(
+            ['mv', '--', $source->toString(), $dest->toString()],
+            [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ],
+            $pipes,
+            null,
+            null,
+            ['bypass_shell' => true],
+        );
+
+        if (!\is_resource($process)) {
+            return Result::err(new RenameFailed(\sprintf('Failed to rename directory: %s to %s', $source->toString(), $dest->toString())));
+        }
+
+        // Drain stdout and stderr before closing them: a child that fills a pipe nobody reads blocks forever.
+        \fclose($pipes[0]);
+        \stream_get_contents($pipes[1]);
+        $stderr = \stream_get_contents($pipes[2]);
+        \fclose($pipes[1]);
+        \fclose($pipes[2]);
+
+        if (\proc_close($process) !== 0) {
+            return Result::err(new RenameFailed(\sprintf('Failed to rename directory: %s to %s (%s)', $source->toString(), $dest->toString(), \is_string($stderr) ? $stderr : 'unknown error')));
         }
 
         return Result::ok(Unit::new());

@@ -261,4 +261,21 @@ final class FmtTest extends TestCase
     {
         $this->assertSame('Léo', Fmt::str('{prénom}', prénom: 'Léo')->toString());
     }
+
+    public function testFormatNamedNullValue(): void
+    {
+        $this->assertSame('Value: null', Fmt::str('Value: {v}', v: null)->toString());
+    }
+
+    public function testFormatIgnoresExtraArguments(): void
+    {
+        $this->assertSame('1', Fmt::str('{}', 1, 2, unused: 3)->toString());
+    }
+
+    public function testTryStrReportsTheFirstError(): void
+    {
+        $result = Fmt::tryStr('{missing} {}');
+
+        $this->assertSame('No argument for the placeholder {missing}', $result->unwrapErr()->getMessage());
+    }
 }

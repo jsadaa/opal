@@ -240,8 +240,30 @@ final class FmtTest extends TestCase
         $this->assertSame('{{}}', Fmt::str('{}', '{{}}')->toString());
     }
 
-    public function testFormatKeepsUnknownNamedPlaceholder(): void
+    public function testFormatUnknownNamedPlaceholderThrows(): void
     {
-        $this->assertSame('1 {missing}', Fmt::str('{} {missing}', 1)->toString());
+        $this->expectException(FormatError::class);
+        $this->expectExceptionMessage('No argument for the placeholder {nmae}');
+
+        Fmt::str('Hello, {nmae}!', name: 'Alice');
+    }
+
+    public function testTryStrWithUnknownNamedPlaceholderReturnsErr(): void
+    {
+        $result = Fmt::tryStr('{} {missing}', 1);
+
+        $this->assertInstanceOf(FormatError::class, $result->unwrapErr());
+        $this->assertSame('No argument for the placeholder {missing}', $result->unwrapErr()->getMessage());
+    }
+
+    public function testFormatKeepsBracesAroundNonIdentifiersAsText(): void
+    {
+        $this->assertSame('{"id": 7}', Fmt::str('{"id": {}}', 7)->toString());
+        $this->assertSame('{ x } {0} {a-b}', Fmt::str('{ x } {0} {a-b}')->toString());
+    }
+
+    public function testFormatNamedPlaceholderWithNonAsciiIdentifier(): void
+    {
+        $this->assertSame('Léo', Fmt::str('{prénom}', prénom: 'Léo')->toString());
     }
 }

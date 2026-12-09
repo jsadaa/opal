@@ -28,7 +28,7 @@ Resource wrappers (`File`, `Directory`, `Link`, `Process`, `Command`…) use ver
 **Programming errors throw.** They should not happen in correct code:
 
 - `unwrap()` on `None` or `Err`: the caller asserted something false;
-- `Fmt::str()` with too few arguments or an argument that cannot be written: the template is misused. Extra arguments and unknown named placeholders are left as is.
+- `Fmt::str()` with a placeholder that has no argument, `{}` or `{name}`, or an argument that cannot be written: the template is misused. Extra arguments are ignored.
 
 The question to ask: can the caller expect this failure and recover at runtime? If yes, `Result`. If it reveals a bug in the calling code, throw.
 

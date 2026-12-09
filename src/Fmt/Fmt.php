@@ -16,8 +16,9 @@ use Opal\Type\Str;
 final readonly class Fmt
 {
     /**
-     * Throws on a missing positional argument, or on an argument that is neither scalar, null nor Stringable.
-     * An unknown named placeholder stays as is; extra positional arguments are ignored.
+     * A placeholder is {} or {name}, name being a PHP identifier: other braces, such as {"a": 1}, are text.
+     * Throws on a placeholder without argument, or on an argument that is neither scalar, null nor Stringable.
+     * Extra arguments are ignored.
      *
      * @throws FormatError
      */
@@ -59,7 +60,7 @@ final readonly class Fmt
         // A single pass over the template: inserted values are never scanned for placeholders.
         /** @psalm-suppress ImpureFunctionCall */
         $result = \preg_replace_callback(
-            '/\{\{|\}\}|\{([^{}]*)\}/',
+            '/\{\{|\}\}|\{([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)?\}/',
             static function(array $match) use ($positionalArgs, $namedArgs, &$positionalIndex, &$formatError): string {
                 /** @var int $positionalIndex */
                 /** @var FormatError|null $formatError */
@@ -75,7 +76,7 @@ final readonly class Fmt
                     return '}';
                 }
 
-                $name = $match[1];
+                $name = $match[1] ?? '';
 
                 if ($name === '') {
                     if ($positionalIndex >= \count($positionalArgs)) {
@@ -93,7 +94,9 @@ final readonly class Fmt
                     /** @psalm-suppress MixedAssignment */
                     $value = $namedArgs[$name];
                 } else {
-                    return $match[0];
+                    $formatError = new FormatError(\sprintf('No argument for the placeholder {%s}', $name));
+
+                    return '';
                 }
 
                 $resolved = self::tryResolveArg($value);

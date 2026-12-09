@@ -11,13 +11,13 @@
 
 ## Template
 
-| Syntax     | Replaced by                                                                                     |
-| ---------- | ----------------------------------------------------------------------------------------------- |
-| `{}`       | The next positional argument.                                                                   |
-| `{name}`   | The named argument `name:`. A name without argument stays as is: `{missing}` gives `{missing}`. |
-| `{{`, `}}` | `{`, `}`                                                                                        |
+| Syntax     | Replaced by                                             |
+| ---------- | ------------------------------------------------------- |
+| `{}`       | The next positional argument.                           |
+| `{name}`   | The named argument `name:`. `name` is a PHP identifier. |
+| `{{`, `}}` | `{`, `}`                                                |
 
-The template is read once: a value that contains braces is inserted as is, never parsed. Positional arguments beyond the placeholders are ignored.
+Braces around anything other than an identifier are text: `{"a": 1}` and `{ x }` need no escaping. The template is read once: a value that contains braces is inserted as is, never parsed. Positional arguments beyond the placeholders are ignored.
 
 ## Arguments
 
@@ -29,7 +29,7 @@ The template is read once: a value that contains braces is inserted as is, never
 | `null`                                                     | `null`            |
 | Anything else (array, object without `__toString()`)       | `FormatError`     |
 
-A placeholder without a positional argument also gives a `FormatError`.
+A placeholder without its argument also gives a `FormatError`: `{}` beyond the positional arguments, or `{name}` without `name:`.
 
 ## Examples
 
@@ -42,8 +42,10 @@ Fmt::str('{host}:{port}/{db}', host: 'localhost', port: 5432, db: 'app'); // Str
 Fmt::str('{} at {place}', 'Meeting', place: 'Paris');           // Str('Meeting at Paris')
 Fmt::str('Config: {}', Path::from('/etc/app.conf'));             // Str('Config: /etc/app.conf')
 Fmt::str('Use {{}} as a placeholder');                          // Str('Use {} as a placeholder')
+Fmt::str('{"id": {}}', 7);                                      // Str('{"id": 7}')
 
 Fmt::str('{} and {}', 'only one');       // throws FormatError
+Fmt::str('Hi {nmae}', name: 'Alice');    // throws FormatError
 Fmt::tryStr('{} and {}', 'only one');    // Err(FormatError)
 Fmt::tryStr($userTemplate, ...$values)->unwrapOr(Str::from('Invalid template'));
 ```

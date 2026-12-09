@@ -1,16 +1,16 @@
 # IO
 
-Static methods to write to stdout and stderr and to read a line from stdin, returning a `Result` instead of failing silently. With extra arguments, the message is a [`Fmt`](./fmt.md) template. Files are in [Filesystem](./filesystem.md), the streams of child processes in [Process](./process.md).
+Static methods to write to stdout and stderr and to read a line from stdin, returning a `Result` instead of failing silently. With extra arguments, `$template` is a [`Fmt`](./fmt.md) template. Files are in [Filesystem](./filesystem.md), the streams of child processes in [Process](./process.md).
 
 Outside the CLI SAPI (FPM, CGI), where the `STDIN`, `STDOUT` and `STDERR` constants do not exist, `IO` opens `php://stdin`, `php://stdout` and `php://stderr`: it writes to the process's own streams, not to the HTTP response.
 
-| Method                                               | Returns                     | Notes                                                                                         |
-| ---------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| `IO::println(Str\|string $message, mixed ...$args)`  | `Result<Unit, WriteFailed>` | stdout, then `PHP_EOL`.                                                                       |
-| `IO::print(Str\|string $message, mixed ...$args)`    | `Result<Unit, WriteFailed>` | stdout, no line break.                                                                        |
-| `IO::eprintln(Str\|string $message, mixed ...$args)` | `Result<Unit, WriteFailed>` | stderr, then `PHP_EOL`.                                                                       |
-| `IO::eprint(Str\|string $message, mixed ...$args)`   | `Result<Unit, WriteFailed>` | stderr, no line break.                                                                        |
-| `IO::readLine(Str\|string\|null $prompt = null)`     | `Result<Str, ReadFailed>`   | One line, without its line break. Prints `$prompt` first. `Err` at the end of input (Ctrl+D). |
+| Method                                                | Returns                     | Notes                                                                                         |
+| ----------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `IO::println(Str\|string $template, mixed ...$args)`  | `Result<Unit, WriteFailed>` | stdout, then `PHP_EOL`.                                                                       |
+| `IO::print(Str\|string $template, mixed ...$args)`    | `Result<Unit, WriteFailed>` | stdout, no line break.                                                                        |
+| `IO::eprintln(Str\|string $template, mixed ...$args)` | `Result<Unit, WriteFailed>` | stderr, then `PHP_EOL`.                                                                       |
+| `IO::eprint(Str\|string $template, mixed ...$args)`   | `Result<Unit, WriteFailed>` | stderr, no line break.                                                                        |
+| `IO::readLine(Str\|string\|null $prompt = null)`      | `Result<Str, ReadFailed>`   | One line, without its line break. Prints `$prompt` first. `Err` at the end of input (Ctrl+D). |
 
 A formatting error, such as a missing argument, throws `FormatError` before anything is written, as [`Fmt::str()`](./fmt.md) does: a wrong template is a bug in the calling code. `readLine()` uses `readline()` when the extension is loaded, `fgets(STDIN)` otherwise.
 

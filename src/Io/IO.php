@@ -13,7 +13,7 @@ use Opal\Type\Str;
 use Opal\Type\Unit;
 
 /**
- * Standard streams of the current process. With $args, the message is a Fmt template
+ * Standard streams of the current process. With $args, $template is a Fmt template
  * and a format error throws FormatError, as Fmt::str() does.
  */
 final readonly class IO
@@ -22,36 +22,36 @@ final readonly class IO
      * @throws FormatError
      * @return Result<Unit, WriteFailed>
      */
-    public static function println(Str | string $message, mixed ...$args): Result
+    public static function println(Str | string $template, mixed ...$args): Result
     {
-        return self::writeToStream('stdout', $message, true, ...$args);
+        return self::writeToStream('stdout', $template, true, $args);
     }
 
     /**
      * @throws FormatError
      * @return Result<Unit, WriteFailed>
      */
-    public static function print(Str | string $message, mixed ...$args): Result
+    public static function print(Str | string $template, mixed ...$args): Result
     {
-        return self::writeToStream('stdout', $message, false, ...$args);
+        return self::writeToStream('stdout', $template, false, $args);
     }
 
     /**
      * @throws FormatError
      * @return Result<Unit, WriteFailed>
      */
-    public static function eprintln(Str | string $message, mixed ...$args): Result
+    public static function eprintln(Str | string $template, mixed ...$args): Result
     {
-        return self::writeToStream('stderr', $message, true, ...$args);
+        return self::writeToStream('stderr', $template, true, $args);
     }
 
     /**
      * @throws FormatError
      * @return Result<Unit, WriteFailed>
      */
-    public static function eprint(Str | string $message, mixed ...$args): Result
+    public static function eprint(Str | string $template, mixed ...$args): Result
     {
-        return self::writeToStream('stderr', $message, false, ...$args);
+        return self::writeToStream('stderr', $template, false, $args);
     }
 
     /**
@@ -98,13 +98,16 @@ final readonly class IO
     }
 
     /**
+     * $args is an array, not a variadic: spreading it here would clash with these parameter names.
+     *
      * @param 'stdout'|'stderr' $target
+     * @param array<array-key, mixed> $args
      * @throws FormatError
      * @return Result<Unit, WriteFailed>
      */
-    private static function writeToStream(string $target, Str | string $message, bool $newline, mixed ...$args): Result
+    private static function writeToStream(string $target, Str | string $template, bool $newline, array $args): Result
     {
-        $output = $message instanceof Str ? $message->toString() : $message;
+        $output = $template instanceof Str ? $template->toString() : $template;
 
         if (\count($args) > 0) {
             $output = Fmt::str($output, ...$args)->toString();

@@ -74,6 +74,16 @@ final class IOTest extends TestCase
         );
     }
 
+    public function testPrintlnAcceptsNamedArgsCalledLikeItsParameters(): void
+    {
+        $this->runInSubprocess(
+            'IO::println("{message} {target} {newline} {args}", message: "m", target: "t", newline: "n", args: "a");',
+            function(string $stdout): void {
+                $this->assertSame('m t n a' . \PHP_EOL, $stdout);
+            },
+        );
+    }
+
     public function testPrintlnEmptyString(): void
     {
         $this->runInSubprocess(

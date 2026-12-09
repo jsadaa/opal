@@ -19,6 +19,8 @@
 
 Braces around anything other than an identifier are text: `{"a": 1}` and `{ x }` need no escaping. The template is read once: a value that contains braces is inserted as is, never parsed. Positional arguments beyond the placeholders are ignored.
 
+`template` is the name of the first parameter of `Fmt` and of the [`IO`](./io.md) writers: PHP refuses it as a named argument, so a `{template}` placeholder cannot be filled.
+
 ## Arguments
 
 | Argument                                                   | Written as        |

@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Json::validate()` types `$flags` as `0|1048576` for Psalm, `0` or `JSON_INVALID_UTF8_IGNORE`: `json_validate()` throws a `ValueError` for any other flag.
 - `Str::matches()`, `matchIndices()`, `removeMatches()` and `replaceRegex()` return `Err(RegexError)` for an empty pattern, which PCRE refuses, instead of no match or the string unchanged.
 - `Fmt::str()` and `tryStr()` treat a `{name}` without its named argument as an error, like a `{}` without its positional one, instead of leaving it as is: a typo such as `{nmae}` no longer goes unnoticed. A placeholder is `{}` or `{identifier}`; other braces, such as `{"a": 1}`, stay text.
+- The first parameter of `IO::println()`, `print()`, `eprintln()` and `eprint()` is renamed from `$message` to `$template`, like `Fmt::str()`: a named argument `message:` clashed with it, and so did `target:`, `newline:` and `args:` with internal parameters. `template` is now the only name a placeholder cannot use.
 
 ### Removed
 

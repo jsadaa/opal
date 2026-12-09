@@ -72,10 +72,6 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeWithComplexUtf8(): void
     {
-        if (!\function_exists('normalizer_normalize')) {
-            $this->markTestSkipped('intl extension is not available');
-        }
-
         // Test with composed vs precomposed characters
         // é can be represented as a single character (U+00E9) or as e + accent (U+0065 U+0301)
         $composed = Str::of('Café'); // with precomposed é
@@ -140,10 +136,6 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalize(): void
     {
-        if (!\function_exists('normalizer_normalize')) {
-            $this->markTestSkipped('intl extension is not available');
-        }
-
         $str = Str::of('Hello');
 
         // Normalize to composed form (NFC)
@@ -202,10 +194,6 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeExtended(): void
     {
-        if (!\function_exists('normalizer_normalize')) {
-            $this->markTestSkipped('intl extension is not available');
-        }
-
         // 1. Test with decomposed and composed characters (accented letters)
         $composed = Str::of('café'); // é as a single character
         $decomposed = Str::of("cafe\u{0301}"); // e + combining accent
@@ -278,10 +266,6 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeEmptyString(): void
     {
-        if (!\function_exists('normalizer_normalize')) {
-            $this->markTestSkipped('intl extension is not available');
-        }
-
         $emptyStr = Str::new();
         $normalized = $emptyStr->normalize('NFC');
         $this->assertTrue($normalized->isOk(),
@@ -292,10 +276,6 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeComparison(): void
     {
-        if (!\function_exists('normalizer_normalize')) {
-            $this->markTestSkipped('intl extension is not available');
-        }
-
         $str = Str::of('café résumé');
 
         $nfc = $str->normalize('NFC')->unwrap();
@@ -336,10 +316,6 @@ final class StrTransformationTest extends TestCase
 
     public function testNormalizeForComparisons(): void
     {
-        if (!\function_exists('normalizer_normalize')) {
-            $this->markTestSkipped('intl extension is not available');
-        }
-
         $str1 = Str::of('café'); // with precomposed character
         $str2 = Str::of("cafe\u{0301}"); // with decomposed character
 

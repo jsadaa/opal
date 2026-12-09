@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Link::sym()` and `Link::hard()` return `Err(AlreadyExists)` when `$dest` is a broken symlink: `sym()` followed it and created the link at its target.
 - `Directory::rename()` no longer requires read access to the directory, which `rename()` does not need: it returns `PermissionDenied` when an existing parent directory is not writable.
 - `File::rename()` to a missing parent directory returns `RenameFailed` instead of `PermissionDenied`.
+- `File::writeAtomic()` and `writeAtomicSync()` no longer leave the handle closed when they fail, which made the next call throw a `TypeError`. They keep the temporary file's handle instead of reopening the file, so a file made read-only after it was opened is written without error.
 - `ProcessBuilder::spawn()` of an unknown command returns `Err(ProcessSpawnFailed)` without a PHP warning.
 - `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
 - `Map`, `Set` and `Sequence::unique()` compare floats exactly: `0.1 + 0.2` and `0.3` were one key, because `(string)` rounds to 14 digits. All `NAN` values make one key, without a PHP warning, and `-0.0` is `0.0`.

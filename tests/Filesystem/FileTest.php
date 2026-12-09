@@ -356,6 +356,38 @@ final class FileTest extends TestCase
         $this->assertSame('Xbc', $content->toString());
     }
 
+    public function testWriteAtomicToAFileMadeReadOnlyAfterOpening(): void
+    {
+        $path = $this->workspace . '/atomicReadOnly.txt';
+        \file_put_contents($path, 'old');
+        $file = File::open($path, OpenMode::ReadWrite)->unwrap();
+        \chmod($path, 0444);
+
+        $result = $file->writeAtomic('new');
+        $content = $file->readAll()->unwrap();
+        $file->close();
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('new', $content->toString());
+    }
+
+    public function testWriteAtomicKeepsTheHandleWhenTheRenameFails(): void
+    {
+        $path = $this->workspace . '/atomicRenameFails.txt';
+        \file_put_contents($path, 'old');
+        $file = File::open($path, OpenMode::ReadWrite)->unwrap();
+        \unlink($path);
+        \mkdir($path);
+
+        $result = $file->writeAtomic('new');
+        $content = $file->readAll()->unwrap();
+        $file->close();
+
+        $this->assertInstanceOf(WriteFailed::class, $result->unwrapErr());
+        $this->assertSame('old', $content->toString());
+        $this->assertSame([], \glob($path . '.tmp.*'));
+    }
+
     public function testWriteAtomicSyncWithStr(): void
     {
         $path = $this->workspace . '/atomicSyncStrTest.txt';

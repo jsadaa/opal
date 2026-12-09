@@ -388,7 +388,7 @@ final class File
     }
 
     /**
-     * Replaces the content through a temporary file and a rename, then reopens the handle on the new file.
+     * Replaces the content through a temporary file and a rename; the handle then points to the new file.
      * The file keeps the permission bits of the original but belongs to the current user.
      * Not durable across a crash: see writeAtomicSync().
      *
@@ -590,7 +590,8 @@ final class File
         $dataStr = $data instanceof Str ? $data->toString() : $data;
 
         // Exclusive creation: a file or link planted at the temp name makes the write fail instead of being followed.
-        $temp = @\fopen($tempPath, 'xb');
+        // Read-write: this handle becomes the file's after the rename, so the file is never reopened.
+        $temp = @\fopen($tempPath, 'x+b');
 
         if ($temp === false) {
             return Result::err(new WriteFailed(\sprintf(
@@ -607,9 +608,8 @@ final class File
             @\fflush($temp) &&
             (!$sync || @\fsync($temp));
 
-        \fclose($temp);
-
         if (!$written) {
+            \fclose($temp);
             @\unlink($tempPath);
 
             return Result::err(new WriteFailed(\sprintf(
@@ -618,17 +618,9 @@ final class File
             )));
         }
 
-        /** @psalm-suppress InvalidPropertyAssignmentValue Handle is immediately reassigned */
-        \fclose($this->handle);
-
         if (!@\rename($tempPath, $pathStr)) {
+            \fclose($temp);
             @\unlink($tempPath);
-
-            $reopen = @\fopen($pathStr, self::fopenMode($this->mode));
-
-            if ($reopen !== false) {
-                $this->handle = $reopen;
-            }
 
             return Result::err(new WriteFailed(\sprintf(
                 'Failed to rename temp file during atomic write: %s',
@@ -636,16 +628,10 @@ final class File
             )));
         }
 
-        $newHandle = @\fopen($pathStr, self::fopenMode($this->mode));
-
-        if ($newHandle === false) {
-            return Result::err(new WriteFailed(\sprintf(
-                'Failed to reopen file after atomic write: %s',
-                $pathStr,
-            )));
-        }
-
-        $this->handle = $newHandle;
+        \rewind($temp);
+        /** @psalm-suppress InvalidPropertyAssignmentValue Handle is immediately reassigned */
+        \fclose($this->handle);
+        $this->handle = $temp;
 
         return Result::ok(Unit::new());
     }

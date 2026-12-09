@@ -129,7 +129,12 @@ final class DoubleMathTest extends TestCase
     public function testTrigonometricFunctions(): void
     {
         $zero = Double::from(0.0);
-        $halfPi = Double::pi()->div(2.0)->unwrap();
+        $halfPi = Double::pi()
+            ->div(2.0)
+            ->unwrap();
+        $quarterPi = Double::pi()
+            ->div(4.0)
+            ->unwrap();
         $pi = Double::pi();
 
         $this->assertSame(0.0, $zero->sin()->toFloat());
@@ -142,11 +147,7 @@ final class DoubleMathTest extends TestCase
 
         $this->assertSame(0.0, $zero->tan()->toFloat());
         // tan(π/4) = 1
-        $this->assertEqualsWithDelta(
-            1.0,
-            Double::pi()->div(4.0)->unwrap()->tan()->toFloat(),
-            0.000001,
-        );
+        $this->assertEqualsWithDelta(1.0, $quarterPi->tan()->toFloat(), 0.000001);
     }
 
     public function testInverseTrigonometricFunctions(): void

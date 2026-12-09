@@ -175,7 +175,9 @@ final class DoubleEdgeCaseTest extends TestCase
         $this->assertTrue($nan->add($regular)->isNan());
         $this->assertTrue($nan->sub($regular)->isNan());
         $this->assertTrue($nan->mul($regular)->isNan());
-        $this->assertTrue($nan->div($regular)->unwrap()->isNan());
+
+        $quotient = $nan->div($regular);
+        $this->assertTrue($quotient->unwrap()->isNan());
 
         $this->assertTrue($regular->div(0)->isErr());
 

@@ -84,24 +84,39 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testDivKeepsPrecisionOnLargeValues(): void
     {
-        $this->assertSame(4_611_686_018_427_387_903, Integer::from(\PHP_INT_MAX)->div(2)->unwrap()->toInt());
-        $this->assertSame(-3, Integer::from(-7)->div(2)->unwrap()->toInt());
+        $large = Integer::from(\PHP_INT_MAX)->div(2);
+        $negative = Integer::from(-7)->div(2);
+
+        $this->assertSame(4_611_686_018_427_387_903, $large->unwrap()->toInt());
+        $this->assertSame(-3, $negative->unwrap()->toInt());
     }
 
     public function testDivFloorKeepsPrecisionOnLargeValues(): void
     {
-        $this->assertSame(4_611_686_018_427_387_903, Integer::from(\PHP_INT_MAX)->divFloor(2)->unwrap()->toInt());
-        $this->assertSame(-4, Integer::from(-7)->divFloor(2)->unwrap()->toInt());
-        $this->assertSame(-4, Integer::from(7)->divFloor(-2)->unwrap()->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MIN)->divFloor(-1)->unwrap()->toInt());
+        foreach ([
+            [\PHP_INT_MAX, 2, 4_611_686_018_427_387_903],
+            [-7, 2, -4],
+            [7, -2, -4],
+            [\PHP_INT_MIN, -1, \PHP_INT_MIN],
+        ] as [$value, $divisor, $expected]) {
+            $quotient = Integer::from($value)->divFloor($divisor);
+
+            $this->assertSame($expected, $quotient->unwrap()->toInt());
+        }
     }
 
     public function testDivCeilKeepsPrecisionOnLargeValues(): void
     {
-        $this->assertSame(4_611_686_018_427_387_903, Integer::from(\PHP_INT_MAX - 1)->divCeil(2)->unwrap()->toInt());
-        $this->assertSame(4_611_686_018_427_387_904, Integer::from(\PHP_INT_MAX)->divCeil(2)->unwrap()->toInt());
-        $this->assertSame(-3, Integer::from(-7)->divCeil(2)->unwrap()->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MIN)->divCeil(-1)->unwrap()->toInt());
+        foreach ([
+            [\PHP_INT_MAX - 1, 2, 4_611_686_018_427_387_903],
+            [\PHP_INT_MAX, 2, 4_611_686_018_427_387_904],
+            [-7, 2, -3],
+            [\PHP_INT_MIN, -1, \PHP_INT_MIN],
+        ] as [$value, $divisor, $expected]) {
+            $quotient = Integer::from($value)->divCeil($divisor);
+
+            $this->assertSame($expected, $quotient->unwrap()->toInt());
+        }
     }
 
     public function testEdgeCaseAbsOfMinInt(): void
@@ -252,24 +267,41 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testLogIsExactForIntegerBases(): void
     {
-        $this->assertSame(5, Integer::from(243)->log(3)->unwrap()->toInt());
-        $this->assertSame(18, Integer::from(1_000_000_000_000_000_000)->log(10)->unwrap()->toInt());
-        $this->assertSame(0, Integer::from(\PHP_INT_MAX)->log(1e19)->unwrap()->toInt());
+        foreach ([
+            [243, 3, 5],
+            [1_000_000_000_000_000_000, 10, 18],
+            [\PHP_INT_MAX, 1e19, 0],
+        ] as [$value, $base, $expected]) {
+            $log = Integer::from($value)->log($base);
+
+            $this->assertSame($expected, $log->unwrap()->toInt());
+        }
     }
 
     public function testLog2AndLog10AreExactOnLargeValues(): void
     {
-        $this->assertSame(59, Integer::from((1 << 60) - 1)->log2()->unwrap()->toInt());
-        $this->assertSame(60, Integer::from(1 << 60)->log2()->unwrap()->toInt());
-        $this->assertSame(2, Integer::from(999)->log10()->unwrap()->toInt());
-        $this->assertSame(17, Integer::from(999_999_999_999_999_999)->log10()->unwrap()->toInt());
+        $log2BelowPower = Integer::from((1 << 60) - 1)->log2();
+        $log2OfPower = Integer::from(1 << 60)->log2();
+        $log10Small = Integer::from(999)->log10();
+        $log10Large = Integer::from(999_999_999_999_999_999)->log10();
+
+        $this->assertSame(59, $log2BelowPower->unwrap()->toInt());
+        $this->assertSame(60, $log2OfPower->unwrap()->toInt());
+        $this->assertSame(2, $log10Small->unwrap()->toInt());
+        $this->assertSame(17, $log10Large->unwrap()->toInt());
     }
 
     public function testSqrtIsExactOnLargeValues(): void
     {
-        $this->assertSame(2_147_483_647, Integer::from((1 << 62) - 1)->sqrt()->unwrap()->toInt());
-        $this->assertSame(3_037_000_499, Integer::from(\PHP_INT_MAX)->sqrt()->unwrap()->toInt());
-        $this->assertSame(0, Integer::from(0)->sqrt()->unwrap()->toInt());
-        $this->assertSame(1, Integer::from(3)->sqrt()->unwrap()->toInt());
+        foreach ([
+            [(1 << 62) - 1, 2_147_483_647],
+            [\PHP_INT_MAX, 3_037_000_499],
+            [0, 0],
+            [3, 1],
+        ] as [$value, $expected]) {
+            $sqrt = Integer::from($value)->sqrt();
+
+            $this->assertSame($expected, $sqrt->unwrap()->toInt());
+        }
     }
 }

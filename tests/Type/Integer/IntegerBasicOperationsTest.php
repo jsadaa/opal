@@ -148,13 +148,11 @@ final class IntegerBasicOperationsTest extends TestCase
 
     public function testAbs(): void
     {
-        $positive = Integer::from(5);
-        $negative = Integer::from(-5);
-        $zero = Integer::from(0);
+        foreach ([[5, 5], [-5, 5], [0, 0]] as [$value, $expected]) {
+            $abs = Integer::from($value)->abs();
 
-        $this->assertSame(5, $positive->abs()->unwrap()->toInt());
-        $this->assertSame(5, $negative->abs()->unwrap()->toInt());
-        $this->assertSame(0, $zero->abs()->unwrap()->toInt());
+            $this->assertSame($expected, $abs->unwrap()->toInt());
+        }
     }
 
     public function testAbsDiff(): void
@@ -163,10 +161,11 @@ final class IntegerBasicOperationsTest extends TestCase
         $b = Integer::from(15);
         $c = Integer::from(5);
 
-        $this->assertSame(5, $a->absDiff($b)->unwrap()->toInt());
-        $this->assertSame(5, $b->absDiff($a)->unwrap()->toInt());
-        $this->assertSame(5, $a->absDiff(5)->unwrap()->toInt());
-        $this->assertSame(5, $c->absDiff(10)->unwrap()->toInt());
+        foreach ([[$a, $b], [$b, $a], [$a, 5], [$c, 10]] as [$integer, $other]) {
+            $diff = $integer->absDiff($other);
+
+            $this->assertSame(5, $diff->unwrap()->toInt());
+        }
     }
 
     public function testAbsDiffOverflow(): void
@@ -184,11 +183,11 @@ final class IntegerBasicOperationsTest extends TestCase
     {
         $base = Integer::from(2);
 
-        $this->assertSame(1, $base->pow(0)->unwrap()->toInt());
-        $this->assertSame(2, $base->pow(1)->unwrap()->toInt());
-        $this->assertSame(4, $base->pow(2)->unwrap()->toInt());
-        $this->assertSame(8, $base->pow(3)->unwrap()->toInt());
-        $this->assertSame(8, $base->pow(Integer::from(3))->unwrap()->toInt());
+        foreach ([[0, 1], [1, 2], [2, 4], [3, 8], [Integer::from(3), 8]] as [$exponent, $expected]) {
+            $power = $base->pow($exponent);
+
+            $this->assertSame($expected, $power->unwrap()->toInt());
+        }
 
         $this->assertTrue($base->pow(-1)->isErr());
     }

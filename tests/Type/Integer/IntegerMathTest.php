@@ -22,10 +22,15 @@ final class IntegerMathTest extends TestCase
         $log10 = $a->log(10)->unwrap();
         $this->assertSame(2, $log10->toInt());
 
-        $this->assertTrue(Integer::from(0)->log()->isErr());
-        $this->assertTrue(Integer::from(-1)->log()->isErr());
-        $this->assertTrue(Integer::from(10)->log(0)->isErr());
-        $this->assertTrue(Integer::from(10)->log(1)->isErr());
+        $logOfZero = Integer::from(0)->log();
+        $logOfNegative = Integer::from(-1)->log();
+        $logBaseZero = Integer::from(10)->log(0);
+        $logBaseOne = Integer::from(10)->log(1);
+
+        $this->assertTrue($logOfZero->isErr());
+        $this->assertTrue($logOfNegative->isErr());
+        $this->assertTrue($logBaseZero->isErr());
+        $this->assertTrue($logBaseOne->isErr());
     }
 
     public function testLog2(): void
@@ -38,8 +43,11 @@ final class IntegerMathTest extends TestCase
         $log2b = $b->log2()->unwrap();
         $this->assertSame(3, $log2b->toInt());
 
-        $this->assertTrue(Integer::from(0)->log2()->isErr());
-        $this->assertTrue(Integer::from(-1)->log2()->isErr());
+        $log2OfZero = Integer::from(0)->log2();
+        $log2OfNegative = Integer::from(-1)->log2();
+
+        $this->assertTrue($log2OfZero->isErr());
+        $this->assertTrue($log2OfNegative->isErr());
     }
 
     public function testLog10(): void
@@ -52,8 +60,11 @@ final class IntegerMathTest extends TestCase
         $log10b = $b->log10()->unwrap();
         $this->assertSame(2, $log10b->toInt());
 
-        $this->assertTrue(Integer::from(0)->log10()->isErr());
-        $this->assertTrue(Integer::from(-1)->log10()->isErr());
+        $log10OfZero = Integer::from(0)->log10();
+        $log10OfNegative = Integer::from(-1)->log10();
+
+        $this->assertTrue($log10OfZero->isErr());
+        $this->assertTrue($log10OfNegative->isErr());
     }
 
     public function testSqrt(): void
@@ -66,7 +77,8 @@ final class IntegerMathTest extends TestCase
         $sqrtb = $b->sqrt()->unwrap();
         $this->assertSame(3, $sqrtb->toInt());
 
-        $this->assertTrue(Integer::from(-4)->sqrt()->isErr());
+        $sqrtOfNegative = Integer::from(-4)->sqrt();
+        $this->assertTrue($sqrtOfNegative->isErr());
 
         $zero = Integer::from(0);
         $sqrtZero = $zero->sqrt()->unwrap();

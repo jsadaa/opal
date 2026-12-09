@@ -204,25 +204,34 @@ final class IntegerOverflowTest extends TestCase
 
         $this->assertTrue($result->isErr());
         $this->assertInstanceOf(IntegerOverflow::class, $result->unwrapErr());
-        $this->assertTrue(Integer::from(2)->pow(63)->isErr());
+
+        $twoPow63 = Integer::from(2)->pow(63);
+        $this->assertTrue($twoPow63->isErr());
     }
 
     public function testPowAtIntegerBounds(): void
     {
-        $this->assertSame(1 << 62, Integer::from(2)->pow(62)->unwrap()->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::from(-2)->pow(63)->unwrap()->toInt());
+        $twoPow62 = Integer::from(2)->pow(62);
+        $minusTwoPow63 = Integer::from(-2)->pow(63);
+
+        $this->assertSame(1 << 62, $twoPow62->unwrap()->toInt());
+        $this->assertSame(\PHP_INT_MIN, $minusTwoPow63->unwrap()->toInt());
     }
 
     public function testAddSubMulWrapInTwosComplement(): void
     {
-        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MAX)->add(1)->toInt());
-        $this->assertSame(-2, Integer::from(\PHP_INT_MAX)->add(\PHP_INT_MAX)->toInt());
-        $this->assertSame(0, Integer::from(\PHP_INT_MIN)->add(\PHP_INT_MIN)->toInt());
-        $this->assertSame(\PHP_INT_MAX, Integer::from(\PHP_INT_MIN)->sub(1)->toInt());
-        $this->assertSame(-1, Integer::from(\PHP_INT_MAX)->sub(\PHP_INT_MIN)->toInt());
-        $this->assertSame(\PHP_INT_MAX - 2, Integer::from(\PHP_INT_MAX)->mul(3)->toInt());
-        $this->assertSame(1, Integer::from(\PHP_INT_MAX)->mul(\PHP_INT_MAX)->toInt());
-        $this->assertSame(\PHP_INT_MIN, Integer::from(\PHP_INT_MIN)->mul(-1)->toInt());
-        $this->assertSame(-6, Integer::from(2)->mul(-3)->toInt());
+        $max = Integer::from(\PHP_INT_MAX);
+        $min = Integer::from(\PHP_INT_MIN);
+        $two = Integer::from(2);
+
+        $this->assertSame(\PHP_INT_MIN, $max->add(1)->toInt());
+        $this->assertSame(-2, $max->add(\PHP_INT_MAX)->toInt());
+        $this->assertSame(0, $min->add(\PHP_INT_MIN)->toInt());
+        $this->assertSame(\PHP_INT_MAX, $min->sub(1)->toInt());
+        $this->assertSame(-1, $max->sub(\PHP_INT_MIN)->toInt());
+        $this->assertSame(\PHP_INT_MAX - 2, $max->mul(3)->toInt());
+        $this->assertSame(1, $max->mul(\PHP_INT_MAX)->toInt());
+        $this->assertSame(\PHP_INT_MIN, $min->mul(-1)->toInt());
+        $this->assertSame(-6, $two->mul(-3)->toInt());
     }
 }

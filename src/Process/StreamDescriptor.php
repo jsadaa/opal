@@ -100,15 +100,11 @@ final class StreamDescriptor
     public function toDescriptor()
     {
         return match ($this->type) {
-            StreamType::PIPE => ['pipe', $this->mode->isSome() ? $this->mode->unwrap()->toString() : 'r'],
+            StreamType::PIPE => ['pipe', $this->mode->mapOr(static fn(Str $mode): string => $mode->toString(), 'r')],
             StreamType::FILE => [
                 'file',
-                $this->path->isSome()
-                ? $this->path->unwrap()->toString()
-                : '',
-                $this->mode->isSome()
-                ? $this->mode->unwrap()->toString()
-                : 'r',
+                $this->path->mapOr(static fn(Path $path): string => $path->toString(), ''),
+                $this->mode->mapOr(static fn(Str $mode): string => $mode->toString(), 'r'),
             ],
             StreamType::RESOURCE => $this->resource,
             StreamType::INHERIT => null,

@@ -138,7 +138,8 @@ final readonly class Command
     public function quiet(): self
     {
         return new self(
-            $this->builder
+            $this
+                ->builder
                 ->withStdout(StreamDescriptor::null())
                 ->withStderr(StreamDescriptor::null()),
             $this->pipeline,

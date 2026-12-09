@@ -227,12 +227,15 @@ final readonly class Set implements \Countable, \IteratorAggregate
     /** @param callable(T): bool $predicate */
     public function any(callable $predicate): bool
     {
-        return $this->map->find(
-            /**
-             * @param T $key
-             */
-            static fn(mixed $key, bool $_): bool => $predicate($key),
-        )->isSome();
+        return $this
+            ->map
+            ->find(
+                /**
+                 * @param T $key
+                 */
+                static fn(mixed $key, bool $_): bool => $predicate($key),
+            )
+            ->isSome();
     }
 
     /** @param callable(T): bool $predicate */

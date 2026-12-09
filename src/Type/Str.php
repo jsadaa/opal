@@ -555,64 +555,53 @@ final readonly class Str implements \Stringable
     {
         $break = $break instanceof self ? $break->value : $break;
 
-        if ($this->isEmpty()) {
-            return new self($this->value);
-        }
-
         if ($width >= $this->size()) {
             return new self($this->value);
         }
 
         if ($width <= 3) {
-            return $this->wrapSmallWidth($width, $break);
+            return new self(\implode($break, \mb_str_split($this->value, $width, self::UTF8)));
         }
 
-        $result = '';
         $words = \preg_split('/\s+/u', $this->value, -1, \PREG_SPLIT_NO_EMPTY);
 
         if ($words === false) {
             return new self($this->value);
         }
 
+        $lines = [];
+        $line = '';
         $lineLength = 0;
-        $isFirstWord = true;
 
         foreach ($words as $word) {
             $wordLength = \mb_strlen($word, self::UTF8);
 
-            if ($wordLength > $width) {
-                if (!$isFirstWord && $lineLength > 0) {
-                    $result .= $break;
-                }
-
-                $result .= $this->wrapLongWord($word, $width, $break);
-                $lineLength = \mb_strlen(\mb_substr($word, $wordLength - ($wordLength % $width), null, self::UTF8), self::UTF8);
-
-                if ($lineLength === 0 && $wordLength > 0) {
-                    $lineLength = $width;
-                }
-                $isFirstWord = false;
+            if ($line !== '' && $lineLength + 1 + $wordLength <= $width) {
+                $line .= ' ' . $word;
+                $lineLength += 1 + $wordLength;
 
                 continue;
             }
 
-            if (!$isFirstWord && $lineLength + 1 + $wordLength > $width) {
-                $result .= $break;
-                $result .= $word;
-                $lineLength = $wordLength;
-            } else {
-                if (!$isFirstWord) {
-                    $result .= ' ';
-                    $lineLength++;
-                }
-                $result .= $word;
-                $lineLength += $wordLength;
+            if ($line !== '') {
+                $lines[] = $line;
             }
 
-            $isFirstWord = false;
+            $line = $word;
+            $lineLength = $wordLength;
+
+            // A word longer than $width fills whole lines, and its last piece starts the next one.
+            if ($wordLength > $width) {
+                $pieces = \mb_str_split($word, $width, self::UTF8);
+                $line = \array_pop($pieces) ?? '';
+                \array_push($lines, ...$pieces);
+                $lineLength = \mb_strlen($line, self::UTF8);
+            }
         }
 
-        return new self($result);
+        $lines[] = $line;
+
+        return new self(\implode($break, $lines));
     }
 
     /**
@@ -1216,40 +1205,6 @@ final readonly class Str implements \Stringable
         $separator = \strpos($warning, '(): ');
 
         return new RegexError($separator === false ? $warning : \substr($warning, $separator + 4));
-    }
-
-    private function wrapLongWord(string $word, int $width, string $break): string
-    {
-        $result = '';
-        $wordLength = \mb_strlen($word, self::UTF8);
-
-        for ($i = 0; $i < $wordLength; $i += $width) {
-            if ($i > 0) {
-                $result .= $break;
-            }
-            $result .= \mb_substr($word, $i, $width, self::UTF8);
-        }
-
-        return $result;
-    }
-
-    private function wrapSmallWidth(int $width, string $break): self
-    {
-        $result = '';
-        $chars = $this->chars();
-        $count = $chars->size();
-
-        $chars = $chars->map(static fn(Char $char) => $char->toString())->toArray();
-
-        for ($i = 0; $i < $count; $i++) {
-            $result .= $chars[$i];
-
-            if (($i + 1) % $width === 0 && $i < $count - 1) {
-                $result .= $break;
-            }
-        }
-
-        return new self($result);
     }
 
     /**

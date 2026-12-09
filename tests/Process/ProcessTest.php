@@ -154,6 +154,49 @@ class ProcessTest extends TestCase
         $this->assertEquals(['A=1', 'B=2'], $lines);
     }
 
+    public function testProcessBuilderWithoutInheritEnvPassesAnEmptyEnvironment(): void
+    {
+        $output = ProcessBuilder::from('env')
+            ->withoutInheritEnv()
+            ->spawn()
+            ->unwrap()
+            ->output(Duration::fromSeconds(5))
+            ->unwrap();
+
+        $this->assertSame('', $output->stdout()->toString());
+    }
+
+    public function testProcessBuilderInheritsTheEnvironmentByDefault(): void
+    {
+        $output = ProcessBuilder::from('printenv')
+            ->withArg('PATH')
+            ->spawn()
+            ->unwrap()
+            ->output(Duration::fromSeconds(5))
+            ->unwrap();
+
+        $this->assertSame(\getenv('PATH') . "\n", $output->stdout()->toString());
+    }
+
+    public function testProcessBuilderEnvOverridesAnInheritedVariable(): void
+    {
+        \putenv('OPAL_TEST_VAR=inherited');
+
+        try {
+            $output = ProcessBuilder::from('printenv')
+                ->withArg('OPAL_TEST_VAR')
+                ->withEnv('OPAL_TEST_VAR', 'custom')
+                ->spawn()
+                ->unwrap()
+                ->output(Duration::fromSeconds(5))
+                ->unwrap();
+        } finally {
+            \putenv('OPAL_TEST_VAR');
+        }
+
+        $this->assertSame("custom\n", $output->stdout()->toString());
+    }
+
     public function testProcessStatus(): void
     {
         $process = ProcessBuilder::from('sleep')

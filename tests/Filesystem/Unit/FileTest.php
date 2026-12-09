@@ -561,12 +561,13 @@ final class FileTest extends TestCase
 
     public function testClose(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $file = File::open($this->tempFile)->unwrap();
         $file->close();
 
         // Calling close again should not throw
         $file->close();
-        $this->assertTrue(true);
     }
 
     public function testDestructClosesHandle(): void

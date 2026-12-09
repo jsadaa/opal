@@ -104,16 +104,10 @@ final class SystemTimeTest extends TestCase
     {
         $past = SystemTime::ofTimestamp(\time() - 1);
 
-        $result = $past->elapsed();
+        $duration = $past->elapsed()->unwrap();
 
-        if ($result->isOk()) {
-            $duration = $result->unwrap();
-            // Should be approximately 1 second, allow some tolerance
-            $this->assertGreaterThanOrEqual(0, $duration->seconds);
-            $this->assertLessThanOrEqual(5, $duration->seconds); // Allow up to 5 seconds tolerance
-        } else {
-            $this->assertInstanceOf(TimeReversal::class, $result->unwrapErr());
-        }
+        $this->assertGreaterThanOrEqual(1, $duration->seconds);
+        $this->assertLessThanOrEqual(5, $duration->seconds);
     }
 
     public function testElapsedFutureTime(): void

@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Opal\Tests\Time\Unit;
 
-use Opal\Time\Exception\DateTimeConversionFailed;
 use Opal\Time\Exception\TimeBeforeUnixEpoch;
 use Opal\Time\Exception\TimeOverflow;
 use Opal\Time\Exception\TimeReversal;
@@ -105,18 +104,11 @@ final class SystemTimeErrorTest extends TestCase
         $this->assertInstanceOf(TimeBeforeUnixEpoch::class, $result->unwrapErr());
     }
 
-    public function testToDateTimeImmutableFailure(): void
+    public function testToDateTimeImmutableAtMax(): void
     {
-        $maxTime = SystemTime::max();
+        $dateTime = SystemTime::max()->toDateTimeImmutable()->unwrap();
 
-        $result = $maxTime->toDateTimeImmutable();
-
-        // This might succeed or fail depending on the PHP version and system
-        if ($result->isErr()) {
-            $this->assertInstanceOf(DateTimeConversionFailed::class, $result->unwrapErr());
-        } else {
-            $this->assertInstanceOf(\DateTimeImmutable::class, $result->unwrap());
-        }
+        $this->assertSame(\PHP_INT_MAX, $dateTime->getTimestamp());
     }
 
     public function testElapsedWithFutureTime(): void

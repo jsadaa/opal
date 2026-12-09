@@ -15,16 +15,16 @@
 
 ## Components
 
-| Method                             | Returns                  | Notes                                                                                                                                                               |
-| ---------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fileName()`                       | `Option<Str>`            | Last component. `None` for `/`.                                                                                                                                     |
-| `fileStem()`                       | `Option<Str>`            | File name without its last extension: `archive.tar.gz` gives `archive.tar`.                                                                                         |
-| `extension()`                      | `Option<Str>`            | Without the dot. `None` for `Makefile`.                                                                                                                             |
-| `parent()`                         | `Option<Path>`           | `None` for `/` and for a bare name such as `file.txt`.                                                                                                              |
-| `ancestors()`                      | `Sequence<Option<Path>>` | From the parent up to `/`, always ending with `None`.                                                                                                               |
-| `startsWith(string\|Path $prefix)` | `bool`                   | Compares whole components, like `stripPrefix()`: `/usr/local` starts with `/usr`, not with `/us`.                                                                   |
-| `endsWith(string\|Path $suffix)`   | `bool`                   | Compares whole components: `/usr/local/bin` ends with `local/bin`, not with `in`. An absolute `$suffix` must be the whole path. For a file type, use `extension()`. |
-| `isAbsolute()`, `isRelative()`     | `bool`                   | Absolute means starting with `/`.                                                                                                                                   |
+| Method                             | Returns          | Notes                                                                                                                                                               |
+| ---------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fileName()`                       | `Option<Str>`    | Last component. `None` for `/`.                                                                                                                                     |
+| `fileStem()`                       | `Option<Str>`    | File name without its last extension: `archive.tar.gz` gives `archive.tar`.                                                                                         |
+| `extension()`                      | `Option<Str>`    | Without the dot. `None` for `Makefile`.                                                                                                                             |
+| `parent()`                         | `Option<Path>`   | `None` for `/` and for a bare name such as `file.txt`.                                                                                                              |
+| `ancestors()`                      | `Sequence<Path>` | From the parent up to `/`. Empty for `/` and for a bare name such as `file.txt`.                                                                                    |
+| `startsWith(string\|Path $prefix)` | `bool`           | Compares whole components, like `stripPrefix()`: `/usr/local` starts with `/usr`, not with `/us`.                                                                   |
+| `endsWith(string\|Path $suffix)`   | `bool`           | Compares whole components: `/usr/local/bin` ends with `local/bin`, not with `in`. An absolute `$suffix` must be the whole path. For a file type, use `extension()`. |
+| `isAbsolute()`, `isRelative()`     | `bool`           | Absolute means starting with `/`.                                                                                                                                   |
 
 ## Filesystem checks
 
@@ -67,5 +67,5 @@ Walk up the tree:
 
 ```php
 Path::from('/home/alice/project')->ancestors();
-// Sequence [Some(Path('/home/alice')), Some(Path('/home')), Some(Path('/')), None]
+// Sequence [Path('/home/alice'), Path('/home'), Path('/')]
 ```

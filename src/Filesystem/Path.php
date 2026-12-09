@@ -127,26 +127,19 @@ final readonly class Path
     }
 
     /**
-     * From the parent up to /, always ending with None.
+     * From the parent up to /. Empty for / and for a bare name such as file.txt.
      *
-     * @return Sequence<Option<Path>>
+     * @return Sequence<Path>
      */
     public function ancestors(): Sequence
     {
-        /** @var Sequence<Option<Path>> $ancestors */
-        $ancestors = Sequence::new();
-        $parent = $this->parent();
+        $ancestors = [];
 
-        if ($parent->isNone()) {
-            return $ancestors->add($parent);
+        for ($parent = $this->parent(); $parent->isSome(); $parent = $parent->unwrap()->parent()) {
+            $ancestors[] = $parent->unwrap();
         }
 
-        while ($parent->isSome()) {
-            $ancestors = $ancestors->add($parent);
-            $parent = $parent->unwrap()->parent();
-        }
-
-        return $ancestors->add(Option::none());
+        return Sequence::fromArray($ancestors);
     }
 
     /**

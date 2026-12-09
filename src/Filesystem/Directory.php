@@ -15,7 +15,6 @@ use Opal\Filesystem\Exception\ReadFailed;
 use Opal\Filesystem\Exception\RemoveFailed;
 use Opal\Filesystem\Exception\RenameFailed;
 use Opal\Internal\ParentDirectory;
-use Opal\Option\Option;
 use Opal\Result\Result;
 use Opal\Type\Unit;
 
@@ -54,10 +53,10 @@ final readonly class Directory
 
         $results = $path
             ->ancestors()
-            ->insertAt(0, Option::some($path))
+            ->insertAt(0, $path)
             ->reverse()
-            ->filter(static fn(Option $ancestor) => $ancestor->isSome() && !$ancestor->unwrap()->exists())
-            ->map(static fn(Option $ancestor) => self::create($ancestor->unwrap()));
+            ->filter(static fn(Path $directory) => !$directory->exists())
+            ->map(static fn(Path $directory) => self::create($directory));
 
         foreach ($results as $created) {
             // A directory created concurrently since the exists() check is what we wanted.

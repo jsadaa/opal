@@ -363,47 +363,29 @@ final class PathTest extends TestCase
         $path = Path::from('/usr/local/bin');
         $ancestors = $path->ancestors();
 
-        $this->assertSame(4, $ancestors->size());
+        $this->assertSame(['/usr/local', '/usr', '/'], $ancestors->map(static fn(Path $ancestor) => $ancestor->toString())->toArray());
+    }
 
-        $first = $ancestors->get(0)->unwrap();
-        $second = $ancestors->get(1)->unwrap();
-        $third = $ancestors->get(2)->unwrap();
-        $fourth = $ancestors->get(3)->unwrap();
+    public function testAncestorsOfRelativePath(): void
+    {
+        $path = Path::from('a/b/c');
+        $ancestors = $path->ancestors();
 
-        $this->assertTrue($first->isSome());
-        $this->assertSame('/usr/local', $first->unwrap()->toString());
-
-        $this->assertTrue($second->isSome());
-        $this->assertSame('/usr', $second->unwrap()->toString());
-
-        $this->assertTrue($third->isSome());
-        $this->assertSame('/', $third->unwrap()->toString());
-
-        $this->assertTrue($fourth->isNone());
+        $this->assertSame(['a/b', 'a'], $ancestors->map(static fn(Path $ancestor) => $ancestor->toString())->toArray());
     }
 
     public function testAncestorsOfRelativeFileWithoutDirectory(): void
     {
         $path = Path::from('file.txt');
-        $ancestors = $path->ancestors();
 
-        $this->assertSame(1, $ancestors->size());
-
-        $only = $ancestors->get(0)->unwrap();
-
-        $this->assertTrue($only->isNone());
+        $this->assertTrue($path->ancestors()->isEmpty());
     }
 
     public function testAncestorsOfRootPath(): void
     {
         $path = Path::from('/');
-        $ancestors = $path->ancestors();
 
-        $this->assertSame(1, $ancestors->size());
-
-        $only = $ancestors->get(0)->unwrap();
-
-        $this->assertTrue($only->isNone());
+        $this->assertTrue($path->ancestors()->isEmpty());
     }
 
     public function testJoinWithRelativePath(): void
@@ -655,19 +637,7 @@ final class PathTest extends TestCase
         $path = Path::from('/a/b/c/d');
         $ancestors = $path->ancestors();
 
-        $this->assertSame(5, $ancestors->size());
-
-        $first = $ancestors->get(0)->unwrap();
-        $second = $ancestors->get(1)->unwrap();
-        $third = $ancestors->get(2)->unwrap();
-        $fourth = $ancestors->get(3)->unwrap();
-        $fifth = $ancestors->get(4)->unwrap();
-
-        $this->assertSame('/a/b/c', $first->unwrap()->toString());
-        $this->assertSame('/a/b', $second->unwrap()->toString());
-        $this->assertSame('/a', $third->unwrap()->toString());
-        $this->assertSame('/', $fourth->unwrap()->toString());
-        $this->assertTrue($fifth->isNone());
+        $this->assertSame(['/a/b/c', '/a/b', '/a', '/'], $ancestors->map(static fn(Path $ancestor) => $ancestor->toString())->toArray());
     }
 
     public function testExtensionOnPathWithOnlyDot(): void

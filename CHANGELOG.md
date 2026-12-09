@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `IO::readLine()` always reads with `fgets()` instead of `readline()` when the extension is loaded: it behaves the same on every PHP build, without history nor arrow keys. With libedit and piped input, `readline()` kept the `\r` of a Windows line break, returned the `\n` as an extra empty line and did not print the prompt.
 - `Str::wrap()` breaks between words at every width: with `$width` ≤ 3, it cut every `$width` characters, which left spaces at the edges of lines and line breaks inside them.
 - `Path::from()` accepts a `Path` and `Str::from()` a `Str`, which come back as is: code that takes `string|Path` or `string|Str` converts with `from()` alone.
+- `Path::ancestors()` returns a `Sequence<Path>`, empty for `/` and for a bare name, instead of a `Sequence<Option<Path>>` whose elements were all `Some` but the last, always `None`.
 
 ### Removed
 

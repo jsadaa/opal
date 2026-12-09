@@ -7,6 +7,7 @@ namespace Opal\Process;
 use Opal\Collection\Sequence;
 use Opal\Filesystem\Path;
 use Opal\Internal\Signal;
+use Opal\Option\Option;
 use Opal\Process\Exception\InvalidCommand;
 use Opal\Process\Exception\InvalidWorkingDirectory;
 use Opal\Process\Exception\PipelineSpawnNotAllowed;
@@ -204,19 +205,13 @@ final readonly class Command
      */
     public function output(): Result
     {
-        $result = $this->run();
-
-        if ($result->isErr()) {
-            return Result::err($result->unwrapErr());
-        }
-
-        $output = $result->unwrap();
-
-        if (!$output->isSuccess()) {
-            return Result::err(new ProcessFailed($output));
-        }
-
-        return Result::ok($output->stdout());
+        return $this
+            ->run()
+            ->flatMap(
+                static fn(Output $output): Result => $output->isSuccess()
+                    ? Result::ok($output->stdout())
+                    : Result::err(new ProcessFailed($output)),
+            );
     }
 
     public function builder(): ProcessBuilder
@@ -232,117 +227,92 @@ final readonly class Command
      */
     private function runSingle(): Result
     {
-        $processResult = $this->builder->spawn();
+        return $this
+            ->builder
+            ->spawn()
+            ->flatMap(function(Process $process): Result {
+                $output = $process->output($this->timeout);
+                $process->close();
 
-        if ($processResult->isErr()) {
-            return Result::err($processResult->unwrapErr());
-        }
-
-        $process = $processResult->unwrap();
-        $outputResult = $process->output($this->timeout);
-        $process->close();
-
-        if ($outputResult->isErr()) {
-            return Result::err($outputResult->unwrapErr());
-        }
-
-        return Result::ok($outputResult->unwrap());
+                return $output;
+            });
     }
 
     /**
      * @psalm-suppress ImpureMethodCall
      * @psalm-suppress ImpureFunctionCall
-     * @psalm-suppress InvalidPassByReference
      *
      * @return Result<Output, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|ProcessTimeout|StreamReadFailed>
      */
     private function runPipeline(): Result
     {
-        /** @var Sequence<ProcessBuilder> $builders */
-        $builders = Sequence::of($this->builder)->append($this->pipeline);
+        $stages = Sequence::of($this->builder)->append($this->pipeline);
+        $lastIndex = $stages->size() - 1;
+        /** @var list<Process> $processes */
+        $processes = [];
+        /** @var Option<resource> $upstream */
+        $upstream = Option::none();
 
-        /** @var Sequence<Process> $processes */
-        $processes = Sequence::new();
-
-        $i = 0;
-
-        foreach ($builders as $builder) {
-            $index = $i++;
-
-            if ($index > 0) {
-                $prevProcess = $processes->get($index - 1)->unwrap();
-                $stdoutResult = $prevProcess->stdout();
-
-                if ($stdoutResult->isSome()) {
-                    $builder = $builder->withStdin(
-                        StreamDescriptor::resource($stdoutResult->unwrap()),
-                    );
-                }
-            }
-
-            if ($index < $builders->size() - 1) {
-                $currentStreams = $builder->streams();
-                $stdoutDesc = $currentStreams->get(FileDescriptor::stdout());
-
-                if ($stdoutDesc->isNone() || $stdoutDesc->unwrap()->isPipe()) {
-                    $builder = $builder->withStdout(StreamDescriptor::pipe('w'));
-                }
-
-                // Intermediate stderr defaults to a pipe nobody drains: a write past the pipe-buffer size would deadlock the pipeline.
-                $stderrDesc = $currentStreams->get(FileDescriptor::stderr());
-
-                if ($stderrDesc->isNone() || $stderrDesc->unwrap()->isPipe()) {
-                    $builder = $builder->withStderr(StreamDescriptor::inherit());
-                }
-            }
-
-            $processResult = $builder->spawn();
-
-            if ($processResult->isErr()) {
-                $this->cleanupProcesses($processes);
-
-                return Result::err($processResult->unwrapErr());
-            }
-
-            $processes = $processes->add($processResult->unwrap());
+        foreach ($stages as $index => $builder) {
+            $spawned = self::connect($builder, $upstream, $index < $lastIndex)->spawn();
 
             // Drop the parent's read end of the previous pipe so SIGPIPE propagates upstream when a downstream process exits early.
-            if ($index > 0) {
-                $prevStdout = $processes->get($index - 1)->unwrap()->stdout();
+            $upstream->inspect(static fn($stream) => \fclose($stream));
 
-                if ($prevStdout->isSome()) {
-                    \fclose($prevStdout->unwrap());
-                }
+            if ($spawned->isErr()) {
+                self::cleanupProcesses($processes);
+
+                return Result::err($spawned->unwrapErr());
             }
+
+            $processes[] = $spawned->unwrap();
+            $upstream = $spawned->unwrap()->stdout();
         }
 
-        $lastProcess = $processes->last()->unwrap();
+        $processes[0]->stdin()->inspect(static fn($stream) => \fclose($stream));
+        $output = $processes[$lastIndex]->output($this->timeout);
+        self::cleanupProcesses($processes);
 
-        $firstProcess = $processes->first()->unwrap();
-        $stdinResult = $firstProcess->stdin();
+        return $output;
+    }
 
-        if ($stdinResult->isSome()) {
-            $stdinStream = $stdinResult->unwrap();
-            \fclose($stdinStream);
+    /**
+     * Reads the previous stage's stdout and, unless redirected, writes to a pipe for the next stage.
+     *
+     * @param Option<resource> $upstream
+     */
+    private static function connect(ProcessBuilder $builder, Option $upstream, bool $hasNext): ProcessBuilder
+    {
+        $builder = $upstream->mapOr(
+            static fn($stdout): ProcessBuilder => $builder->withStdin(StreamDescriptor::resource($stdout)),
+            $builder,
+        );
+
+        if (!$hasNext) {
+            return $builder;
         }
 
-        $outputResult = $lastProcess->output($this->timeout);
+        $streams = $builder->streams();
+        $isPipe = static fn(StreamDescriptor $descriptor): bool => $descriptor->isPipe();
 
-        $this->cleanupProcesses($processes);
-
-        if ($outputResult->isErr()) {
-            return Result::err($outputResult->unwrapErr());
+        if ($streams->get(FileDescriptor::stdout())->isNoneOr($isPipe)) {
+            $builder = $builder->withStdout(StreamDescriptor::pipe('w'));
         }
 
-        return Result::ok($outputResult->unwrap());
+        // Intermediate stderr defaults to a pipe nobody drains: a write past the pipe-buffer size would deadlock the pipeline.
+        if ($streams->get(FileDescriptor::stderr())->isNoneOr($isPipe)) {
+            $builder = $builder->withStderr(StreamDescriptor::inherit());
+        }
+
+        return $builder;
     }
 
     /**
      * @psalm-suppress ImpureMethodCall
      *
-     * @param Sequence<Process> $processes
+     * @param list<Process> $processes
      */
-    private function cleanupProcesses(Sequence $processes): void
+    private static function cleanupProcesses(array $processes): void
     {
         foreach ($processes as $process) {
             if ($process->isRunning()) {

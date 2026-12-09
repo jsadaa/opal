@@ -42,7 +42,6 @@ final readonly class SystemTime {
     /**
      * Whole microseconds, from gettimeofday(): the last three digits of nanos() are 0.
      *
-     * @psalm-pure
      * @psalm-suppress ImpureFunctionCall
      */
     public static function now(): self {

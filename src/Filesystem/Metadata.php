@@ -27,9 +27,7 @@ final readonly class Metadata {
 
     /**
      * @return Result<self, FileNotFound|InvalidMetadata>
-     * @psalm-pure
      * @psalm-suppress ImpureFunctionCall
-     * @psalm-suppress ImpureMethodCall
      */
     public static function of(string | Path $path): Result {
         $path = $path instanceof Path ? $path : Path::of($path);

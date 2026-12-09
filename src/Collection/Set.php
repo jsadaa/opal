@@ -217,9 +217,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
     public function filter(callable $predicate): self
     {
         return new self($this->map->filter(
-            /**
-             * @param T $key
-             */
+            /** @param T $key */
             static fn(mixed $key, bool $_): bool => $predicate($key),
         ));
     }
@@ -230,9 +228,7 @@ final readonly class Set implements \Countable, \IteratorAggregate
         return $this
             ->map
             ->find(
-                /**
-                 * @param T $key
-                 */
+                /** @param T $key */
                 static fn(mixed $key, bool $_): bool => $predicate($key),
             )
             ->isSome();

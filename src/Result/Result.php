@@ -16,9 +16,7 @@ use Opal\Result\Exception\UnwrapError;
  */
 final readonly class Result
 {
-    /**
-     * @var Ok<T>|Err<E>
-     */
+    /** @var Ok<T>|Err<E> */
     private Ok | Err $value;
 
     /** @param Ok<T>|Err<E> $value */

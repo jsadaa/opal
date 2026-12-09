@@ -15,9 +15,7 @@ use Opal\Result\Result;
  */
 final readonly class Option
 {
-    /**
-     * @var Some<T>|None
-     */
+    /** @var Some<T>|None */
     private Some | None $value;
 
     /** @param Some<T>|None $value */

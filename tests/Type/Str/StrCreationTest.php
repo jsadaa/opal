@@ -75,7 +75,9 @@ final class StrCreationTest extends TestCase
     {
         $iso8859String = \mb_convert_encoding('Héllö wörld', 'ISO-8859-1', 'UTF-8');
 
-        $str = Str::from($iso8859String)->forceUtf8('ISO-8859-1')->unwrap();
+        $str = Str::from($iso8859String)
+            ->forceUtf8('ISO-8859-1')
+            ->unwrap();
 
         $this->assertSame('Héllö wörld', $str->toString());
     }
@@ -102,7 +104,9 @@ final class StrCreationTest extends TestCase
 
     public function testForceUtf8AcceptsEncodingAlias(): void
     {
-        $this->assertSame('café', Str::from("caf\xE9")->forceUtf8('latin1')->unwrap()->toString());
+        $converted = Str::from("caf\xE9")->forceUtf8('latin1');
+
+        $this->assertSame('café', $converted->unwrap()->toString());
     }
 
     public function testForceUtf8KeepsValidUtf8(): void

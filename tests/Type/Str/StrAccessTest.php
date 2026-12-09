@@ -219,7 +219,9 @@ final class StrAccessTest extends TestCase
         $str = Str::from('ABC');
 
         foreach (['{b}i', '(b)i', '[b]i', '<b>i'] as $pattern) {
-            $this->assertSame(['B'], $str->matches($pattern)->unwrap()->map(static fn(Str $match) => $match->toString())->toArray(), $pattern);
+            $matches = $str->matches($pattern)->unwrap();
+
+            $this->assertSame(['B'], $matches->map(static fn(Str $match) => $match->toString())->toArray(), $pattern);
         }
     }
 
@@ -250,7 +252,10 @@ final class StrAccessTest extends TestCase
         $this->assertSame(['été', 'été'], $matches->map(static fn(Str $match) => $match->toString())->toArray());
 
         $str2 = Str::from('😄 hello 😁 world 😀');
-        $matches2 = $str2->matches('/😄|😁|😀/u')->unwrap()->map(static fn(Str $match) => $match->toString());
+        $matches2 = $str2
+            ->matches('/😄|😁|😀/u')
+            ->unwrap()
+            ->map(static fn(Str $match) => $match->toString());
 
         $this->assertSame(3, $matches2->size());
         $this->assertContains('😄', $matches2->toArray());
@@ -258,7 +263,10 @@ final class StrAccessTest extends TestCase
         $this->assertContains('😀', $matches2->toArray());
 
         $str3 = Str::from('Hello مرحبا world');
-        $matches3 = $str3->matches("/م\w+/u")->unwrap()->map(static fn(Str $match) => $match->toString());
+        $matches3 = $str3
+            ->matches("/م\w+/u")
+            ->unwrap()
+            ->map(static fn(Str $match) => $match->toString());
 
         $this->assertSame(1, $matches3->size());
         $this->assertContains('مرحبا', $matches3->toArray());
@@ -302,21 +310,24 @@ final class StrAccessTest extends TestCase
 
         $this->assertSame(3, $indices->size());
 
-        $this->assertSame('😄', $indices->get(0)->unwrap()->second()->toString());
-        $this->assertSame('😁', $indices->get(1)->unwrap()->second()->toString());
-        $this->assertSame('😀', $indices->get(2)->unwrap()->second()->toString());
-        $this->assertGreaterThan(
-            $indices->get(1)->unwrap()->first(),
-            $indices->get(2)->unwrap()->first(),
-        );
+        $firstMatch = $indices->get(0)->unwrap();
+        $secondMatch = $indices->get(1)->unwrap();
+        $thirdMatch = $indices->get(2)->unwrap();
+
+        $this->assertSame('😄', $firstMatch->second()->toString());
+        $this->assertSame('😁', $secondMatch->second()->toString());
+        $this->assertSame('😀', $thirdMatch->second()->toString());
+        $this->assertGreaterThan($secondMatch->first(), $thirdMatch->first());
 
         $str2 = Str::from('en English, zh 中文, ar العربية, ru Русский');
         $indices2 = $str2->matchIndices("/[\p{Han}\p{Arabic}\p{Cyrillic}]+/u")->unwrap();
 
         $this->assertSame(3, $indices2->size());
 
-        $this->assertSame('中文', $indices2->get(0)->unwrap()->second()->toString());
-        $this->assertSame('العربية', $indices2->get(1)->unwrap()->second()->toString());
-        $this->assertSame('Русский', $indices2->get(2)->unwrap()->second()->toString());
+        foreach (['中文', 'العربية', 'Русский'] as $index => $expected) {
+            $match = $indices2->get($index)->unwrap();
+
+            $this->assertSame($expected, $match->second()->toString());
+        }
     }
 }

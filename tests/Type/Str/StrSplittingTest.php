@@ -20,9 +20,12 @@ final class StrSplittingTest extends TestCase
         $this->assertSame(3, $parts->size());
 
         $this->assertInstanceOf(Str::class, $parts->get(0)->unwrapOr(null));
-        $this->assertSame('apple', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('banana', $parts->get(1)->unwrapOr(null)->toString());
-        $this->assertSame('cherry', $parts->get(2)->unwrapOr(null)->toString());
+
+        foreach (['apple', 'banana', 'cherry'] as $index => $expected) {
+            $part = $parts->get($index)->unwrapOr(null);
+
+            $this->assertSame($expected, $part->toString());
+        }
     }
 
     public function testSplitWithUtf8Delimiter(): void
@@ -31,9 +34,12 @@ final class StrSplittingTest extends TestCase
         $parts = $str->split('😀');
 
         $this->assertSame(3, $parts->size());
-        $this->assertSame('apple', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('banana', $parts->get(1)->unwrapOr(null)->toString());
-        $this->assertSame('cherry', $parts->get(2)->unwrapOr(null)->toString());
+
+        foreach (['apple', 'banana', 'cherry'] as $index => $expected) {
+            $part = $parts->get($index)->unwrapOr(null);
+
+            $this->assertSame($expected, $part->toString());
+        }
     }
 
     public function testSplitWithNonExistentDelimiter(): void
@@ -42,7 +48,10 @@ final class StrSplittingTest extends TestCase
         $parts = $str->split(',');
 
         $this->assertSame(1, $parts->size());
-        $this->assertSame('Hello world', $parts->get(0)->unwrapOr(null)->toString());
+
+        $first = $parts->get(0)->unwrapOr(null);
+
+        $this->assertSame('Hello world', $first->toString());
     }
 
     public function testSplitWithEmptyString(): void
@@ -60,11 +69,12 @@ final class StrSplittingTest extends TestCase
         $parts = $str->split('');
 
         $this->assertSame(5, $parts->size());
-        $this->assertSame('H', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('e', $parts->get(1)->unwrapOr(null)->toString());
-        $this->assertSame('l', $parts->get(2)->unwrapOr(null)->toString());
-        $this->assertSame('l', $parts->get(3)->unwrapOr(null)->toString());
-        $this->assertSame('o', $parts->get(4)->unwrapOr(null)->toString());
+
+        foreach (['H', 'e', 'l', 'l', 'o'] as $index => $expected) {
+            $part = $parts->get($index)->unwrapOr(null);
+
+            $this->assertSame($expected, $part->toString());
+        }
     }
 
     public function testSplitAtWithValidIndex(): void
@@ -133,10 +143,12 @@ final class StrSplittingTest extends TestCase
         $parts = $str->splitWhitespace();
 
         $this->assertSame(4, $parts->size());
-        $this->assertSame('Hello', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('world', $parts->get(1)->unwrapOr(null)->toString());
-        $this->assertSame('test', $parts->get(2)->unwrapOr(null)->toString());
-        $this->assertSame('string', $parts->get(3)->unwrapOr(null)->toString());
+
+        foreach (['Hello', 'world', 'test', 'string'] as $index => $expected) {
+            $part = $parts->get($index)->unwrapOr(null);
+
+            $this->assertSame($expected, $part->toString());
+        }
     }
 
     public function testSplitWhitespaceWithConsecutiveSpaces(): void
@@ -145,9 +157,12 @@ final class StrSplittingTest extends TestCase
         $parts = $str->splitWhitespace();
 
         $this->assertSame(3, $parts->size());
-        $this->assertSame('Hello', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('world', $parts->get(1)->unwrapOr(null)->toString());
-        $this->assertSame('test', $parts->get(2)->unwrapOr(null)->toString());
+
+        foreach (['Hello', 'world', 'test'] as $index => $expected) {
+            $part = $parts->get($index)->unwrapOr(null);
+
+            $this->assertSame($expected, $part->toString());
+        }
     }
 
     public function testSplitWhitespaceWithUtf8Whitespace(): void
@@ -156,9 +171,12 @@ final class StrSplittingTest extends TestCase
         $parts = $str->splitWhitespace();
 
         $this->assertSame(3, $parts->size());
-        $this->assertSame('Hello', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('😀', $parts->get(1)->unwrapOr(null)->toString());
-        $this->assertSame('Test', $parts->get(2)->unwrapOr(null)->toString());
+
+        foreach (['Hello', '😀', 'Test'] as $index => $expected) {
+            $part = $parts->get($index)->unwrapOr(null);
+
+            $this->assertSame($expected, $part->toString());
+        }
     }
 
     public function testSplitWhitespaceWithEmptyString(): void
@@ -183,7 +201,11 @@ final class StrSplittingTest extends TestCase
         $parts = $str->splitWhitespace();
 
         $this->assertSame(2, $parts->size());
-        $this->assertSame('hello', $parts->get(0)->unwrapOr(null)->toString());
-        $this->assertSame('world', $parts->get(1)->unwrapOr(null)->toString());
+
+        $first = $parts->get(0)->unwrapOr(null);
+        $second = $parts->get(1)->unwrapOr(null);
+
+        $this->assertSame('hello', $first->toString());
+        $this->assertSame('world', $second->toString());
     }
 }

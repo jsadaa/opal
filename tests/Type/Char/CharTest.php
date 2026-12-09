@@ -60,7 +60,8 @@ class CharTest extends TestCase
 
     public function testTryFrom(): void
     {
-        $this->assertSame('é', Char::tryFrom('é')->unwrap()->toString());
+        $char = Char::tryFrom('é');
+        $this->assertSame('é', $char->unwrap()->toString());
 
         foreach (['', 'ab', "\xff"] as $value) {
             $this->assertInstanceOf(InvalidCharacter::class, Char::tryFrom($value)->unwrapErr());
@@ -190,23 +191,31 @@ class CharTest extends TestCase
 
     public function testToUppercase(): void
     {
-        $this->assertSame('A', Char::from('a')->toUppercase()->toString());
-        $this->assertSame('É', Char::from('é')->toUppercase()->toString());
-        $this->assertSame('Ö', Char::from('ö')->toUppercase()->toString());
+        foreach ([['a', 'A'], ['é', 'É'], ['ö', 'Ö']] as [$value, $expected]) {
+            $uppercase = Char::from($value)->toUppercase();
+
+            $this->assertSame($expected, $uppercase->toString());
+        }
     }
 
     public function testToLowercase(): void
     {
-        $this->assertSame('a', Char::from('A')->toLowercase()->toString());
-        $this->assertSame('é', Char::from('É')->toLowercase()->toString());
-        $this->assertSame('ö', Char::from('Ö')->toLowercase()->toString());
+        foreach ([['A', 'a'], ['É', 'é'], ['Ö', 'ö']] as [$value, $expected]) {
+            $lowercase = Char::from($value)->toLowercase();
+
+            $this->assertSame($expected, $lowercase->toString());
+        }
     }
 
     public function testCaseMappingKeepsOneCodePoint(): void
     {
-        $this->assertSame('ß', Char::from('ß')->toUppercase()->toString());
-        $this->assertSame('ﬁ', Char::from('ﬁ')->toUppercase()->toString());
-        $this->assertSame('i', Char::from('İ')->toLowercase()->toString());
+        $sharpS = Char::from('ß')->toUppercase();
+        $ligature = Char::from('ﬁ')->toUppercase();
+        $dottedI = Char::from('İ')->toLowercase();
+
+        $this->assertSame('ß', $sharpS->toString());
+        $this->assertSame('ﬁ', $ligature->toString());
+        $this->assertSame('i', $dottedI->toString());
     }
 
     public function testToStringMethod(): void

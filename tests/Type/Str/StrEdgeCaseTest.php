@@ -212,7 +212,9 @@ final class StrEdgeCaseTest extends TestCase
         $matches = $str->matches('/colou/')->unwrap();
 
         $this->assertSame(2, $matches->size());
-        $this->assertSame('colou', $matches->get(0)->unwrap()->toString());
+
+        $first = $matches->get(0)->unwrap();
+        $this->assertSame('colou', $first->toString());
     }
 
     public function testNormalizeEdgeCases(): void
@@ -220,12 +222,14 @@ final class StrEdgeCaseTest extends TestCase
         $composed = Str::from("a\u{030A}");
         $result = $composed->normalize('NFC');
         $this->assertTrue($result->isOk());
-        $this->assertSame('å', $result->unwrap()->toString());
-        $this->assertCount(1, $result->unwrap()->chars()->toArray());
+        $nfc = $result->unwrap();
+        $this->assertSame('å', $nfc->toString());
+        $this->assertCount(1, $nfc->chars()->toArray());
 
         $result = $composed->normalize('NFD');
         $this->assertTrue($result->isOk());
-        $this->assertCount(2, $result->unwrap()->chars()->toArray());
+        $nfd = $result->unwrap();
+        $this->assertCount(2, $nfd->chars()->toArray());
 
         $str = Str::from('Café');
         $nfc = $str->normalize('NFC')->unwrap();

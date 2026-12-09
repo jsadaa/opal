@@ -110,18 +110,26 @@ final class StrConversionTest extends TestCase
 
     public function testParseIntWithLeadingZerosAndSignedZero(): void
     {
-        $this->assertSame(7, Str::from('007')->parseInt()->unwrap());
-        $this->assertSame(0, Str::from('-0')->parseInt()->unwrap());
-        $this->assertSame(0, Str::from('+000')->parseInt()->unwrap());
+        foreach ([['007', 7], ['-0', 0], ['+000', 0]] as [$value, $expected]) {
+            $parsed = Str::from($value)->parseInt();
+
+            $this->assertSame($expected, $parsed->unwrap());
+        }
     }
 
     public function testParseIntAtIntegerBounds(): void
     {
-        $this->assertSame(\PHP_INT_MAX, Str::from('9223372036854775807')->parseInt()->unwrap());
-        $this->assertSame(\PHP_INT_MIN, Str::from('-9223372036854775808')->parseInt()->unwrap());
-        $this->assertTrue(Str::from('9223372036854775808')->parseInt()->isErr());
-        $this->assertTrue(Str::from('-9223372036854775809')->parseInt()->isErr());
-        $this->assertTrue(Str::from('00009223372036854775808')->parseInt()->isErr());
+        $max = Str::from('9223372036854775807')->parseInt();
+        $min = Str::from('-9223372036854775808')->parseInt();
+
+        $this->assertSame(\PHP_INT_MAX, $max->unwrap());
+        $this->assertSame(\PHP_INT_MIN, $min->unwrap());
+
+        foreach (['9223372036854775808', '-9223372036854775809', '00009223372036854775808'] as $value) {
+            $parsed = Str::from($value)->parseInt();
+
+            $this->assertTrue($parsed->isErr());
+        }
     }
 
     public function testParseIntRejectsTrailingNewline(): void

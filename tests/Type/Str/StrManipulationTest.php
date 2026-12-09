@@ -369,23 +369,25 @@ final class StrManipulationTest extends TestCase
     public function testAppend(): void
     {
         $str = Str::from('Hello');
-        $appended = $str->append(Str::from(' World'));
+        $suffix = Str::from(' World');
+        $appended = $str->append($suffix);
 
         $this->assertSame(
             'Hello',
             $str->toString(),
         );
         $this->assertSame('Hello World', $appended->toString());
-        $this->assertSame($str->chars()->size() + Str::from(' World')->chars()->size(), $appended->chars()->size());
+        $this->assertSame($str->chars()->size() + $suffix->chars()->size(), $appended->chars()->size());
     }
 
     public function testAppendWithUtf8(): void
     {
         $str = Str::from('Hello');
-        $appended = $str->append(Str::from(' W😄rld'));
+        $suffix = Str::from(' W😄rld');
+        $appended = $str->append($suffix);
 
         $this->assertSame('Hello W😄rld', $appended->toString());
-        $this->assertSame($str->chars()->size() + Str::from(' W😄rld')->chars()->size(), $appended->chars()->size());
+        $this->assertSame($str->chars()->size() + $suffix->chars()->size(), $appended->chars()->size());
     }
 
     public function testAppendEmptyString(): void
@@ -400,32 +402,35 @@ final class StrManipulationTest extends TestCase
     public function testAppendToEmptyString(): void
     {
         $str = Str::new();
-        $appended = $str->append(Str::from('Hello'));
+        $suffix = Str::from('Hello');
+        $appended = $str->append($suffix);
 
         $this->assertSame('Hello', $appended->toString());
-        $this->assertSame(Str::from('Hello')->chars()->size(), $appended->chars()->size());
+        $this->assertSame($suffix->chars()->size(), $appended->chars()->size());
     }
 
     public function testPrepend(): void
     {
         $str = Str::from('World');
-        $prepended = $str->prepend(Str::from('Hello '));
+        $prefix = Str::from('Hello ');
+        $prepended = $str->prepend($prefix);
 
         $this->assertSame(
             'World',
             $str->toString(),
         );
         $this->assertSame('Hello World', $prepended->toString());
-        $this->assertSame($str->chars()->size() + Str::from('Hello ')->chars()->size(), $prepended->chars()->size());
+        $this->assertSame($str->chars()->size() + $prefix->chars()->size(), $prepended->chars()->size());
     }
 
     public function testPrependWithUtf8(): void
     {
         $str = Str::from('World');
-        $prepended = $str->prepend(Str::from('H😄llo '));
+        $prefix = Str::from('H😄llo ');
+        $prepended = $str->prepend($prefix);
 
         $this->assertSame('H😄llo World', $prepended->toString());
-        $this->assertSame($str->chars()->size() + Str::from('H😄llo ')->chars()->size(), $prepended->chars()->size());
+        $this->assertSame($str->chars()->size() + $prefix->chars()->size(), $prepended->chars()->size());
     }
 
     public function testPrependEmptyString(): void
@@ -440,9 +445,10 @@ final class StrManipulationTest extends TestCase
     public function testPrependToEmptyString(): void
     {
         $str = Str::new();
-        $prepended = $str->prepend(Str::from('Hello'));
+        $prefix = Str::from('Hello');
+        $prepended = $str->prepend($prefix);
 
         $this->assertSame('Hello', $prepended->toString());
-        $this->assertSame(Str::from('Hello')->chars()->size(), $prepended->chars()->size());
+        $this->assertSame($prefix->chars()->size(), $prepended->chars()->size());
     }
 }

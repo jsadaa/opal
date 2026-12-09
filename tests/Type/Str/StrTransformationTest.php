@@ -79,8 +79,14 @@ final class StrTransformationTest extends TestCase
         $normalizedDecomposed = $decomposed->normalize('NFC');
         $this->assertSame($normalizedComposed->unwrap()->toString(), $normalizedDecomposed->unwrap()->toString());
 
-        $nfcString = $composed->normalize('NFC')->unwrap()->toString();
-        $nfdString = $composed->normalize('NFD')->unwrap()->toString();
+        $nfcString = $composed
+            ->normalize('NFC')
+            ->unwrap()
+            ->toString();
+        $nfdString = $composed
+            ->normalize('NFD')
+            ->unwrap()
+            ->toString();
 
         $this->assertTrue($nfcString !== $nfdString);
     }
@@ -418,7 +424,9 @@ final class StrTransformationTest extends TestCase
         $wrapped = $str->wrap(10, '<br>');
 
         $this->assertSame('The quick<br>brown fox<br>jumps over<br>the lazy<br>dog', $wrapped->toString());
-        $this->assertSame('The quick|brown', Str::from('The quick brown')->wrap(10, Str::from('|'))->toString());
+
+        $wrappedWithStrBreak = Str::from('The quick brown')->wrap(10, Str::from('|'));
+        $this->assertSame('The quick|brown', $wrappedWithStrBreak->toString());
     }
 
     public function testWrapCutsWordsLongerThanTheWidth(): void

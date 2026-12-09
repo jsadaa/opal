@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Process::kill()` and process timeouts no longer need `ext-pcntl`: without it, its `SIGTERM` and `SIGKILL` constants were undefined and they threw an `Error`.
 - Process timeouts (`Process::wait()`, `output()`, `StreamReader::readAll()`, `readUntil()`, `Command`) run on the monotonic clock, so a change to the system clock no longer shortens or lengthens them. `TimeOverflow` and `TimeUnderflow` leave their error types: a negative timeout expires at once.
 - `Sequence::resize()` types its size as `int<0, max>`: Psalm refused 0, which empties the sequence.
+- `Integer::div()`, `divFloor()`, `divCeil()`, `checkedDiv()` and `saturatingDiv()` accept a negative or zero divisor for Psalm: their `int<1, max>` type refused them, while they divide by a negative and return `Err(DivisionByZero)` for 0.
 
 ## [0.1.0] - 2026-12-08
 

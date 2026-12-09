@@ -144,7 +144,6 @@ final readonly class Integer implements \Stringable
     /**
      * Truncates toward zero. PHP_INT_MIN / -1 wraps to PHP_INT_MIN, like add(), sub() and mul().
      *
-     * @param int<1, max>|self $other
      * @return Result<self, DivisionByZero>
      */
     public function div(int | self $other): Result
@@ -167,7 +166,6 @@ final readonly class Integer implements \Stringable
     /**
      * Rounds toward negative infinity. PHP_INT_MIN / -1 wraps to PHP_INT_MIN, like div().
      *
-     * @param int<1, max>|self $other
      * @return Result<self, DivisionByZero>
      */
     public function divFloor(int | self $other): Result
@@ -196,7 +194,6 @@ final readonly class Integer implements \Stringable
     /**
      * Rounds toward positive infinity. PHP_INT_MIN / -1 wraps to PHP_INT_MIN, like div().
      *
-     * @param int<1, max>|self $other
      * @return Result<self, DivisionByZero>
      */
     public function divCeil(int | self $other): Result
@@ -273,7 +270,6 @@ final readonly class Integer implements \Stringable
     /**
      * Err(IntegerOverflow) for PHP_INT_MIN / -1.
      *
-     * @param int<1, max>|self $other
      * @return Result<self, IntegerOverflow|DivisionByZero>
      */
     public function checkedDiv(int | self $other): Result
@@ -353,7 +349,6 @@ final readonly class Integer implements \Stringable
     /**
      * PHP_INT_MIN / -1 gives PHP_INT_MAX.
      *
-     * @param int<1, max>|self $other
      * @return Result<self, DivisionByZero>
      */
     public function saturatingDiv(int | self $other): Result

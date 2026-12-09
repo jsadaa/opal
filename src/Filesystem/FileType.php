@@ -17,26 +17,7 @@ enum FileType
     case Other;
 
     /**
-     * @psalm-pure
-     * @psalm-suppress ImpureFunctionCall
-     */
-    public static function of(string | Path $path): self
-    {
-        $pathStr = $path instanceof Path ? $path->toString() : $path;
-
-        if (\is_link($pathStr)) {
-            return self::Symlink;
-        }
-
-        if (\is_dir($pathStr)) {
-            return self::Directory;
-        }
-
-        return self::RegularFile;
-    }
-
-    /**
-     * A stat() mode cannot show a symlink: use an lstat() mode or of().
+     * A stat() mode cannot show a symlink: use an lstat() mode.
      *
      * @psalm-pure
      */

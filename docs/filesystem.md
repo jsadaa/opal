@@ -103,13 +103,12 @@ After `writeAtomic()`, the file keeps the permission bits of the original but be
 
 ## FileType
 
-An enum: `RegularFile`, `Directory`, `Symlink`, and `Other` for FIFOs, sockets and devices.
+An enum: `RegularFile`, `Directory`, `Symlink`, and `Other` for FIFOs, sockets and devices. `Metadata::fileType()` returns it; a symlink is `Symlink` whatever its target.
 
-| Method                               | Returns    | Notes                                                                                                         |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `FileType::of($path)`                | `FileType` | Tests for a symlink first: a link is `Symlink` whatever its target. Use `Link::read()` to inspect the target. |
-| `FileType::ofMode(int $mode)`        | `FileType` | From a `stat()` mode.                                                                                         |
-| `isFile()`, `isDir()`, `isSymLink()` | `bool`     |                                                                                                               |
+| Method                               | Returns    | Notes                 |
+| ------------------------------------ | ---------- | --------------------- |
+| `FileType::ofMode(int $mode)`        | `FileType` | From a `stat()` mode. |
+| `isFile()`, `isDir()`, `isSymLink()` | `bool`     |                       |
 
 ## Permissions
 

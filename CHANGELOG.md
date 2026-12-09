@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Path::isFile()` follows symlinks, like `isDir()`: `File::remove()` and `File::rename()` accept a symlink to a file and act on the link.
 - `FileType` has an `Other` case for FIFOs, sockets and devices, which `ofMode()` and `Metadata` reported as `RegularFile`.
 
+### Removed
+
+- `FileType::of()`, which reported a missing path as `RegularFile`: use `Metadata::of($path)` and `fileType()`.
+
 ### Fixed
 
 - `Str` regex methods handle bracket delimiters: `matches('{b}i')` no longer loses its modifiers.

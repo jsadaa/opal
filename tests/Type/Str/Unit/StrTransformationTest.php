@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace Opal\Tests\Type\Str\Unit;
 
 use Opal\Type\Str;
-use Opal\Type\Str\Exception\InvalidNormalizationForm;
 use PHPUnit\Framework\TestCase;
 
 final class StrTransformationTest extends TestCase
@@ -154,18 +153,6 @@ final class StrTransformationTest extends TestCase
         $this->assertTrue($normalized->unwrap()->isValidUtf8());
     }
 
-    public function testNormalizeWithInvalidForm(): void
-    {
-        $str = Str::of('Hello');
-
-        $str = $str->normalize('INVALID');
-        $this->assertEquals(
-            new InvalidNormalizationForm('Invalid normalization form: INVALID. Valid options are: NFC, NFD, NFKC, NFKD'),
-            $str->unwrapErr(),
-            'Normalization with invalid form should not change the string',
-        );
-    }
-
     public function testEscapeUnicode(): void
     {
         $str = Str::of('Hello é');
@@ -289,18 +276,11 @@ final class StrTransformationTest extends TestCase
             'Normalization of a mixed multilingual string should produce valid UTF-8');
     }
 
-    public function testNormalizeErrorCases(): void
+    public function testNormalizeEmptyString(): void
     {
         if (!\function_exists('normalizer_normalize')) {
             $this->markTestSkipped('intl extension is not available');
         }
-
-        $str = Str::of('Hello');
-        $result = $str->normalize('INVALID_FORM');
-        $this->assertTrue($result->isErr(),
-            'Normalize should return an error for an invalid form');
-        $this->assertInstanceOf(\InvalidArgumentException::class, $result->unwrapErr(),
-            'The error should be an InvalidArgumentException');
 
         $emptyStr = Str::new();
         $normalized = $emptyStr->normalize('NFC');

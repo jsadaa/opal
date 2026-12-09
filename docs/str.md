@@ -59,13 +59,13 @@ Sizes, positions and lengths count code points, not grapheme clusters or bytes: 
 
 ## Encoding
 
-| Method                            | Returns                                                                        | Notes                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `normalize(string $form = 'NFC')` | `Result<Str, NormalizationError\|InvalidNormalizationForm\|\RuntimeException>` | `NFC`, `NFD`, `NFKC` or `NFKD`.                                        |
-| `isValidUtf8()`                   | `bool`                                                                         |                                                                        |
-| `forceUtf8(?string $from = null)` | `Result<Str, InvalidSourceCharacters\|InvalidUTF8Sequences\|UnknownEncoding>`  | See below.                                                             |
-| `escapeUnicode()`                 | `Str`                                                                          | Every character as `\u{hex}`: `Café` gives `\u{43}\u{61}\u{66}\u{e9}`. |
-| `escapeDebug()`                   | `Str`                                                                          | Same, but keeps printable ASCII (32 to 126): `Café` gives `Caf\u{e9}`. |
+| Method                            | Returns                                                                       | Notes                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `normalize(string $form = 'NFC')` | `Result<Str, NormalizationError>`                                             | `$form` is `'NFC'\|'NFD'\|'NFKC'\|'NFKD'`, checked by Psalm.           |
+| `isValidUtf8()`                   | `bool`                                                                        |                                                                        |
+| `forceUtf8(?string $from = null)` | `Result<Str, InvalidSourceCharacters\|InvalidUTF8Sequences\|UnknownEncoding>` | See below.                                                             |
+| `escapeUnicode()`                 | `Str`                                                                         | Every character as `\u{hex}`: `Café` gives `\u{43}\u{61}\u{66}\u{e9}`. |
+| `escapeDebug()`                   | `Str`                                                                         | Same, but keeps printable ASCII (32 to 126): `Café` gives `Caf\u{e9}`. |
 
 Both escape methods write invalid UTF-8 as `\u{FFFD}`.
 

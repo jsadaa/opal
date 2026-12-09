@@ -8,7 +8,6 @@ use Opal\Collection\Pair;
 use Opal\Collection\Sequence;
 use Opal\Option\Option;
 use Opal\Result\Result;
-use Opal\Type\Str\Exception\InvalidNormalizationForm;
 use Opal\Type\Str\Exception\InvalidSourceCharacters;
 use Opal\Type\Str\Exception\InvalidUTF8Sequences;
 use Opal\Type\Str\Exception\NormalizationError;
@@ -839,42 +838,24 @@ final readonly class Str implements \Stringable
     }
 
     /**
-     * $form is NFC, NFD, NFKC or NFKD.
-     *
-     * @param non-empty-string $form
-     * @return Result<self, NormalizationError|InvalidNormalizationForm|\RuntimeException>
+     * @param 'NFC'|'NFD'|'NFKC'|'NFKD' $form
+     * @return Result<self, NormalizationError>
      */
     public function normalize(string $form = 'NFC'): Result
     {
-        if (!\extension_loaded('intl')) {
-            return Result::err(new \RuntimeException('The intl extension is required for Unicode normalization'));
-        }
-
-        $validForms = ['NFC', 'NFD', 'NFKC', 'NFKD'];
-
-        if (!\in_array($form, $validForms, true)) {
-            return Result::err(new InvalidNormalizationForm(
-                "Invalid normalization form: $form. Valid options are: " .
-                \implode(', ', $validForms),
-            ));
-        }
-
-        $formConstants = [
+        $formConstant = match ($form) {
             'NFC' => \Normalizer::FORM_C,
             'NFD' => \Normalizer::FORM_D,
             'NFKC' => \Normalizer::FORM_KC,
             'NFKD' => \Normalizer::FORM_KD,
-        ];
+        };
 
         /** @psalm-suppress ImpureFunctionCall */
-        if (\normalizer_is_normalized($this->value, $formConstants[$form])) {
+        if (\normalizer_is_normalized($this->value, $formConstant)) {
             return Result::ok(new self($this->value));
         }
 
-        $normalized = \normalizer_normalize(
-            $this->value,
-            $formConstants[$form],
-        );
+        $normalized = \normalizer_normalize($this->value, $formConstant);
 
         if ($normalized === false) {
             return Result::err(new NormalizationError('Unicode normalization failed'));

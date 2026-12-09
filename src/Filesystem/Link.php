@@ -32,7 +32,7 @@ final readonly class Link
             return Result::err(new FileNotFound(\sprintf('File not found: %s', $sourcePath->toString())));
         }
 
-        if ($destPath->exists()) {
+        if ($destPath->exists() || $destPath->isSymLink()) {
             return Result::err(new AlreadyExists(\sprintf('Destination file already exists: %s', $destPath->toString())));
         }
 
@@ -46,9 +46,10 @@ final readonly class Link
     }
 
     /**
-     * Creates $dest pointing to $source. $source must exist, $dest must not.
+     * Stores $source as is, like symlink(2): a relative $source resolves from the directory of $dest,
+     * and it need not exist. $dest must not exist, not even as a broken link, which PHP's symlink() would follow.
      *
-     * @return Result<Unit, SymlinkFailed|FileNotFound|AlreadyExists>
+     * @return Result<Unit, SymlinkFailed|AlreadyExists>
      */
     public static function sym(string | Path $source, string | Path $dest): Result
     {
@@ -57,11 +58,7 @@ final readonly class Link
         $sourcePath = $source instanceof Path ? $source : Path::of($source);
         $destPath = $dest instanceof Path ? $dest : Path::of($dest);
 
-        if (!$sourcePath->exists()) {
-            return Result::err(new FileNotFound(\sprintf('Source path "%s" does not exist', $sourcePath->toString())));
-        }
-
-        if ($destPath->exists()) {
+        if ($destPath->exists() || $destPath->isSymLink()) {
             return Result::err(new AlreadyExists(\sprintf('Destination path "%s" already exists', $destPath->toString())));
         }
 

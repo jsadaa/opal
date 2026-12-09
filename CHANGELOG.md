@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Str::forceUtf8()` returns `Err(UnknownEncoding)` for an encoding name that mbstring does not know, instead of throwing a `ValueError`.
 - `Path::isFile()` follows symlinks, like `isDir()`: `File::remove()` and `File::rename()` accept a symlink to a file and act on the link.
 - `FileType` has an `Other` case for FIFOs, sockets and devices, which `ofMode()` and `Metadata` reported as `RegularFile`.
+- `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 
 ### Removed
 
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Str` regex methods handle bracket delimiters: `matches('{b}i')` no longer loses its modifiers.
 - `RegexError` carries the PCRE compilation message instead of "Internal error".
 - `Directory::rename()` passes paths starting with `-` to its `mv` fallback as paths, not options.
+- `Link::sym()` and `Link::hard()` return `Err(AlreadyExists)` when `$dest` is a broken symlink: `sym()` followed it and created the link at its target.
 - `ProcessBuilder::spawn()` of an unknown command returns `Err(ProcessSpawnFailed)` without a PHP warning.
 - `Set::map()`, `flatMap()`, `filterMap()`, `toArray()` and `Map::flatMap()` run in linear time instead of quadratic.
 - `SystemTime::now()` and `Metadata::of()` are no longer declared `@psalm-pure`: Psalm now flags them in pure code.

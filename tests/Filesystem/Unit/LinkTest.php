@@ -71,15 +71,48 @@ final class LinkTest extends TestCase
         $this->assertSame('updated through symlink', \file_get_contents($linkPath->toString()));
     }
 
-    public function testSymToNonExistentFile(): void
+    public function testSymToMissingTargetCreatesBrokenLink(): void
     {
-        $sourcePath = Path::of($this->workspace . '/nonExistentFile.txt');
-        $linkPath = Path::of($this->workspace . '/softlink.txt');
+        $linkPath = $this->workspace . '/softlink.txt';
 
-        $result = Link::sym($sourcePath, $linkPath);
+        $result = Link::sym($this->workspace . '/nonExistentFile.txt', $linkPath);
 
-        $this->assertTrue($result->isErr());
-        $this->assertInstanceOf(FileNotFound::class, $result->unwrapErr());
+        $this->assertTrue($result->isOk());
+        $this->assertTrue(\is_link($linkPath));
+        $this->assertFalse(\file_exists($linkPath));
+    }
+
+    public function testSymResolvesRelativeTargetFromLinkDirectory(): void
+    {
+        $linkPath = $this->workspace . '/targetDir/softlink.txt';
+
+        $result = Link::sym('../sourceFile.txt', $linkPath);
+
+        $this->assertTrue($result->isOk());
+        $this->assertSame('../sourceFile.txt', \readlink($linkPath));
+        $this->assertSame('source content', \file_get_contents($linkPath));
+    }
+
+    public function testSymRefusesBrokenLinkAsDestination(): void
+    {
+        $brokenLink = $this->workspace . '/broken';
+        \symlink($this->workspace . '/elsewhere', $brokenLink);
+
+        $result = Link::sym($this->workspace . '/sourceFile.txt', $brokenLink);
+
+        $this->assertInstanceOf(AlreadyExists::class, $result->unwrapErr());
+        $this->assertFalse(\file_exists($this->workspace . '/elsewhere'));
+        $this->assertFalse(\is_link($this->workspace . '/elsewhere'));
+    }
+
+    public function testHardRefusesBrokenLinkAsDestination(): void
+    {
+        $brokenLink = $this->workspace . '/broken';
+        \symlink($this->workspace . '/elsewhere', $brokenLink);
+
+        $result = Link::hard($this->workspace . '/sourceFile.txt', $brokenLink);
+
+        $this->assertInstanceOf(AlreadyExists::class, $result->unwrapErr());
     }
 
     public function testSymWithExistingTarget(): void

@@ -80,11 +80,11 @@ After `writeAtomic()`, the file keeps the permission bits of the original but be
 
 ## Link
 
-| Method                       | Returns                                                    | Notes                                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Link::hard($source, $dest)` | `Result<Unit, FileNotFound\|AlreadyExists\|LinkFailed>`    | Same filesystem only. Linux refuses directories.                                                                        |
-| `Link::sym($source, $dest)`  | `Result<Unit, SymlinkFailed\|FileNotFound\|AlreadyExists>` | `$dest` points to `$source`. `$source` must exist, `$dest` must not. Can cross filesystems; breaks if the target moves. |
-| `Link::read($path)`          | `Result<Path, InvalidFileType\|ReadFailed>`                | The target, without following further links.                                                                            |
+| Method                       | Returns                                                 | Notes                                                                                                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Link::hard($source, $dest)` | `Result<Unit, FileNotFound\|AlreadyExists\|LinkFailed>` | Same filesystem only. Linux refuses directories. `$dest` must not exist, even as a broken link.                                                                                                                              |
+| `Link::sym($source, $dest)`  | `Result<Unit, SymlinkFailed\|AlreadyExists>`            | `$dest` points to `$source`, stored as is: a relative `$source` resolves from the directory of `$dest` and need not exist. `$dest` must not exist, even as a broken link. Can cross filesystems; breaks if the target moves. |
+| `Link::read($path)`          | `Result<Path, InvalidFileType\|ReadFailed>`             | The target, without following further links.                                                                                                                                                                                 |
 
 ## Metadata
 

@@ -35,7 +35,8 @@ final class StreamWriterTest extends TestCase
         $stream = \fopen('php://memory', 'w');
         $this->assertIsResource($stream);
 
-        $this->assertInstanceOf(Unit::class, StreamWriter::from($stream)->flush()->unwrap());
+        $flushed = StreamWriter::from($stream)->flush();
+        $this->assertInstanceOf(Unit::class, $flushed->unwrap());
     }
 
     private function cpuSeconds(): float

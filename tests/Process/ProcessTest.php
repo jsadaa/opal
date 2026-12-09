@@ -37,7 +37,8 @@ class ProcessTest extends TestCase
 
         $output = $process->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
-        $this->assertEquals("hello\n", $output->unwrap()->stdout()->toString());
+        $stdout = $output->unwrap()->stdout();
+        $this->assertEquals("hello\n", $stdout->toString());
     }
 
     public function testProcessBuilderEmptyCommandReturnsError(): void
@@ -91,7 +92,8 @@ class ProcessTest extends TestCase
 
         $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
-        $this->assertEquals('hello world', $output->unwrap()->stdout()->toString());
+        $stdout = $output->unwrap()->stdout();
+        $this->assertEquals('hello world', $stdout->toString());
     }
 
     public function testProcessBuilderWithWorkingDirectory(): void
@@ -106,7 +108,8 @@ class ProcessTest extends TestCase
         $this->assertTrue($output->isOk());
 
         $path = \realpath('/tmp');
-        $this->assertEquals($path . "\n", $output->unwrap()->stdout()->toString());
+        $stdout = $output->unwrap()->stdout();
+        $this->assertEquals($path . "\n", $stdout->toString());
     }
 
     public function testProcessBuilderWithEnvironmentVariable(): void
@@ -120,7 +123,8 @@ class ProcessTest extends TestCase
 
         $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
-        $this->assertEquals("test_value\n", $output->unwrap()->stdout()->toString());
+        $stdout = $output->unwrap()->stdout();
+        $this->assertEquals("test_value\n", $stdout->toString());
     }
 
     public function testProcessBuilderClearEnv(): void
@@ -134,7 +138,8 @@ class ProcessTest extends TestCase
 
         $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
-        $this->assertEquals("ONLY_THIS=var\n", $output->unwrap()->stdout()->toString());
+        $stdout = $output->unwrap()->stdout();
+        $this->assertEquals("ONLY_THIS=var\n", $stdout->toString());
     }
 
     public function testProcessBuilderInheritEnvFalse(): void
@@ -150,7 +155,8 @@ class ProcessTest extends TestCase
         $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
 
-        $lines = \explode("\n", \trim($output->unwrap()->stdout()->toString()));
+        $stdout = $output->unwrap()->stdout();
+        $lines = \explode("\n", \trim($stdout->toString()));
         \sort($lines);
         $this->assertEquals(['A=1', 'B=2'], $lines);
     }
@@ -327,8 +333,12 @@ class ProcessTest extends TestCase
         $output = $process->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
         $this->assertTrue($output->unwrap()->isSuccess());
-        $this->assertEquals("output test\n", $output->unwrap()->stdout()->toString());
-        $this->assertEquals('', $output->unwrap()->stderr()->toString());
+
+        $stdout = $output->unwrap()->stdout();
+        $stderr = $output->unwrap()->stderr();
+
+        $this->assertEquals("output test\n", $stdout->toString());
+        $this->assertEquals('', $stderr->toString());
         $process->close();
     }
 
@@ -370,8 +380,12 @@ class ProcessTest extends TestCase
 
         $output = $process->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
-        $this->assertEquals("out\n", $output->unwrap()->stdout()->toString());
-        $this->assertEquals("err\n", $output->unwrap()->stderr()->toString());
+
+        $stdout = $output->unwrap()->stdout();
+        $stderr = $output->unwrap()->stderr();
+
+        $this->assertEquals("out\n", $stdout->toString());
+        $this->assertEquals("err\n", $stderr->toString());
         $process->close();
     }
 
@@ -473,7 +487,8 @@ class ProcessTest extends TestCase
 
         $this->assertTrue($result->isOk());
         $this->assertTrue($result->unwrap()->isSuccess());
-        $this->assertEquals("world\n", $result->unwrap()->stdout()->toString());
+        $stdout = $result->unwrap()->stdout();
+        $this->assertEquals("world\n", $stdout->toString());
     }
 
     public function testCommandOutput(): void
@@ -497,12 +512,16 @@ class ProcessTest extends TestCase
         $this->assertInstanceOf(ProcessFailed::class, $error);
         $this->assertSame("broken\n", $error->getMessage());
         $this->assertSame(3, $error->getCode());
-        $this->assertSame("partial\n", $error->output()->stdout()->toString());
+
+        $stdout = $error->output()->stdout();
+        $this->assertSame("partial\n", $stdout->toString());
     }
 
     public function testCommandOutputWhenTheProgramCannotStart(): void
     {
-        $this->assertInstanceOf(ProcessSpawnFailed::class, Command::from('opal-no-such-command')->output()->unwrapErr());
+        $result = Command::from('opal-no-such-command')->output();
+
+        $this->assertInstanceOf(ProcessSpawnFailed::class, $result->unwrapErr());
     }
 
     public function testCommandTimeout(): void
@@ -594,7 +613,8 @@ class ProcessTest extends TestCase
 
         $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
-        $this->assertEquals("spawned\n", $output->unwrap()->stdout()->toString());
+        $stdout = $output->unwrap()->stdout();
+        $this->assertEquals("spawned\n", $stdout->toString());
         $result->unwrap()->close();
     }
 
@@ -621,9 +641,13 @@ class ProcessTest extends TestCase
 
     public function testPipelineThreeCommands(): void
     {
+        $wordsPerLine = Command::from('tr')
+            ->withArg(' ')
+            ->withArg("\n");
+
         $result = Command::from('echo')
             ->withArg('hello world foo')
-            ->pipe(Command::from('tr')->withArg(' ')->withArg("\n"))
+            ->pipe($wordsPerLine)
             ->pipe(Command::from('grep')->withArg('world'))
             ->output();
 
@@ -684,9 +708,13 @@ class ProcessTest extends TestCase
             use Opal\Process\Command;
             use Time\Duration;
 
+            $noisyStage = Command::from('sh')
+                ->withArg('-c')
+                ->withArg('head -c 200000 /dev/urandom | base64 >&2; echo done');
+
             echo Command::from('echo')
                 ->withArg('start')
-                ->pipe(Command::from('sh')->withArg('-c')->withArg('head -c 200000 /dev/urandom | base64 >&2; echo done'))
+                ->pipe($noisyStage)
                 ->pipe(Command::from('cat'))
                 ->withTimeout(Duration::fromSeconds(5))
                 ->output()
@@ -704,8 +732,12 @@ class ProcessTest extends TestCase
             use Opal\Process\Command;
             use Time\Duration;
 
+            $firstFiveLines = Command::from('head')
+                ->withArg('-n')
+                ->withArg('5');
+
             echo Command::from('yes')
-                ->pipe(Command::from('head')->withArg('-n')->withArg('5'))
+                ->pipe($firstFiveLines)
                 ->withTimeout(Duration::fromSeconds(5))
                 ->output()
                 ->unwrap();
@@ -752,7 +784,8 @@ class ProcessTest extends TestCase
             ->run();
 
         $this->assertTrue($result->isOk());
-        $this->assertEquals('', $result->unwrap()->stdout()->toString());
+        $stdout = $result->unwrap()->stdout();
+        $this->assertEquals('', $stdout->toString());
     }
 
     public function testCommandToFile(): void
@@ -820,7 +853,8 @@ class ProcessTest extends TestCase
 
         $output = $result->unwrap()->output(Duration::fromSeconds(5));
         $this->assertTrue($output->isOk());
-        $this->assertEquals("builder_test\n", $output->unwrap()->stdout()->toString());
+        $stdout = $output->unwrap()->stdout();
+        $this->assertEquals("builder_test\n", $stdout->toString());
         $result->unwrap()->close();
     }
 

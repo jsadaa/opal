@@ -38,9 +38,12 @@ final class StreamReaderTest extends TestCase
     {
         $reader = $this->readerOf("first\nsecond\nthird");
 
-        $this->assertSame("first\n", $reader->readUntil("\n", Duration::fromSeconds(1))->unwrap()->toString());
-        $this->assertSame("second\n", $reader->readUntil("\n", Duration::fromSeconds(1))->unwrap()->toString());
-        $this->assertSame('third', $reader->readUntil("\n", Duration::fromSeconds(1))->unwrap()->toString());
+        foreach (["first\n", "second\n", 'third'] as $expected) {
+            $line = $reader->readUntil("\n", Duration::fromSeconds(1));
+
+            $this->assertSame($expected, $line->unwrap()->toString());
+        }
+
         $this->assertTrue($reader->isEof());
     }
 
@@ -48,8 +51,11 @@ final class StreamReaderTest extends TestCase
     {
         $reader = $this->readerOf("ab\r\ncd", 3);
 
-        $this->assertSame("ab\r\n", $reader->readUntil("\r\n", Duration::fromSeconds(1))->unwrap()->toString());
-        $this->assertSame('cd', $reader->readAll(Duration::fromSeconds(1))->unwrap()->toString());
+        $line = $reader->readUntil("\r\n", Duration::fromSeconds(1));
+        $rest = $reader->readAll(Duration::fromSeconds(1));
+
+        $this->assertSame("ab\r\n", $line->unwrap()->toString());
+        $this->assertSame('cd', $rest->unwrap()->toString());
     }
 
     public function testReadAllAndReadAvailableStartWithBytesReadAhead(): void
@@ -59,8 +65,12 @@ final class StreamReaderTest extends TestCase
         $reader->readUntil("\n", Duration::fromSeconds(1))->unwrap();
 
         $this->assertFalse($reader->isEof());
-        $this->assertSame('rest', $reader->readAvailable()->unwrap()->toString());
-        $this->assertSame('', $reader->readAll(Duration::fromSeconds(1))->unwrap()->toString());
+
+        $available = $reader->readAvailable();
+        $rest = $reader->readAll(Duration::fromSeconds(1));
+
+        $this->assertSame('rest', $available->unwrap()->toString());
+        $this->assertSame('', $rest->unwrap()->toString());
     }
 
     public function testTimeoutKeepsWhatWasRead(): void
@@ -74,7 +84,8 @@ final class StreamReaderTest extends TestCase
         \fwrite($this->writeEnd(), "\n");
         $this->closeWriteEnd();
 
-        $this->assertSame("partial\n", $reader->readUntil("\n", Duration::fromSeconds(1))->unwrap()->toString());
+        $line = $reader->readUntil("\n", Duration::fromSeconds(1));
+        $this->assertSame("partial\n", $line->unwrap()->toString());
     }
 
     private function readerOf(string $data, int $bufferSize = 8192): StreamReader

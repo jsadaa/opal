@@ -105,7 +105,10 @@ class ProcessStreamsTest extends TestCase
         $original = ProcessStreams::defaults();
         $modified = $original->withStdin(StreamDescriptor::null());
 
-        $this->assertTrue($original->get(FileDescriptor::stdin())->unwrap()->isPipe());
-        $this->assertTrue($modified->get(FileDescriptor::stdin())->unwrap()->isNull());
+        $originalStdin = $original->get(FileDescriptor::stdin())->unwrap();
+        $modifiedStdin = $modified->get(FileDescriptor::stdin())->unwrap();
+
+        $this->assertTrue($originalStdin->isPipe());
+        $this->assertTrue($modifiedStdin->isNull());
     }
 }

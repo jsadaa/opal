@@ -243,15 +243,9 @@ final readonly class Double implements \Stringable
             $base = $base->value;
         }
 
-        if ($this->value <= 0) {
-            return self::nan();
-        }
-
-        if ($base <= 0 || $base === 1.0) {
-            return self::nan();
-        }
-
-        return new self(\log($this->value, $base));
+        return $this->value <= 0 || $base <= 0 || $base === 1.0
+            ? self::nan()
+            : new self(\log($this->value, $base));
     }
 
     public function log2(): self

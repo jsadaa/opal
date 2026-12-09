@@ -50,11 +50,9 @@ final readonly class Integer implements \Stringable
      */
     public function abs(): Result
     {
-        if ($this->value === \PHP_INT_MIN) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        return Result::ok(new self(\abs($this->value)));
+        return $this->value === \PHP_INT_MIN
+            ? Result::err(new IntegerOverflow())
+            : Result::ok(new self(\abs($this->value)));
     }
 
     /**
@@ -70,15 +68,9 @@ final readonly class Integer implements \Stringable
 
         $diff = $this->value - $other;
 
-        if (\is_float($diff)) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        if ($diff === \PHP_INT_MIN) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        return Result::ok(new self(\abs($diff)));
+        return \is_float($diff) || $diff === \PHP_INT_MIN
+            ? Result::err(new IntegerOverflow())
+            : Result::ok(new self(\abs($diff)));
     }
 
     /** @return Result<self, NegativeExponent|IntegerOverflow> */
@@ -94,11 +86,7 @@ final readonly class Integer implements \Stringable
 
         $power = $this->value ** $exponent;
 
-        if (\is_float($power)) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        return Result::ok(new self($power));
+        return \is_float($power) ? Result::err(new IntegerOverflow()) : Result::ok(new self($power));
     }
 
     public function isPositive(): bool
@@ -183,12 +171,9 @@ final readonly class Integer implements \Stringable
         }
 
         $quotient = \intdiv($this->value, $other);
+        $roundDown = $this->value % $other !== 0 && ($this->value < 0) !== ($other < 0);
 
-        if ($this->value % $other !== 0 && ($this->value < 0) !== ($other < 0)) {
-            $quotient--;
-        }
-
-        return Result::ok(new self($quotient));
+        return Result::ok(new self($roundDown ? $quotient - 1 : $quotient));
     }
 
     /**
@@ -211,12 +196,9 @@ final readonly class Integer implements \Stringable
         }
 
         $quotient = \intdiv($this->value, $other);
+        $roundUp = $this->value % $other !== 0 && ($this->value < 0) === ($other < 0);
 
-        if ($this->value % $other !== 0 && ($this->value < 0) === ($other < 0)) {
-            $quotient++;
-        }
-
-        return Result::ok(new self($quotient));
+        return Result::ok(new self($roundUp ? $quotient + 1 : $quotient));
     }
 
     /** @return Result<self, IntegerOverflow> */
@@ -228,11 +210,7 @@ final readonly class Integer implements \Stringable
 
         $sum = $this->value + $other;
 
-        if (\is_float($sum)) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        return Result::ok(new self($sum));
+        return \is_float($sum) ? Result::err(new IntegerOverflow()) : Result::ok(new self($sum));
     }
 
     /** @return Result<self, IntegerOverflow> */
@@ -244,11 +222,7 @@ final readonly class Integer implements \Stringable
 
         $diff = $this->value - $other;
 
-        if (\is_float($diff)) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        return Result::ok(new self($diff));
+        return \is_float($diff) ? Result::err(new IntegerOverflow()) : Result::ok(new self($diff));
     }
 
     /** @return Result<self, IntegerOverflow> */
@@ -260,11 +234,7 @@ final readonly class Integer implements \Stringable
 
         $product = $this->value * $other;
 
-        if (\is_float($product)) {
-            return Result::err(new IntegerOverflow());
-        }
-
-        return Result::ok(new self($product));
+        return \is_float($product) ? Result::err(new IntegerOverflow()) : Result::ok(new self($product));
     }
 
     /**
@@ -402,11 +372,9 @@ final readonly class Integer implements \Stringable
      */
     public function log2(): Result
     {
-        if ($this->value <= 0) {
-            return Result::err(new InvalidLogarithmInput());
-        }
-
-        return Result::ok(new self(self::integerLog($this->value, 2)));
+        return $this->value <= 0
+            ? Result::err(new InvalidLogarithmInput())
+            : Result::ok(new self(self::integerLog($this->value, 2)));
     }
 
     /**
@@ -416,11 +384,9 @@ final readonly class Integer implements \Stringable
      */
     public function log10(): Result
     {
-        if ($this->value <= 0) {
-            return Result::err(new InvalidLogarithmInput());
-        }
-
-        return Result::ok(new self(self::integerLog($this->value, 10)));
+        return $this->value <= 0
+            ? Result::err(new InvalidLogarithmInput())
+            : Result::ok(new self(self::integerLog($this->value, 10)));
     }
 
     /**
@@ -545,11 +511,7 @@ final readonly class Integer implements \Stringable
             $other = $other->value;
         }
 
-        if ($other === 0) {
-            return false;
-        }
-
-        return $this->value % $other === 0;
+        return $other !== 0 && $this->value % $other === 0;
     }
 
     public function isEven(): bool

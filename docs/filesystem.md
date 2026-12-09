@@ -43,16 +43,16 @@ After `writeAtomic()`, the file keeps the permission bits of the original but be
 
 ### Position and metadata
 
-| Method                           | Returns                                           | Notes                                                                                                                   |
-| -------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `seek(int $offset)`              | `Result<Unit, ReadFailed>`                        | Bytes from the start.                                                                                                   |
-| `rewind()`                       | `Result<Unit, ReadFailed>`                        |                                                                                                                         |
-| `path()`                         | `Path`                                            |                                                                                                                         |
-| `size()`                         | `Result<int, ReadFailed>`                         | Bytes, from the open handle (`fstat()`).                                                                                |
-| `metadata()`                     | `Result<Metadata, FileNotFound\|InvalidMetadata>` |                                                                                                                         |
-| `setPermissions(Permissions $p)` | `Result<Unit, PermissionDenied>`                  |                                                                                                                         |
-| `setModified(SystemTime $t)`     | `Result<Unit, TimestampFailed>`                   |                                                                                                                         |
-| `setTimes(FileTimes $t)`         | `Result<Unit, TimestampFailed>`                   | Applies the access and modification times that are set, to the second, and keeps the others. Ignores the creation time. |
+| Method                           | Returns                                           | Notes                                                                                        |
+| -------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `seek(int $offset)`              | `Result<Unit, ReadFailed>`                        | Bytes from the start.                                                                        |
+| `rewind()`                       | `Result<Unit, ReadFailed>`                        |                                                                                              |
+| `path()`                         | `Path`                                            |                                                                                              |
+| `size()`                         | `Result<int, ReadFailed>`                         | Bytes, from the open handle (`fstat()`).                                                     |
+| `metadata()`                     | `Result<Metadata, FileNotFound\|InvalidMetadata>` |                                                                                              |
+| `setPermissions(Permissions $p)` | `Result<Unit, PermissionDenied>`                  |                                                                                              |
+| `setModified(SystemTime $t)`     | `Result<Unit, TimestampFailed>`                   |                                                                                              |
+| `setTimes(FileTimes $t)`         | `Result<Unit, TimestampFailed>`                   | Applies the access and modification times that are set, to the second, and keeps the others. |
 
 ### Without a handle
 
@@ -125,12 +125,11 @@ Mode bits such as `0644` or `0755`, with no I/O: apply them with `File::chmod()`
 
 Timestamps for `File::setTimes()`. Each `with*()` returns a new instance.
 
-| Method                                                       | Returns              | Notes                                                              |
-| ------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------ |
-| `FileTimes::new()`                                           | `FileTimes`          | No time set: `setTimes()` changes nothing.                         |
-| `withAccessed(SystemTime $t)`, `withModified(SystemTime $t)` | `FileTimes`          |                                                                    |
-| `withCreated(SystemTime $t)`                                 | `FileTimes`          | Kept, but `setTimes()` ignores it: PHP cannot set a creation time. |
-| `accessed()`, `modified()`, `created()`                      | `Option<SystemTime>` |                                                                    |
+| Method                                                       | Returns              | Notes                                      |
+| ------------------------------------------------------------ | -------------------- | ------------------------------------------ |
+| `FileTimes::new()`                                           | `FileTimes`          | No time set: `setTimes()` changes nothing. |
+| `withAccessed(SystemTime $t)`, `withModified(SystemTime $t)` | `FileTimes`          |                                            |
+| `accessed()`, `modified()`                                   | `Option<SystemTime>` |                                            |
 
 ## Examples
 

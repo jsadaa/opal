@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - `FileType::of()`, which reported a missing path as `RegularFile`: use `Metadata::of($path)` and `fileType()`.
+- `FileTimes::withCreated()` and `created()`: `File::setTimes()` ignored the creation time, which PHP cannot set.
 
 ### Fixed
 

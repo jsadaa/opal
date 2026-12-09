@@ -22,15 +22,15 @@ Only `div()` returns a `Result`. The other functions follow IEEE floats: outside
 
 ## Arithmetic
 
-| Method                          | Returns                          | Notes                          |
-| ------------------------------- | -------------------------------- | ------------------------------ |
-| `add($x)`, `sub($x)`, `mul($x)` | `Double`                         |                                |
-| `div($x)`                       | `Result<Double, DivisionByZero>` | `Err` for `0`.                 |
-| `rem($x)`                       | `Double`                         | Same as `fmod()`. NaN for `0`. |
-| `pow($exp)`                     | `Double`                         |                                |
-| `abs()`, `absDiff($x)`          | `Double`                         |                                |
-| `min($x)`, `max($x)`            | `Double`                         |                                |
-| `clamp($min, $max)`             | `Double`                         |                                |
+| Method                          | Returns                          | Notes                                              |
+| ------------------------------- | -------------------------------- | -------------------------------------------------- |
+| `add($x)`, `sub($x)`, `mul($x)` | `Double`                         |                                                    |
+| `div($x)`                       | `Result<Double, DivisionByZero>` | `Err` for `0`.                                     |
+| `rem($x)`                       | `Double`                         | Same as `fmod()`. NaN for `0`.                     |
+| `pow($exp)`                     | `Double`                         |                                                    |
+| `abs()`, `absDiff($x)`          | `Double`                         |                                                    |
+| `min($x)`, `max($x)`            | `Double`                         |                                                    |
+| `clamp($min, $max)`             | `Double`                         | `ValueError` if `$min > $max` or a bound is `NAN`. |
 
 ## Compare and inspect
 

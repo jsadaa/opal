@@ -40,16 +40,16 @@ Every division returns `Err(DivisionByZero)` for a zero divisor. `PHP_INT_MIN / 
 
 ## Compare and inspect
 
-| Method                                           | Returns   | Notes             |
-| ------------------------------------------------ | --------- | ----------------- |
-| `eq($n)`, `gt($n)`, `ge($n)`, `lt($n)`, `le($n)` | `bool`    |                   |
-| `cmp($n)`                                        | `Integer` | `-1`, `0` or `1`. |
-| `min($n)`, `max($n)`                             | `Integer` |                   |
-| `clamp($min, $max)`                              | `Integer` |                   |
-| `signum()`                                       | `Integer` | `-1`, `0` or `1`. |
-| `isPositive()`, `isNegative()`                   | `bool`    | `0` is neither.   |
-| `isEven()`, `isOdd()`                            | `bool`    |                   |
-| `isMultipleOf($n)`                               | `bool`    | `false` for `0`.  |
+| Method                                           | Returns   | Notes                          |
+| ------------------------------------------------ | --------- | ------------------------------ |
+| `eq($n)`, `gt($n)`, `ge($n)`, `lt($n)`, `le($n)` | `bool`    |                                |
+| `cmp($n)`                                        | `Integer` | `-1`, `0` or `1`.              |
+| `min($n)`, `max($n)`                             | `Integer` |                                |
+| `clamp($min, $max)`                              | `Integer` | `ValueError` if `$min > $max`. |
+| `signum()`                                       | `Integer` | `-1`, `0` or `1`.              |
+| `isPositive()`, `isNegative()`                   | `bool`    | `0` is neither.                |
+| `isEven()`, `isOdd()`                            | `bool`    |                                |
+| `isMultipleOf($n)`                               | `bool`    | `false` for `0`.               |
 
 ## Bits
 

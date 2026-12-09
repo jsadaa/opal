@@ -227,11 +227,9 @@ final class IntegerEdgeCaseTest extends TestCase
 
     public function testEdgeCaseClampWithInvertedBoundaries(): void
     {
-        $a = Integer::of(15);
+        $this->expectException(\ValueError::class);
 
-        $result = $a->clamp(20, 10);
-
-        $this->assertTrue($result->toInt() === 20);
+        Integer::of(15)->clamp(20, 10);
     }
 
     public function testEdgeCaseMapReturnsMaxInt(): void

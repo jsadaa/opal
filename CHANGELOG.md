@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `StreamReader` reads ahead by blocks and keeps the bytes it has not returned for the next read: read a stream only through one `StreamReader`.
 - `Process::stdinWriter()` and `writeStdin()` return `Err(StreamWriteFailed)` instead of `Err(StreamReadFailed)` when stdin is not a pipe.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
+- `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
 
 ### Removed
 

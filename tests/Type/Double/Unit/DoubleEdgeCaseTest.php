@@ -124,16 +124,16 @@ final class DoubleEdgeCaseTest extends TestCase
 
     public function testEdgeCaseClampWithInvertedBoundaries(): void
     {
-        $a = Double::of(15.5);
+        $this->expectException(\ValueError::class);
 
-        $result = $a->clamp(20.5, 10.5);
+        Double::of(15.5)->clamp(20.5, 10.5);
+    }
 
-        $this->assertSame(15.5, $result->toFloat(), 'Clamping with swapped boundaries should work correctly');
+    public function testEdgeCaseClampWithNanBound(): void
+    {
+        $this->expectException(\ValueError::class);
 
-        $b = Double::of(5.5);
-        $resultB = $b->clamp(20.5, 10.5);
-
-        $this->assertSame(10.5, $resultB->toFloat(), 'Value below both boundaries should be clamped to min');
+        Double::of(15.5)->clamp(\NAN, 20.5);
     }
 
     public function testEdgeCaseMapReturnsMaxFloat(): void

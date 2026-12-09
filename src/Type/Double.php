@@ -126,16 +126,19 @@ final readonly class Double implements \Stringable
         return self::saturatingInt($this->value);
     }
 
+    /**
+     * Inverted or NAN bounds are a bug in the calling code, which Psalm cannot type: like Rust, refuse them.
+     *
+     * @throws \ValueError if $min > $max or a bound is NAN
+     */
     public function clamp(float | int | self $min, float | int | self $max): self
     {
         $minValue = $min instanceof self ? $min->value : (float) $min;
         $maxValue = $max instanceof self ? $max->value : (float) $max;
 
-        if ($minValue > $maxValue) {
-            // Swap them to ensure valid range
-            $temp = $minValue;
-            $minValue = $maxValue;
-            $maxValue = $temp;
+        // Also true when a bound is NAN, since every comparison with NAN is false.
+        if (!($minValue <= $maxValue)) {
+            throw new \ValueError('Double::clamp(): $min must not be greater than $max, and neither can be NAN');
         }
 
         if ($this->value < $minValue) {

@@ -177,17 +177,18 @@ final readonly class Command
     }
 
     /**
-     * Starts without waiting. Err(PipelineSpawnNotAllowed) on a pipeline.
+     * Starts without waiting. A pipeline cannot be spawned: calling this on one is a bug, so it throws.
      *
      * @psalm-suppress ImpureFunctionCall
      * @psalm-suppress ImpureMethodCall
      *
-     * @return Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed|PipelineSpawnNotAllowed>
+     * @throws PipelineSpawnNotAllowed
+     * @return Result<Process, InvalidCommand|InvalidWorkingDirectory|ProcessSpawnFailed>
      */
     public function spawn(): Result
     {
         if (!$this->pipeline->isEmpty()) {
-            return Result::err(new PipelineSpawnNotAllowed());
+            throw new PipelineSpawnNotAllowed();
         }
 
         return $this->builder->spawn();

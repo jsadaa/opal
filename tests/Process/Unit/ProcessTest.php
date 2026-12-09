@@ -502,15 +502,14 @@ class ProcessTest extends TestCase
         $result->unwrap()->close();
     }
 
-    public function testCommandSpawnPipelineReturnsError(): void
+    public function testCommandSpawnPipelineThrows(): void
     {
-        $result = Command::of('echo')
+        $this->expectException(PipelineSpawnNotAllowed::class);
+
+        Command::of('echo')
             ->withArg('test')
             ->pipe(Command::of('cat'))
             ->spawn();
-
-        $this->assertTrue($result->isErr());
-        $this->assertInstanceOf(PipelineSpawnNotAllowed::class, $result->unwrapErr());
     }
 
     // ── Pipeline ────────────────────────────────────────────────

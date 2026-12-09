@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Process::stdinWriter()` and `writeStdin()` return `Err(StreamWriteFailed)` instead of `Err(StreamReadFailed)` when stdin is not a pipe.
 - `StreamWriter::flush()` returns `Result<Unit, StreamFlushFailed>` instead of `Result<null, StreamFlushFailed>`, like every other Opal method without a value.
 - `Command::output()` returns typed errors instead of a `Str`: the error of `run()` when the program could not run, or the new `ProcessFailed` on a non-zero exit code, whose message is stderr and whose `output()` gives the whole `Output`.
+- `Command::spawn()` on a pipeline throws `PipelineSpawnNotAllowed` instead of returning it in `Err`: it can only come from a bug in the calling code.
 - `Link::sym()` no longer checks that `$source` exists, like `symlink(2)`: the check resolved a relative target from the current directory instead of the link's, and forbade broken links made on purpose.
 - `Integer::clamp()` and `Double::clamp()` throw a `ValueError` when `$min > $max`, or for `Double` when a bound is `NAN`, as Rust panics: `Integer` returned `$min` and `Double` swapped the bounds.
 

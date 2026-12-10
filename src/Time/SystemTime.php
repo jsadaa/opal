@@ -178,9 +178,10 @@ final readonly class SystemTime
 
         $datetime = \DateTimeImmutable::createFromFormat('U.u', \sprintf('%d.%06d', $this->seconds, $microseconds));
 
-        return $datetime === false
-            ? Result::err(new DateTimeConversionFailed('Failed to create DateTimeImmutable from SystemTime'))
-            : Result::ok($datetime);
+        return match (true) {
+            $datetime === false => Result::err(new DateTimeConversionFailed('Failed to create DateTimeImmutable from SystemTime')),
+            default => Result::ok($datetime),
+        };
     }
 
     /**

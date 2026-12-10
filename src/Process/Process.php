@@ -108,9 +108,10 @@ final class Process
      */
     public function kill(int $signal = Signal::TERM): Result
     {
-        return !$this->isRunning() || \proc_terminate($this->handle, $signal)
-            ? Result::ok(Unit::new())
-            : Result::err(new ProcessSignalFailed());
+        return match (true) {
+            !$this->isRunning() || \proc_terminate($this->handle, $signal) => Result::ok(Unit::new()),
+            default => Result::err(new ProcessSignalFailed()),
+        };
     }
 
     /** @return Option<resource> */
@@ -281,9 +282,10 @@ final class Process
                 \stream_set_blocking($stream, false);
                 $data = \stream_get_contents($stream);
 
-                return $data === false
-                    ? Result::err(new StreamReadFailed())
-                    : Result::ok(Str::from($data));
+                return match (true) {
+                    $data === false => Result::err(new StreamReadFailed()),
+                    default => Result::ok(Str::from($data)),
+                };
             });
     }
 

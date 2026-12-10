@@ -78,9 +78,10 @@ final readonly class ProcessBuilder
     public function withArgs(array | Sequence $args): self
     {
         /** @psalm-suppress ImpureFunctionCall */
-        $sequence = $args instanceof Sequence
-            ? $args
-            : Sequence::of(...\array_map(static fn($a) => Str::from($a), $args));
+        $sequence = match (true) {
+            $args instanceof Sequence => $args,
+            default => Sequence::of(...\array_map(static fn($a) => Str::from($a), $args)),
+        };
 
         return new self(
             $this->command,

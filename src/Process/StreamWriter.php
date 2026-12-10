@@ -91,9 +91,10 @@ final class StreamWriter
      */
     public function writeLines(array | Sequence $lines): Result
     {
-        $sequence = $lines instanceof Sequence
-            ? $lines
-            : Sequence::of(...\array_map(static fn($l) => Str::from($l), $lines));
+        $sequence = match (true) {
+            $lines instanceof Sequence => $lines,
+            default => Sequence::of(...\array_map(static fn($l) => Str::from($l), $lines)),
+        };
 
         $totalWritten = 0;
 

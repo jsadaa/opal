@@ -80,8 +80,9 @@ final readonly class Json
     public static function validate(string | Str $json, int $flags = 0, int $depth = 512): Result
     {
         /** @psalm-suppress ImpureFunctionCall */
-        return \json_validate((string) $json, $depth, $flags)
-            ? Result::ok(Unit::new())
-            : Result::err(new JsonValidationError(\json_last_error_msg()));
+        return match (true) {
+            \json_validate((string) $json, $depth, $flags) => Result::ok(Unit::new()),
+            default => Result::err(new JsonValidationError(\json_last_error_msg())),
+        };
     }
 }

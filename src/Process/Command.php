@@ -173,9 +173,10 @@ final readonly class Command
      */
     public function run(): Result
     {
-        return $this->pipeline->isEmpty()
-            ? $this->runSingle()
-            : $this->runPipeline();
+        return match (true) {
+            $this->pipeline->isEmpty() => $this->runSingle(),
+            default => $this->runPipeline(),
+        };
     }
 
     /**
@@ -209,9 +210,10 @@ final readonly class Command
         return $this
             ->run()
             ->flatMap(
-                static fn(Output $output): Result => $output->isSuccess()
-                    ? Result::ok($output->stdout())
-                    : Result::err(new ProcessFailed($output)),
+                static fn(Output $output): Result => match (true) {
+                    $output->isSuccess() => Result::ok($output->stdout()),
+                    default => Result::err(new ProcessFailed($output)),
+                },
             );
     }
 

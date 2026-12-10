@@ -537,15 +537,17 @@ final class ResultTest extends TestCase
 
     public function testComplexMonadicChain(): void
     {
-        $parse = static fn(string $s): Result => \is_numeric($s)
-            ? Result::ok((int) $s)
-            : Result::err("not a number: {$s}");
+        $parse = static fn(string $s): Result => match (true) {
+            \is_numeric($s) => Result::ok((int) $s),
+            default => Result::err("not a number: {$s}"),
+        };
 
         $double = static fn(int $v): Result => Result::ok($v * 2);
 
-        $validate = static fn(int $v): Result => $v <= 100
-            ? Result::ok($v)
-            : Result::err("too large: {$v}");
+        $validate = static fn(int $v): Result => match (true) {
+            $v <= 100 => Result::ok($v),
+            default => Result::err("too large: {$v}"),
+        };
 
         $success = $parse('25')->flatMap($double)->flatMap($validate);
         $this->assertTrue($success->isOk());

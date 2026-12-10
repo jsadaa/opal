@@ -214,9 +214,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
      */
     public function get(int $index): Option
     {
-        return \array_key_exists($index, $this->collection)
-            ? Option::some($this->collection[$index])
-            : Option::none();
+        return match (true) {
+            \array_key_exists($index, $this->collection) => Option::some($this->collection[$index]),
+            default => Option::none(),
+        };
     }
 
     /**
@@ -415,9 +416,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     /** @return Option<T> */
     public function last(): Option
     {
-        return $this->collection === []
-            ? Option::none()
-            : Option::some($this->collection[\count($this->collection) - 1]);
+        return match (true) {
+            $this->collection === [] => Option::none(),
+            default => Option::some($this->collection[\count($this->collection) - 1]),
+        };
     }
 
     /**

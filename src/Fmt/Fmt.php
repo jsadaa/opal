@@ -77,9 +77,10 @@ final readonly class Fmt
     private static function argument(array $args, int | string $key): string
     {
         if (!\array_key_exists($key, $args)) {
-            throw new FormatError(\is_int($key)
-                ? \sprintf('Not enough positional arguments: placeholder at index %d has no matching argument', $key)
-                : \sprintf('No argument for the placeholder {%s}', $key));
+            throw new FormatError(match (true) {
+                \is_int($key) => \sprintf('Not enough positional arguments: placeholder at index %d has no matching argument', $key),
+                default => \sprintf('No argument for the placeholder {%s}', $key),
+            });
         }
 
         return self::tryResolveArg($args[$key]) ?? throw new FormatError(

@@ -33,9 +33,10 @@ final readonly class Directory
             return Result::err(new AlreadyExists(\sprintf('Directory already exists: %s', $pathObj->toString())));
         }
 
-        return @\mkdir($pathObj->toString(), 0777, false)
-            ? Result::ok(Unit::new())
-            : Result::err(new CreateFailed(\sprintf('Failed to create directory: %s', $pathObj->toString())));
+        return match (true) {
+            @\mkdir($pathObj->toString(), 0777, false) => Result::ok(Unit::new()),
+            default => Result::err(new CreateFailed(\sprintf('Failed to create directory: %s', $pathObj->toString()))),
+        };
     }
 
     /**
@@ -74,9 +75,8 @@ final readonly class Directory
                 return match (true) {
                     $entries === false => Result::err(new RemoveFailed(\sprintf('Failed to check directory contents: %s', $path))),
                     \count($entries) > 2 => Result::err(new DirectoryNotEmpty(\sprintf('Directory is not empty: %s', $path))),
-                    default => @\rmdir($path->toString())
-                        ? Result::ok(Unit::new())
-                        : Result::err(new RemoveFailed(\sprintf('Failed to remove directory: %s', $path))),
+                    @\rmdir($path->toString()) => Result::ok(Unit::new()),
+                    default => Result::err(new RemoveFailed(\sprintf('Failed to remove directory: %s', $path))),
                 };
             });
     }
@@ -91,9 +91,10 @@ final readonly class Directory
     {
         $path = Path::from($path);
 
-        return $path->isSymLink()
-            ? self::removeEntry($path->toString())
-            : self::directory($path)->flatMap(static fn(Path $path): Result => self::removeTree($path->toString()));
+        return match (true) {
+            $path->isSymLink() => self::removeEntry($path->toString()),
+            default => self::directory($path)->flatMap(static fn(Path $path): Result => self::removeTree($path->toString())),
+        };
     }
 
     /**
@@ -152,9 +153,10 @@ final readonly class Directory
     {
         $pathStr = (string) $path;
 
-        return @\chmod($pathStr, $permissions->mode())
-            ? Result::ok(Unit::new())
-            : Result::err(new PermissionDenied(\sprintf('Failed to set permissions %o on %s', $permissions->mode(), $pathStr)));
+        return match (true) {
+            @\chmod($pathStr, $permissions->mode()) => Result::ok(Unit::new()),
+            default => Result::err(new PermissionDenied(\sprintf('Failed to set permissions %o on %s', $permissions->mode(), $pathStr))),
+        };
     }
 
     /** @return Result<Path, DirectoryNotFound|InvalidFileType> */
@@ -218,9 +220,10 @@ final readonly class Directory
             $entryPath = $dir . '/' . $entry;
 
             // is_link() first: is_dir() follows links, and recursing through one would delete outside the tree.
-            $result = !\is_link($entryPath) && \is_dir($entryPath)
-                ? self::removeTree($entryPath)
-                : self::removeEntry($entryPath);
+            $result = match (true) {
+                !\is_link($entryPath) && \is_dir($entryPath) => self::removeTree($entryPath),
+                default => self::removeEntry($entryPath),
+            };
 
             if ($result->isErr()) {
                 return $result;
@@ -237,8 +240,9 @@ final readonly class Directory
     /** @return Result<Unit, RemoveFailed> */
     private static function removeEntry(string $path): Result
     {
-        return @\unlink($path)
-            ? Result::ok(Unit::new())
-            : Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path)));
+        return match (true) {
+            @\unlink($path) => Result::ok(Unit::new()),
+            default => Result::err(new RemoveFailed(\sprintf('Failed to remove file: %s', $path))),
+        };
     }
 }

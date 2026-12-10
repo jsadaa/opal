@@ -93,9 +93,10 @@ final readonly class Path
         /** @psalm-suppress ImpureFunctionCall */
         $canonicalPath = \realpath($this->path);
 
-        return $canonicalPath === false
-            ? Result::err(new InvalidPath(\sprintf("Failed to canonicalize path '%s'", $this->path)))
-            : Result::ok(new self($canonicalPath));
+        return match (true) {
+            $canonicalPath === false => Result::err(new InvalidPath(\sprintf("Failed to canonicalize path '%s'", $this->path))),
+            default => Result::ok(new self($canonicalPath)),
+        };
     }
 
     public function toString(): string
@@ -117,9 +118,10 @@ final readonly class Path
     {
         $parentPath = \dirname($this->path);
 
-        return $parentPath === '.' || $parentPath === $this->path
-            ? Option::none()
-            : Option::some(new self($parentPath));
+        return match (true) {
+            $parentPath === '.' || $parentPath === $this->path => Option::none(),
+            default => Option::some(new self($parentPath)),
+        };
     }
 
     /**
@@ -247,9 +249,10 @@ final readonly class Path
         $prefixParts = self::components($prefix);
         $sameRoot = \str_starts_with($this->path, '/') === \str_starts_with($prefix, '/');
 
-        return $sameRoot && \array_slice($selfParts, 0, \count($prefixParts)) === $prefixParts
-            ? \array_slice($selfParts, \count($prefixParts))
-            : null;
+        return match (true) {
+            $sameRoot && \array_slice($selfParts, 0, \count($prefixParts)) === $prefixParts => \array_slice($selfParts, \count($prefixParts)),
+            default => null,
+        };
     }
 
     /**

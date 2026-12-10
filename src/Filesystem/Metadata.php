@@ -50,9 +50,10 @@ final readonly class Metadata
             ));
         }
 
-        return Result::err(!\file_exists($pathStr) && !\is_link($pathStr)
-            ? new FileNotFound(\sprintf('Path does not exist: %s', $pathStr))
-            : new InvalidMetadata(\sprintf('Failed to read metadata for: %s', $pathStr)));
+        return Result::err(match (true) {
+            !\file_exists($pathStr) && !\is_link($pathStr) => new FileNotFound(\sprintf('Path does not exist: %s', $pathStr)),
+            default => new InvalidMetadata(\sprintf('Failed to read metadata for: %s', $pathStr)),
+        });
     }
 
     public function path(): Path

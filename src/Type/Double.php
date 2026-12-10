@@ -97,9 +97,10 @@ final readonly class Double implements \Stringable
     {
         $otherValue = $other instanceof self ? $other->value : (float) $other;
 
-        return $otherValue === 0.0
-            ? Result::err(new DivisionByZero())
-            : Result::ok(new self($this->value / $otherValue));
+        return match (true) {
+            $otherValue === 0.0 => Result::err(new DivisionByZero()),
+            default => Result::ok(new self($this->value / $otherValue)),
+        };
     }
 
     /** @param callable(float): float $mapper */
@@ -233,9 +234,10 @@ final readonly class Double implements \Stringable
             $base = $base->value;
         }
 
-        return $this->value <= 0 || $base <= 0 || $base === 1.0
-            ? self::nan()
-            : new self(\log($this->value, $base));
+        return match (true) {
+            $this->value <= 0 || $base <= 0 || $base === 1.0 => self::nan(),
+            default => new self(\log($this->value, $base)),
+        };
     }
 
     public function log2(): self

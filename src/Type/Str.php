@@ -179,9 +179,10 @@ final readonly class Str implements \Stringable
     public function truncate(int $length): self
     {
         // Returned as is when it fits: mb_substr() would rewrite invalid UTF-8.
-        return $length >= $this->size()
-            ? new self($this->value)
-            : new self(\mb_substr($this->value, 0, $length, self::UTF8));
+        return match (true) {
+            $length >= $this->size() => new self($this->value),
+            default => new self(\mb_substr($this->value, 0, $length, self::UTF8)),
+        };
     }
 
     /** Replaces every literal occurrence. Unchanged if $search is ''. */
@@ -399,18 +400,20 @@ final readonly class Str implements \Stringable
     {
         $prefix = $prefix instanceof self ? $prefix->toString() : $prefix;
 
-        return $prefix !== '' && $this->startsWith($prefix)
-            ? new self(\mb_substr($this->value, \mb_strlen($prefix, self::UTF8), null, self::UTF8))
-            : new self($this->value);
+        return match (true) {
+            $prefix !== '' && $this->startsWith($prefix) => new self(\mb_substr($this->value, \mb_strlen($prefix, self::UTF8), null, self::UTF8)),
+            default => new self($this->value),
+        };
     }
 
     public function stripSuffix(string | self $suffix): self
     {
         $suffix = $suffix instanceof self ? $suffix->toString() : $suffix;
 
-        return $suffix !== '' && $this->endsWith($suffix)
-            ? new self(\mb_substr($this->value, 0, \mb_strlen($this->value, self::UTF8) - \mb_strlen($suffix, self::UTF8), self::UTF8))
-            : new self($this->value);
+        return match (true) {
+            $suffix !== '' && $this->endsWith($suffix) => new self(\mb_substr($this->value, 0, \mb_strlen($this->value, self::UTF8) - \mb_strlen($suffix, self::UTF8), self::UTF8)),
+            default => new self($this->value),
+        };
     }
 
     /** True for ''. */
@@ -553,14 +556,15 @@ final readonly class Str implements \Stringable
         // Compared as strings: the value may not fit in an int, and numeric strings compare as floats.
         $tooLarge = \strlen($digits) > \strlen($limit) || (\strlen($digits) === \strlen($limit) && \strcmp($digits, $limit) > 0);
 
-        return $tooLarge
-            ? Result::err(new ParseError(\sprintf(
+        return match (true) {
+            $tooLarge => Result::err(new ParseError(\sprintf(
                 'Number "%s" is too large for PHP\'s integer type. Max value: %s, Min value: %s',
                 $this->value,
                 \PHP_INT_MAX,
                 \PHP_INT_MIN,
-            )))
-            : Result::ok((int) ($sign . $digits));
+            ))),
+            default => Result::ok((int) ($sign . $digits)),
+        };
     }
 
     /**
@@ -700,9 +704,10 @@ final readonly class Str implements \Stringable
 
         $normalized = \normalizer_normalize($this->value, $formConstant);
 
-        return $normalized === false
-            ? Result::err(new NormalizationError('Unicode normalization failed'))
-            : Result::ok(new self($normalized));
+        return match (true) {
+            $normalized === false => Result::err(new NormalizationError('Unicode normalization failed')),
+            default => Result::ok(new self($normalized)),
+        };
     }
 
     public function isValidUtf8(): bool
@@ -747,9 +752,10 @@ final readonly class Str implements \Stringable
      */
     public function getRange(int $start, int $length): Option
     {
-        return $start >= $this->size()
-            ? Option::none()
-            : Option::some(new self(\mb_substr($this->value, $start, $length, self::UTF8)));
+        return match (true) {
+            $start >= $this->size() => Option::none(),
+            default => Option::some(new self(\mb_substr($this->value, $start, $length, self::UTF8))),
+        };
     }
 
     /**
@@ -963,9 +969,10 @@ final readonly class Str implements \Stringable
 
         // mbstring would write '?' for an invalid sequence, ICU writes U+FFFD.
         /** @var string $utf32 */
-        $utf32 = self::isUtf8($this->value)
-            ? \mb_convert_encoding($this->value, 'UTF-32BE', self::UTF8)
-            : \UConverter::transcode($this->value, 'UTF-32BE', self::UTF8);
+        $utf32 = match (true) {
+            self::isUtf8($this->value) => \mb_convert_encoding($this->value, 'UTF-32BE', self::UTF8),
+            default => \UConverter::transcode($this->value, 'UTF-32BE', self::UTF8),
+        };
 
         /** @var array<int, int> */
         return \unpack('N*', $utf32);

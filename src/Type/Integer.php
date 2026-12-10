@@ -50,9 +50,10 @@ final readonly class Integer implements \Stringable
      */
     public function abs(): Result
     {
-        return $this->value === \PHP_INT_MIN
-            ? Result::err(new IntegerOverflow())
-            : Result::ok(new self(\abs($this->value)));
+        return match (true) {
+            $this->value === \PHP_INT_MIN => Result::err(new IntegerOverflow()),
+            default => Result::ok(new self(\abs($this->value))),
+        };
     }
 
     /**
@@ -68,9 +69,10 @@ final readonly class Integer implements \Stringable
 
         $diff = $this->value - $other;
 
-        return \is_float($diff) || $diff === \PHP_INT_MIN
-            ? Result::err(new IntegerOverflow())
-            : Result::ok(new self(\abs($diff)));
+        return match (true) {
+            \is_float($diff) || $diff === \PHP_INT_MIN => Result::err(new IntegerOverflow()),
+            default => Result::ok(new self(\abs($diff))),
+        };
     }
 
     /** @return Result<self, NegativeExponent|IntegerOverflow> */
@@ -144,9 +146,10 @@ final readonly class Integer implements \Stringable
             return Result::err(new DivisionByZero());
         }
 
-        return self::overflowsOnDivision($this->value, $other)
-            ? Result::ok(new self(\PHP_INT_MIN))
-            : Result::ok(new self(\intdiv($this->value, $other)));
+        return match (true) {
+            self::overflowsOnDivision($this->value, $other) => Result::ok(new self(\PHP_INT_MIN)),
+            default => Result::ok(new self(\intdiv($this->value, $other))),
+        };
     }
 
     /**
@@ -250,9 +253,10 @@ final readonly class Integer implements \Stringable
             return Result::err(new DivisionByZero());
         }
 
-        return self::overflowsOnDivision($this->value, $other)
-            ? Result::err(new IntegerOverflow())
-            : Result::ok(new self(\intdiv($this->value, $other)));
+        return match (true) {
+            self::overflowsOnDivision($this->value, $other) => Result::err(new IntegerOverflow()),
+            default => Result::ok(new self(\intdiv($this->value, $other))),
+        };
     }
 
     public function saturatingAdd(int | self $other): self
@@ -327,9 +331,10 @@ final readonly class Integer implements \Stringable
             return Result::err(new DivisionByZero());
         }
 
-        return self::overflowsOnDivision($this->value, $other)
-            ? Result::ok(new self(\PHP_INT_MAX))
-            : Result::ok(new self(\intdiv($this->value, $other)));
+        return match (true) {
+            self::overflowsOnDivision($this->value, $other) => Result::ok(new self(\PHP_INT_MAX)),
+            default => Result::ok(new self(\intdiv($this->value, $other))),
+        };
     }
 
     /**
@@ -366,9 +371,10 @@ final readonly class Integer implements \Stringable
      */
     public function log2(): Result
     {
-        return $this->value <= 0
-            ? Result::err(new InvalidLogarithmInput())
-            : Result::ok(new self(self::integerLog($this->value, 2)));
+        return match (true) {
+            $this->value <= 0 => Result::err(new InvalidLogarithmInput()),
+            default => Result::ok(new self(self::integerLog($this->value, 2))),
+        };
     }
 
     /**
@@ -378,9 +384,10 @@ final readonly class Integer implements \Stringable
      */
     public function log10(): Result
     {
-        return $this->value <= 0
-            ? Result::err(new InvalidLogarithmInput())
-            : Result::ok(new self(self::integerLog($this->value, 10)));
+        return match (true) {
+            $this->value <= 0 => Result::err(new InvalidLogarithmInput()),
+            default => Result::ok(new self(self::integerLog($this->value, 10))),
+        };
     }
 
     /**
@@ -598,9 +605,10 @@ final readonly class Integer implements \Stringable
 
         // PHP promotes an overflowing sum to float. Shifting both operands by 2^63 keeps the sum in range
         // and yields the two's complement result directly.
-        return $a > 0
-            ? ($a + \PHP_INT_MIN) + ($b + \PHP_INT_MIN)
-            : ($a - \PHP_INT_MIN) + ($b - \PHP_INT_MIN);
+        return match (true) {
+            $a > 0 => ($a + \PHP_INT_MIN) + ($b + \PHP_INT_MIN),
+            default => ($a - \PHP_INT_MIN) + ($b - \PHP_INT_MIN),
+        };
     }
 
     /** @psalm-pure */
@@ -613,9 +621,10 @@ final readonly class Integer implements \Stringable
         }
 
         // Same shift as wrappingAdd(), in the direction that keeps each step in range.
-        return $a >= 0
-            ? ($a + \PHP_INT_MIN) - ($b - \PHP_INT_MIN)
-            : ($a - \PHP_INT_MIN) - ($b + \PHP_INT_MIN);
+        return match (true) {
+            $a >= 0 => ($a + \PHP_INT_MIN) - ($b - \PHP_INT_MIN),
+            default => ($a - \PHP_INT_MIN) - ($b + \PHP_INT_MIN),
+        };
     }
 
     /**

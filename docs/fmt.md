@@ -7,7 +7,7 @@
 | `Fmt::str(string $template, mixed ...$args)`    | `Str`                      | Throws `FormatError`.                                              |
 | `Fmt::tryStr(string $template, mixed ...$args)` | `Result<Str, FormatError>` | For templates that come from outside the code, such as user input. |
 
-`str()` throws because a wrong literal template is a bug in the calling code, not a runtime condition: [design.md](./design.md#throw-or-return-a-result) explains the rule.
+`str()` throws because a wrong literal template is a bug in the calling code, not a runtime condition: [the design notes](./design.md#throw-or-return-a-result) explain the rule.
 
 ## Template
 

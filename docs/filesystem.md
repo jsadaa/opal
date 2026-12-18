@@ -2,7 +2,7 @@
 
 Files, directories, links and metadata, on Unix only. Every operation that can fail returns a `Result`, every path argument accepts `string` or [`Path`](./path.md), and the errors live in `Opal\Filesystem\Exception`.
 
-`File` wraps an open OS handle and is mutable, like `Process`; [design.md](./design.md#the-exception-mutable-handles-for-os-resources) explains why. `Directory` and `Link` only have static methods. `Metadata`, `Permissions` and `FileTimes` are immutable values.
+`File` wraps an open OS handle and is mutable, like `Process`; [the design notes](./design.md#the-exception-mutable-handles-for-os-resources) explain why. `Directory` and `Link` only have static methods. `Metadata`, `Permissions` and `FileTimes` are immutable values.
 
 ## File
 

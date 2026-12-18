@@ -94,35 +94,35 @@ $users->size(); // unchanged
 
 ## Types
 
-| Type           | Purpose                                             | Docs                              |
-| -------------- | --------------------------------------------------- | --------------------------------- |
-| `Option<T>`    | A value or nothing: `Some(value)` or `None`         | [option.md](./docs/option.md)     |
-| `Result<T, E>` | A success or a failure: `Ok(value)` or `Err(error)` | [result.md](./docs/result.md)     |
-| `Sequence<T>`  | Ordered list                                        | [sequence.md](./docs/sequence.md) |
-| `Map<K, V>`    | Key-value collection with O(1) lookups              | [map.md](./docs/map.md)           |
-| `Set<T>`       | Unique values, set operations                       | [set.md](./docs/set.md)           |
-| `Iter<T>`      | Lazy sequence, run on demand                        | [iter.md](./docs/iter.md)         |
-| `Pair<A, B>`   | Two values                                          | [pair.md](./docs/pair.md)         |
-| `Str`          | UTF-8 string                                        | [str.md](./docs/str.md)           |
-| `Char`         | One Unicode code point                              | [char.md](./docs/char.md)         |
-| `Integer`      | Checked, saturating and wrapping arithmetic, opt-in | [integer.md](./docs/integer.md)   |
-| `Double`       | Float with math functions, opt-in                   | [double.md](./docs/double.md)     |
-| `Unit`         | No meaningful value, like Rust's `()`               |                                   |
+| Type                                | Purpose                                             |
+| ----------------------------------- | --------------------------------------------------- |
+| [`Option<T>`](./docs/option.md)     | A value or nothing: `Some(value)` or `None`         |
+| [`Result<T, E>`](./docs/result.md)  | A success or a failure: `Ok(value)` or `Err(error)` |
+| [`Sequence<T>`](./docs/sequence.md) | Ordered list                                        |
+| [`Map<K, V>`](./docs/map.md)        | Key-value collection with O(1) lookups              |
+| [`Set<T>`](./docs/set.md)           | Unique values, set operations                       |
+| [`Iter<T>`](./docs/iter.md)         | Lazy sequence, run on demand                        |
+| [`Pair<A, B>`](./docs/pair.md)      | Two values                                          |
+| [`Str`](./docs/str.md)              | UTF-8 string                                        |
+| [`Char`](./docs/char.md)            | One Unicode code point                              |
+| [`Integer`](./docs/integer.md)      | Checked, saturating and wrapping arithmetic, opt-in |
+| [`Double`](./docs/double.md)        | Float with math functions, opt-in                   |
+| `Unit`                              | No meaningful value, like Rust's `()`               |
 
 ## Modules
 
-| Module     | Purpose                                                        | Docs                                                             |
-| ---------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Filesystem | `File`, `Directory`, `Link`, `Path`, `Metadata`, `Permissions` | [filesystem.md](./docs/filesystem.md), [path.md](./docs/path.md) |
-| Process    | Commands, pipelines, interactive processes                     | [process.md](./docs/process.md)                                  |
-| Fmt        | Rust-style `{}` formatting                                     | [fmt.md](./docs/fmt.md)                                          |
-| IO         | stdin, stdout, stderr                                          | [io.md](./docs/io.md)                                            |
-| Json       | Encoding, decoding, validation                                 | [json.md](./docs/json.md)                                        |
-| Time       | `SystemTime`, `Instant`, with PHP's native `Time\Duration`     | [time.md](./docs/time.md)                                        |
+| Module                             | Purpose                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| [Filesystem](./docs/filesystem.md) | `File`, `Directory`, `Link`, [`Path`](./docs/path.md), `Metadata`, `Permissions` |
+| [Process](./docs/process.md)       | Commands, pipelines, interactive processes                                       |
+| [Fmt](./docs/fmt.md)               | Rust-style `{}` formatting                                                       |
+| [IO](./docs/io.md)                 | stdin, stdout, stderr                                                            |
+| [Json](./docs/json.md)             | Encoding, decoding, validation                                                   |
+| [Time](./docs/time.md)             | `SystemTime`, `Instant`, with PHP's native `Time\Duration`                       |
 
 ## Design
 
-Four choices, explained in [design.md](./docs/design.md):
+Four choices, explained in [the design notes](./docs/design.md):
 
 - **Types are checked by Psalm**, at level 1, not at runtime.
 - **Values are immutable**: every operation returns a new instance, like `DateTimeImmutable`.

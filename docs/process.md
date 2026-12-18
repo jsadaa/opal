@@ -58,7 +58,7 @@ In a pipeline, the stderr of every stage but the last goes to the stderr of the 
 
 ## Process
 
-A running or finished program. Call `close()` when you are done, usually in a `finally`: there is no destructor to do it, because `proc_close()` blocks until the program ends ([design.md](./design.md#the-exception-mutable-handles-for-os-resources)).
+A running or finished program. Call `close()` when you are done, usually in a `finally`: there is no destructor to do it, because `proc_close()` blocks until the program ends (see [the design notes](./design.md#the-exception-mutable-handles-for-os-resources)).
 
 | Method                            | Returns                                             | Notes                                                                                                                                                         |
 | --------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

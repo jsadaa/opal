@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace Opal\Collection;
 
+use Opal\Option\Option;
+
 /**
  * Lazy sequence of elements of one type, checked by Psalm only. Each terminal operation runs it again from its source.
  *
@@ -67,6 +69,101 @@ final readonly class Iter implements \IteratorAggregate
     public static function fromGenerator(callable $factory): self
     {
         return new self(static fn(): iterable => $factory());
+    }
+
+    /**
+     * @template U
+     * @param callable(T): U $mapper
+     * @return self<U>
+     */
+    public function map(callable $mapper): self
+    {
+        return new self(function() use ($mapper): \Generator {
+            foreach (($this->source)() as $value) {
+                yield $mapper($value);
+            }
+        });
+    }
+
+    /**
+     * @param callable(T): bool $predicate
+     * @return self<T>
+     */
+    public function filter(callable $predicate): self
+    {
+        return new self(function() use ($predicate): \Generator {
+            foreach (($this->source)() as $value) {
+                if ($predicate($value)) {
+                    yield $value;
+                }
+            }
+        });
+    }
+
+    /**
+     * @template U
+     * @param callable(T): Option<U> $mapper
+     * @return self<U>
+     */
+    public function filterMap(callable $mapper): self
+    {
+        return new self(function() use ($mapper): \Generator {
+            foreach (($this->source)() as $value) {
+                $mapped = $mapper($value);
+
+                if ($mapped->isSome()) {
+                    yield $mapped->unwrap();
+                }
+            }
+        });
+    }
+
+    /**
+     * @template U
+     * @param callable(T): iterable<U> $mapper
+     * @return self<U>
+     */
+    public function flatMap(callable $mapper): self
+    {
+        return new self(function() use ($mapper): \Generator {
+            foreach (($this->source)() as $value) {
+                yield from $mapper($value);
+            }
+        });
+    }
+
+    /**
+     * Flattens one level of nesting.
+     *
+     * @template U
+     * @psalm-if-this-is Iter<iterable<U>>
+     * @return self<U>
+     */
+    public function flatten(): self
+    {
+        return new self(function(): \Generator {
+            /** @var iterable<U> $inner */
+            foreach (($this->source)() as $inner) {
+                yield from $inner;
+            }
+        });
+    }
+
+    /**
+     * Calls $callback as each element goes through, at each run.
+     *
+     * @param callable(T): void $callback
+     * @return self<T>
+     */
+    public function inspect(callable $callback): self
+    {
+        return new self(function() use ($callback): \Generator {
+            foreach (($this->source)() as $value) {
+                $callback($value);
+
+                yield $value;
+            }
+        });
     }
 
     /** @return Sequence<T> */

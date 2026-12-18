@@ -29,6 +29,7 @@ Keys can be scalars, arrays or objects. Scalar and array keys compare by value, 
 | `keys()`                                 | `Set<K>`             |                                                               |
 | `values()`                               | `Sequence<V>`        |                                                               |
 | `toArray()`                              | `array<array{K, V}>` | List of `[key, value]` pairs.                                 |
+| `toIter()`                               | `Iter<Pair<K, V>>`   |                                                               |
 
 ## Change and transform
 

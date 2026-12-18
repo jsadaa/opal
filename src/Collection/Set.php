@@ -332,6 +332,12 @@ final readonly class Set implements \Countable, \IteratorAggregate
         return Sequence::fromArray($this->toArray());
     }
 
+    /** @return Iter<T> */
+    public function toIter(): Iter
+    {
+        return Iter::fromGenerator($this->getIterator(...));
+    }
+
     /**
      * @template A
      * @param array<A> $array

@@ -40,7 +40,7 @@ The question to ask: can the caller expect this failure and recover at runtime? 
 
 - [`Str`](./str.md) is the main wrapper: Opal uses it for all the text it returns, for UTF-8 safety and chainable operations. Its `size()` and `byteSize()` return a native `int`.
 - [`Integer`](./integer.md) and [`Double`](./double.md) are opt-in math toolboxes for checked arithmetic, logarithms, trigonometry or bit operations. No module forces them on you.
-- Module APIs ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) take and return a native `int` or `float` for sizes, counts, positions, timestamps and PIDs: no module takes or returns an `Integer` or a `Double`.
+- Module APIs ([`Sequence`](./sequence.md), [`Map`](./map.md), [`Set`](./set.md), [`Iter`](./iter.md), [`SystemTime`](./time.md), [`File`](./filesystem.md), `Metadata`, `Permissions`, `Process`) take and return a native `int` or `float` for sizes, counts, positions, timestamps and PIDs: no module takes or returns an `Integer` or a `Double`.
 - To cross over: `Integer::from($n)` in, `toInt()` out. `Str::parseInt()` and `Str::parseFloat()` return native values; map them with `Integer::from(...)` or `Double::from(...)` when you need the toolbox.
 
 ```php
@@ -109,7 +109,7 @@ PHP objects are mutable and shared by handle: any code holding one can change it
 
 Where a mutable API changes a value in place, Opal returns a new one: `$seq->add($item)` gives a new Sequence, `$s1->append($s2)` a new Str.
 
-The price is extra copies: keep it in mind for hot paths over large collections.
+The price is extra copies: keep it in mind for hot paths over large collections. For those, [`Iter`](./iter.md) chains the steps lazily, one element at a time, without intermediate copies.
 
 ## The exception: mutable handles for OS resources
 

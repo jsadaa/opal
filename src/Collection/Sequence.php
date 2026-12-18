@@ -649,4 +649,10 @@ final readonly class Sequence implements \Countable, \IteratorAggregate
     {
         return Set::fromArray($this->collection);
     }
+
+    /** @return Iter<T> */
+    public function toIter(): Iter
+    {
+        return Iter::fromArray($this->collection);
+    }
 }

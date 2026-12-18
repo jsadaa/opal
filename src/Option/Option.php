@@ -10,7 +10,7 @@ use Opal\Result\Result;
 /**
  * Some(value) or None.
  *
- * @template T
+ * @template-covariant T
  * @psalm-immutable
  */
 final readonly class Option
@@ -142,12 +142,12 @@ final readonly class Option
     }
 
     /**
-     * @template U
-     * @return self<U>
+     * @return self<never>
      * @psalm-pure
      */
     public static function none(): self
     {
+        /** @var self<never> */
         return new self(None::new());
     }
 

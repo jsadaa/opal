@@ -102,6 +102,7 @@ $users->size(); // unchanged
 | `Sequence<T>`  | Ordered list                                        | [sequence.md](./docs/sequence.md) |
 | `Map<K, V>`    | Key-value collection with O(1) lookups              | [map.md](./docs/map.md)           |
 | `Set<T>`       | Unique values, set operations                       | [set.md](./docs/set.md)           |
+| `Iter<T>`      | Lazy sequence, run on demand                        | [iter.md](./docs/iter.md)         |
 | `Pair<A, B>`   | Two values                                          | [pair.md](./docs/pair.md)         |
 | `Str`          | UTF-8 string                                        | [str.md](./docs/str.md)           |
 | `Char`         | One Unicode code point                              | [char.md](./docs/char.md)         |

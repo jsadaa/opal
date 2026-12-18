@@ -9,6 +9,8 @@ use PHPUnit\Framework\TestCase;
 
 final class IterSlicingTest extends TestCase
 {
+    use NaturalsTrait;
+
     public function testTake(): void
     {
         $iter = Iter::of(1, 2, 3, 4)->take(2);
@@ -80,16 +82,5 @@ final class IterSlicingTest extends TestCase
         $iter = Iter::of(1, 2, 5, 1)->skipWhile(static fn(int $n): bool => $n < 3);
 
         $this->assertSame([5, 1], $iter->collect()->toArray());
-    }
-
-    /** @return Iter<int> */
-    private function naturals(int &$pulled): Iter
-    {
-        return Iter::fromGenerator(static function() use (&$pulled): \Generator {
-            for ($n = 1;; $n++) {
-                $pulled++;
-                yield $n;
-            }
-        });
     }
 }

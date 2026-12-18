@@ -11,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 final class IterCombinationTest extends TestCase
 {
+    use NaturalsTrait;
+
     public function testChunk(): void
     {
         $iter = Iter::of(1, 2, 3, 4, 5)->chunk(2);
@@ -112,16 +114,5 @@ final class IterCombinationTest extends TestCase
             ->collect();
 
         return $arrays->toArray();
-    }
-
-    /** @return Iter<int> */
-    private function naturals(int &$pulled): Iter
-    {
-        return Iter::fromGenerator(static function() use (&$pulled): \Generator {
-            for ($n = 1;; $n++) {
-                $pulled++;
-                yield $n;
-            }
-        });
     }
 }

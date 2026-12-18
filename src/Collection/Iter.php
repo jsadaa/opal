@@ -324,6 +324,143 @@ final readonly class Iter implements \IteratorAggregate
     }
 
     /**
+     * @template U
+     * @param callable(U, T): U $reducer
+     * @param U $initial
+     * @return U
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function fold(callable $reducer, mixed $initial): mixed
+    {
+        $carry = $initial;
+
+        foreach (($this->source)() as $value) {
+            $carry = $reducer($carry, $value);
+        }
+
+        return $carry;
+    }
+
+    /**
+     * @param callable(T): void $callback
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function forEach(callable $callback): void
+    {
+        foreach (($this->source)() as $value) {
+            $callback($value);
+        }
+    }
+
+    /**
+     * @param callable(T): bool $predicate
+     * @return Option<T>
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function find(callable $predicate): Option
+    {
+        foreach (($this->source)() as $value) {
+            if ($predicate($value)) {
+                return Option::some($value);
+            }
+        }
+
+        return Option::none();
+    }
+
+    /**
+     * @template U
+     * @param callable(T): Option<U> $mapper
+     * @return Option<U>
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function findMap(callable $mapper): Option
+    {
+        foreach (($this->source)() as $value) {
+            $mapped = $mapper($value);
+
+            if ($mapped->isSome()) {
+                return $mapped;
+            }
+        }
+
+        return Option::none();
+    }
+
+    /**
+     * @param callable(T): bool $predicate
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function any(callable $predicate): bool
+    {
+        foreach (($this->source)() as $value) {
+            if ($predicate($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param callable(T): bool $predicate
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function all(callable $predicate): bool
+    {
+        foreach (($this->source)() as $value) {
+            if (!$predicate($value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return Option<T>
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function first(): Option
+    {
+        foreach (($this->source)() as $value) {
+            return Option::some($value);
+        }
+
+        return Option::none();
+    }
+
+    /**
+     * Runs the whole Iter: never returns on an infinite one.
+     *
+     * @return Option<T>
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function last(): Option
+    {
+        $found = false;
+        $last = null;
+
+        foreach (($this->source)() as $value) {
+            $found = true;
+            $last = $value;
+        }
+
+        /** @var Option<T> */
+        return $found ? Option::some($last) : Option::none();
+    }
+
+    /**
+     * Runs the whole Iter: never returns on an infinite one.
+     *
+     * @psalm-suppress ImpureFunctionCall
+     */
+    public function count(): int
+    {
+        return \iterator_count(($this->source)());
+    }
+
+    /**
      * @return \Generator<int, T>
      * @psalm-suppress ImpureMethodCall
      */

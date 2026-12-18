@@ -2,6 +2,7 @@
 
 **A small standard library for PHP: Option, Result, immutable collections and lazy iterators, with Result-based wrappers for files, processes and I/O.**
 
+[![Docs](https://img.shields.io/badge/docs-online-1f7f8c.svg)](https://jsadaa.github.io/opal-php/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PHP 8.6+](https://img.shields.io/badge/PHP-8.6%2B-8892BF.svg)](https://www.php.net/)
 [![Psalm Level 1](https://img.shields.io/badge/Psalm-Level%201-brightgreen.svg)](https://psalm.dev/)

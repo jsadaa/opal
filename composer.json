@@ -26,9 +26,10 @@
         "utilities",
         "core"
     ],
-    "homepage": "https://github.com/jsadaa/opal-std",
+    "homepage": "https://jsadaa.github.io/opal-php/",
     "license": "MIT",
     "support": {
+        "docs": "https://jsadaa.github.io/opal-php/",
         "issues": "https://github.com/jsadaa/opal-std/issues",
         "source": "https://github.com/jsadaa/opal-std"
     },

@@ -8,11 +8,11 @@ Prefer `match()`, `unwrapOr()` or `unwrapOrElse()` to `unwrap()`. Keep `unwrap()
 
 ## Create
 
-| Method                    | Returns     | Notes                         |
-| ------------------------- | ----------- | ----------------------------- |
-| `Option::some(T $value)`  | `Option<T>` |                               |
-| `Option::none()`          | `Option<T>` |                               |
-| `Option::from(?T $value)` | `Option<T>` | `None` if `$value` is `null`. |
+| Method                    | Returns         | Notes                         |
+| ------------------------- | --------------- | ----------------------------- |
+| `Option::some(T $value)`  | `Option<T>`     |                               |
+| `Option::none()`          | `Option<never>` |                               |
+| `Option::from(?T $value)` | `Option<T>`     | `None` if `$value` is `null`. |
 
 ## Check and extract
 

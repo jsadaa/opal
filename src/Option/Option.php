@@ -142,12 +142,12 @@ final readonly class Option
     }
 
     /**
-     * @template U
-     * @return self<U>
+     * @return self<never>
      * @psalm-pure
      */
     public static function none(): self
     {
+        /** @var self<never> */
         return new self(None::new());
     }
 

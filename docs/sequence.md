@@ -30,6 +30,7 @@ The element type is checked by Psalm only, not at runtime: keep a Sequence to on
 | `forEach(callable(T): void)` | `void` | For side effects. |
 | `toArray()` | `array<int, T>` | |
 | `toSet()` | `Set<T>` | Drops duplicates. |
+| `toIter()` | `Iter<T>` | |
 
 ## Transform
 

@@ -28,6 +28,7 @@ Values compare like [`Map`](./map.md) keys: scalars and arrays by value, objects
 | `forEach(callable(T): void)`          | `void`        | For side effects.                     |
 | `toArray()`                           | `array<T>`    |                                       |
 | `toSequence()`                        | `Sequence<T>` |                                       |
+| `toIter()`                            | `Iter<T>`     |                                       |
 
 ## Change and combine
 

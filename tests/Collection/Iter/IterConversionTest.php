@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Tests\Collection\Iter;
 
 use Opal\Collection\Iter;
+use Opal\Collection\Pair;
 use Opal\Result\Result;
 use PHPUnit\Framework\TestCase;
 
@@ -74,5 +75,19 @@ final class IterConversionTest extends TestCase
         $result = Iter::new()->tryCollect();
 
         $this->assertSame([], $result->unwrap()->toArray());
+    }
+
+    public function testCollectSet(): void
+    {
+        $set = Iter::of(1, 2, 1, 3)->collectSet();
+
+        $this->assertSame([1, 2, 3], $set->toArray());
+    }
+
+    public function testCollectMapKeepsTheLastValueOfAKey(): void
+    {
+        $map = Iter::of(Pair::of('a', 1), Pair::of('b', 2), Pair::of('a', 3))->collectMap();
+
+        $this->assertSame([['a', 3], ['b', 2]], $map->toArray());
     }
 }

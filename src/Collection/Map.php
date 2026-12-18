@@ -370,4 +370,16 @@ final readonly class Map implements \Countable, \IteratorAggregate
     {
         return \array_values($this->entries);
     }
+
+    /** @return Iter<Pair<K, V>> */
+    public function toIter(): Iter
+    {
+        $entries = $this->entries;
+
+        return Iter::fromGenerator(static function() use ($entries): \Generator {
+            foreach ($entries as [$key, $value]) {
+                yield Pair::of($key, $value);
+            }
+        });
+    }
 }

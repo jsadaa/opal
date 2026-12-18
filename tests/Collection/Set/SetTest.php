@@ -225,4 +225,11 @@ class SetTest extends TestCase
 
         $this->assertSame([3, 1, 2, 0], $set->toArray());
     }
+
+    public function testToIter(): void
+    {
+        $iter = Set::of(3, 1, 2)->toIter();
+
+        $this->assertSame([3, 1, 2], $iter->collect()->toArray());
+    }
 }

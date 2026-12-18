@@ -78,4 +78,11 @@ final class SequenceConversionTest extends TestCase
         $set = Sequence::new()->toSet();
         $this->assertTrue($set->isEmpty());
     }
+
+    public function testToIter(): void
+    {
+        $iter = Sequence::of(1, 2, 3)->toIter();
+
+        $this->assertSame([1, 2, 3], $iter->collect()->toArray());
+    }
 }

@@ -386,6 +386,32 @@ final readonly class Iter implements \IteratorAggregate
         return Sequence::fromArray(\iterator_to_array(($this->source)(), false));
     }
 
+    /** @return Set<T> */
+    public function collectSet(): Set
+    {
+        /** @psalm-suppress ImpureFunctionCall */
+        return Set::fromArray(\iterator_to_array(($this->source)(), false));
+    }
+
+    /**
+     * A later pair replaces an earlier one with the same key.
+     *
+     * @template K
+     * @template V
+     * @psalm-if-this-is Iter<Pair<K, V>>
+     * @return Map<K, V>
+     */
+    public function collectMap(): Map
+    {
+        /**
+         * @var list<Pair<K, V>> $pairs
+         * @psalm-suppress ImpureFunctionCall
+         */
+        $pairs = \iterator_to_array(($this->source)(), false);
+
+        return Map::fromPairs(...$pairs);
+    }
+
     /**
      * Stops pulling from the source at the first Err.
      *

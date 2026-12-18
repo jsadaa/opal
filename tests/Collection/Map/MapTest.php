@@ -439,4 +439,15 @@ class MapTest extends TestCase
         $this->assertSame(1, $map->size());
         $this->assertSame('negative zero', $map->get(0.0)->unwrap());
     }
+
+    public function testToIter(): void
+    {
+        $map = Map::of('a', 1)->add('b', 2);
+        $pairs = $map
+            ->toIter()
+            ->map(static fn(Pair $pair): array => [$pair->first(), $pair->second()])
+            ->collect();
+
+        $this->assertSame([['a', 1], ['b', 2]], $pairs->toArray());
+    }
 }

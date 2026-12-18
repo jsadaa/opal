@@ -1,6 +1,6 @@
 {
     "name": "opal/std",
-    "description": "Option, Result, immutable collections and Result-based wrappers for PHP's filesystem, process and I/O functions.",
+    "description": "A small standard library for PHP: Option, Result, immutable collections and lazy iterators, with Result-based wrappers for files, processes and I/O.",
     "type": "library",
     "keywords": [
         "types",

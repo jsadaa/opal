@@ -1,6 +1,6 @@
 # Opal
 
-**Option, Result, immutable collections and Result-based wrappers for PHP's filesystem, process and I/O functions.**
+**A small standard library for PHP: Option, Result, immutable collections and lazy iterators, with Result-based wrappers for files, processes and I/O.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PHP 8.6+](https://img.shields.io/badge/PHP-8.6%2B-8892BF.svg)](https://www.php.net/)

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Opal\Collection;
 
 use Opal\Option\Option;
+use Opal\Result\Result;
 
 /**
  * Lazy sequence of elements of one type, checked by Psalm only. Each terminal operation runs it again from its source.
@@ -321,6 +322,31 @@ final readonly class Iter implements \IteratorAggregate
     {
         /** @psalm-suppress ImpureFunctionCall */
         return Sequence::fromArray(\iterator_to_array(($this->source)(), false));
+    }
+
+    /**
+     * Stops pulling from the source at the first Err.
+     *
+     * @template U
+     * @template E
+     * @psalm-if-this-is Iter<Result<U, E>>
+     * @return Result<Sequence<U>, E>
+     * @psalm-suppress ImpureFunctionCall, ImpureMethodCall
+     */
+    public function tryCollect(): Result
+    {
+        $values = [];
+
+        foreach (($this->source)() as $result) {
+            /** @var Result<U, E> $result */
+            if ($result->isErr()) {
+                return Result::err($result->unwrapErr());
+            }
+
+            $values[] = $result->unwrap();
+        }
+
+        return Result::ok(Sequence::fromArray($values));
     }
 
     /**

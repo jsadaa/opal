@@ -166,6 +166,94 @@ final readonly class Iter implements \IteratorAggregate
         });
     }
 
+    /**
+     * Pulls at most $count elements from the source.
+     *
+     * @param int<0, max> $count
+     * @return self<T>
+     */
+    public function take(int $count): self
+    {
+        return new self(function() use ($count): \Generator {
+            if ($count === 0) {
+                return;
+            }
+
+            $taken = 0;
+
+            foreach (($this->source)() as $value) {
+                yield $value;
+
+                $taken++;
+
+                if ($taken === $count) {
+                    return;
+                }
+            }
+        });
+    }
+
+    /**
+     * @param int<0, max> $count
+     * @return self<T>
+     */
+    public function skip(int $count): self
+    {
+        return new self(function() use ($count): \Generator {
+            $skipped = 0;
+
+            foreach (($this->source)() as $value) {
+                if ($skipped < $count) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                yield $value;
+            }
+        });
+    }
+
+    /**
+     * Stops pulling from the source at the first element that fails $predicate.
+     *
+     * @param callable(T): bool $predicate
+     * @return self<T>
+     */
+    public function takeWhile(callable $predicate): self
+    {
+        return new self(function() use ($predicate): \Generator {
+            foreach (($this->source)() as $value) {
+                if (!$predicate($value)) {
+                    return;
+                }
+
+                yield $value;
+            }
+        });
+    }
+
+    /**
+     * @param callable(T): bool $predicate
+     * @return self<T>
+     */
+    public function skipWhile(callable $predicate): self
+    {
+        return new self(function() use ($predicate): \Generator {
+            $skipping = true;
+
+            foreach (($this->source)() as $value) {
+                if ($skipping && $predicate($value)) {
+                    continue;
+                }
+
+                $skipping = false;
+
+                yield $value;
+            }
+        });
+    }
+
     /** @return Sequence<T> */
     public function collect(): Sequence
     {

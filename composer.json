@@ -26,11 +26,11 @@
         "utilities",
         "core"
     ],
-    "homepage": "https://github.com/jsadaa/opal",
+    "homepage": "https://github.com/jsadaa/opal-std",
     "license": "MIT",
     "support": {
-        "issues": "https://github.com/jsadaa/opal/issues",
-        "source": "https://github.com/jsadaa/opal"
+        "issues": "https://github.com/jsadaa/opal-std/issues",
+        "source": "https://github.com/jsadaa/opal-std"
     },
     "autoload": {
         "psr-4": {

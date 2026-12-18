@@ -9,8 +9,8 @@
 ## Setup
 
 ```bash
-git clone https://github.com/jsadaa/opal.git
-cd opal
+git clone https://github.com/jsadaa/opal-std.git
+cd opal-std
 composer install
 ```
 
@@ -47,6 +47,6 @@ composer install
 3. Make sure `make check` passes.
 4. Open a pull request that says what changes and why.
 
-Report bugs and request features on [GitHub Issues](https://github.com/jsadaa/opal/issues).
+Report bugs and request features on [GitHub Issues](https://github.com/jsadaa/opal-std/issues).
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).

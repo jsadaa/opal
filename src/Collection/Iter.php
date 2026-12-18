@@ -73,6 +73,68 @@ final readonly class Iter implements \IteratorAggregate
     }
 
     /**
+     * From $start up to $end, excluded; empty if $start >= $end.
+     *
+     * @param int<1, max> $step
+     * @return self<int>
+     * @psalm-pure
+     */
+    public static function range(int $start, int $end, int $step = 1): self
+    {
+        return new self(static function() use ($start, $end, $step): \Generator {
+            $value = $start;
+
+            // Past PHP_INT_MAX, $value becomes a float of at least 2^63, never below an int: the loop ends.
+            while ($value < $end) {
+                yield $value;
+
+                $value += $step;
+            }
+        });
+    }
+
+    /**
+     * Infinite: bound it with take() or takeWhile().
+     *
+     * @template U
+     * @param U $value
+     * @return self<U>
+     * @psalm-pure
+     */
+    public static function repeat(mixed $value): self
+    {
+        return new self(static function() use ($value): \Generator {
+            while (true) {
+                yield $value;
+            }
+        });
+    }
+
+    /**
+     * $first, then $next of each element, until $next returns None.
+     *
+     * @template U
+     * @param callable(U): Option<U> $next
+     * @param U $first
+     * @return self<U>
+     * @psalm-pure
+     */
+    public static function successors(callable $next, mixed $first): self
+    {
+        return new self(static function() use ($next, $first): \Generator {
+            $current = Option::some($first);
+
+            while ($current->isSome()) {
+                $value = $current->unwrap();
+
+                yield $value;
+
+                $current = $next($value);
+            }
+        });
+    }
+
+    /**
      * @template U
      * @param callable(T): U $mapper
      * @return self<U>

@@ -254,6 +254,68 @@ final readonly class Iter implements \IteratorAggregate
         });
     }
 
+    /**
+     * The last chunk may be shorter.
+     *
+     * @param int<1, max> $size
+     * @return self<Sequence<T>>
+     */
+    public function chunk(int $size): self
+    {
+        return new self(function() use ($size): \Generator {
+            $chunk = [];
+
+            foreach (($this->source)() as $value) {
+                $chunk[] = $value;
+
+                if (\count($chunk) === $size) {
+                    yield Sequence::fromArray($chunk);
+
+                    $chunk = [];
+                }
+            }
+
+            if ($chunk !== []) {
+                yield Sequence::fromArray($chunk);
+            }
+        });
+    }
+
+    /**
+     * Stops at the end of the shorter one.
+     *
+     * @template U
+     * @param self<U> $other
+     * @return self<Pair<T, U>>
+     */
+    public function zip(self $other): self
+    {
+        /** @var self<Pair<T, U>> */
+        return new self(function() use ($other): \Generator {
+            $left = $this->getIterator();
+            $right = $other->getIterator();
+
+            while ($left->valid() && $right->valid()) {
+                yield Pair::of($left->current(), $right->current());
+
+                $left->next();
+                $right->next();
+            }
+        });
+    }
+
+    /**
+     * @param self<T> $other
+     * @return self<T>
+     */
+    public function append(self $other): self
+    {
+        return new self(function() use ($other): \Generator {
+            yield from ($this->source)();
+            yield from ($other->source)();
+        });
+    }
+
     /** @return Sequence<T> */
     public function collect(): Sequence
     {

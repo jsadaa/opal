@@ -10,7 +10,7 @@ use Opal\Result\Result;
 /**
  * Some(value) or None.
  *
- * @template T
+ * @template-covariant T
  * @psalm-immutable
  */
 final readonly class Option

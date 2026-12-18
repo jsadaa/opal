@@ -2,6 +2,8 @@
 
 `Option<T>` holds either a value, `Some(value)`, or nothing, `None`. Use it instead of `null` for a value that may be missing. When the absence has a reason the caller needs, use [`Result`](./result.md).
 
+`T` is covariant, and `Option::none()` returns `Option<never>`: it fits a declared `Option<T>` without a cast.
+
 Prefer `match()`, `unwrapOr()` or `unwrapOrElse()` to `unwrap()`. Keep `unwrap()` for cases where `None` is a bug.
 
 ## Create

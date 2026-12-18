@@ -36,7 +36,7 @@ Opal is not on Packagist yet and has no release. Install it from GitHub:
 
 ```bash
 composer config repositories.opal vcs https://github.com/jsadaa/opal
-composer require opal/opal-std:dev-main
+composer require opal/std:dev-main
 ```
 
 ## Quick start

@@ -1,5 +1,5 @@
 {
-    "name": "opal/opal-std",
+    "name": "opal/std",
     "description": "Option, Result, immutable collections and Result-based wrappers for PHP's filesystem, process and I/O functions.",
     "type": "library",
     "keywords": [

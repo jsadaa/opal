@@ -32,10 +32,9 @@ $config = File::readString($path)
 
 ## Installation
 
-Opal is not on Packagist yet and has no release. Install it from GitHub:
+Opal has no release yet. Install the development branch:
 
 ```bash
-composer config repositories.opal vcs https://github.com/jsadaa/opal
 composer require opal/std:dev-main
 ```
 
